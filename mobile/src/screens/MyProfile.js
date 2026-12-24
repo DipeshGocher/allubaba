@@ -18,7 +18,7 @@ import { colors, glow } from '../theme';
 // My Profile and About Me, as the client sent them on 2 Dec 2026. Other members' profiles use the same top part.
 // Matches module/user/pages/MyProfile.jsx on the website, so change both together.
 
-const SITE = 'https://allu-baba.vercel.app';
+const SITE = 'https://allubaba.vercel.app';
 
 /** Shares a link to a profile. */
 export function shareProfile(t, profile) {

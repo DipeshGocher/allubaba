@@ -19,7 +19,7 @@ export function YouTubeFrame({ id, style }) {
   return (
     <View style={[s.frame, style]}>
       <WebView
-        source={{ html: page(id), baseUrl: 'https://allu-baba.vercel.app' }}
+        source={{ html: page(id), baseUrl: 'https://allubaba.vercel.app' }}
         allowsFullscreenVideo
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
@@ -27,7 +27,7 @@ export function YouTubeFrame({ id, style }) {
         onLoadEnd={() => setLoading(false)}
         // Links inside the player (such as the YouTube logo) open in YouTube, not here.
         onShouldStartLoadWithRequest={req => {
-          const inside = req.url.startsWith('https://www.youtube-nocookie.com/embed/') || req.url.startsWith('about:') || req.url === 'https://allu-baba.vercel.app/';
+          const inside = req.url.startsWith('https://www.youtube-nocookie.com/embed/') || req.url.startsWith('about:') || req.url === 'https://allubaba.vercel.app/';
           if (!inside && req.isTopFrame) openLink(req.url, t('error.link'));
           return inside || !req.isTopFrame;
         }}

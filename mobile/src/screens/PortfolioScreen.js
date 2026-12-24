@@ -13,7 +13,7 @@ import { colors } from '../theme';
 // My Portfolio (the client's testing sheet, 19 Dec 2026): photos of the member's work and a PDF resume.
 // Optional, shown on their profile and shareable. Matches module/user/pages/PortfolioPage.jsx on the website.
 
-const SITE = 'https://allu-baba.vercel.app';
+const SITE = 'https://allubaba.vercel.app';
 const MAX_PHOTOS = 12;
 
 /** The portfolio on someone's profile: a row of photos and the resume. Shows nothing when it is empty. */
