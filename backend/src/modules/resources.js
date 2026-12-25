@@ -354,14 +354,13 @@ for (const [path, def] of Object.entries(RESOURCES)) {
     await lock(tx, `${collection}:${p.id}`)
     const before = await tx.one(collection, { id: p.id })
     if (!before) throw notFound()
-    if (media && body[media] !== undefined && body[media] !== before[media]) {
-      await attachMedia(tx, user.id, body[media], 'catalogue')
-      await releaseMedia(tx, before[media])
-    }
+    const newPicture = media && body[media] !== undefined && body[media] !== before[media]
+    if (newPicture) await attachMedia(tx, user.id, body[media], 'catalogue')
     // Checks run on the merged record, so changing just one field cannot get around a rule.
     await check?.(tx, { ...before, ...body }, body, before)
     const set = fieldsOf(body)
     const row = Object.keys(set).length ? await tx.change(collection, { id: p.id }, { $set: set }) : before
+    if (newPicture) await releaseMedia(tx, before[media])
     return finish(tx, req, 'update', row, body)
   }))
 

@@ -83,7 +83,26 @@ export async function attachMedia(tx, ownerId, mediaId, purpose) {
   if (!row) throw badRequest('This upload is missing or has already been used. Please upload the file again.', 'INVALID_MEDIA')
   return row
 }
-export const releaseMedia = (tx, mediaId) => mediaId && tx.update('media_assets', { id: mediaId }, { $set: { status: 'removed' } })
+
+/** Every place that shows a catalogue picture. One picture can be used in several of them. */
+const PICTURE_USES = [
+  ['club_categories', 'banner_media_id'], ['fan_clubs', 'cover_media_id'], ['celebrities', 'photo_media_id'], ['movies', 'poster_media_id'],
+  ['ott_platforms', 'logo_media_id'], ['ott_releases', 'poster_media_id'], ['ticket_providers', 'logo_media_id'], ['live_links', 'logo_media_id'],
+  ['banners', 'media_id'], ['stickers', 'media_id'],
+]
+/**
+ * Marks a file for deletion. A picture that is still shown somewhere else is kept, so for catalogue pictures and
+ * club covers call this after the record has stopped using it.
+ */
+export async function releaseMedia(tx, mediaId) {
+  if (!mediaId) return
+  const asset = await tx.one('media_assets', { id: mediaId })
+  if (!asset) return
+  if (['catalogue', 'club_cover'].includes(asset.purpose)) {
+    for (const [collection, field] of PICTURE_USES) if (await tx.exists(collection, { [field]: mediaId })) return
+  }
+  await tx.update('media_assets', { id: mediaId }, { $set: { status: 'removed' } })
+}
 
 /** Deletes removed files, and uploads that were never used within a day. Run by the scheduler. */
 export async function cleanMedia() {

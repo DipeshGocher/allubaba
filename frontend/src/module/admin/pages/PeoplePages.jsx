@@ -77,6 +77,13 @@ export function ClubsPage() {
   const change = (club, status, text, intro, danger) => ({
     label: text, danger, dialog: { title: `${text} ${club.name}?`, intro, fields: [reason], success: 'Club updated', onSubmit: (body) => api.post(`/admin/clubs/${club.id}/status`, { ...body, status }) },
   })
+  const cover = (club) => ({
+    label: 'Cover', dialog: {
+      title: `Cover picture: ${club.name}`, intro: 'Shown at the top of the club and in club lists.', submitLabel: 'Save', success: 'Cover saved',
+      fields: [{ name: 'cover_media_id', label: 'Cover picture', type: 'media', nullable: true }], initial: { cover_media_id: club.cover_media_id ?? null, media_url: club.cover_url },
+      onSubmit: (body) => api.put(`/admin/clubs/${club.id}/cover`, body),
+    },
+  })
   return (
     <ListPage title="Fan clubs" description="New clubs go live only after you approve them. Members can only choose stars that have an official club when they sign up." path="/admin/clubs" search="Search clubs"
       create={() => ({
@@ -99,7 +106,7 @@ export function ClubsPage() {
       details={(c) => [['Description', c.description], ['Rules', c.rules], ['Category', label(c.category)], ['Cover', c.cover_url && <img key="cover" src={c.cover_url} alt="Club cover" className="detail-image" />], ['Review reason', c.review_reason]]}
       actions={(c) => ({
         pending: [change(c, 'approved', 'Approve', 'The club goes live and its creator becomes a club admin.'), change(c, 'rejected', 'Reject', 'The creator will see your reason.', true)],
-        approved: [change(c, 'suspended', 'Suspend', 'The club and its posts are hidden until you bring it back.', true)],
+        approved: [cover(c), change(c, 'suspended', 'Suspend', 'The club and its posts are hidden until you bring it back.', true)],
         suspended: [change(c, 'approved', 'Bring back', 'Members can use the club again.')],
       }[c.status] ?? [])} />
   )
