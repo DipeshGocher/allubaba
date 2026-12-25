@@ -302,6 +302,18 @@ export function Page({ result, children, className }) {
   return <div className={join('page', className)}>{children}</div>
 }
 
+/** A row of small actions, each an icon above a short label. tools is a list of { icon, label, to or onClick, on, busy }. */
+export const ToolBar = ({ tools }) => (
+  <div className="tool-bar">
+    {tools.filter(Boolean).map(({ icon, label, to, onClick, on, busy }) => (
+      <Press key={label} className="tool" {...(to ? { to } : { onClick, disabled: busy })}>
+        <Icon name={icon} size={20} color="accent" />
+        <Txt kind="small" color={on ? 'accent' : undefined} lines={2}>{label}</Txt>
+      </Press>
+    ))}
+  </div>
+)
+
 export const Section = ({ title, action, children }) => (
   <section className="section">
     {title && (action ? <Row className="section-head"><Txt kind="heading" as="h2" className="flex">{title}</Txt>{action}</Row> : <Txt kind="heading" as="h2">{title}</Txt>)}

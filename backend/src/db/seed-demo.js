@@ -217,13 +217,9 @@ async function seed() {
     name: 'Demo TV', url: 'https://example.com', domains: ['example.com'], language: 'te', description: 'Replace with approved official channels', is_featured: false, is_active: true, sort_order: 0,
   })
   // The movie video tiles (trailers, interviews and so on) come from setup.js, so every database has them.
-  // The client will supply the real links. These only show how the section looks.
+  // setup.js adds the real TV, news and radio channels. The client will supply the free OTT links.
   const live = [
-    ['tv', 'Demo news channel', 'Replace with a free live TV link from the client', 'https://example.com/tv/news', 'te', 1],
-    ['tv', 'Demo movie channel', 'Replace with a free live TV link from the client', 'https://example.com/tv/movies', 'te', 2],
     ['ott', 'Demo free movies', 'Replace with a free OTT link from the client', 'https://example.com/ott', 'te', 1],
-    ['fm', 'Demo FM 98.3', 'Replace with a live FM link from the client', 'https://example.com/fm/983', 'te', 1],
-    ['fm', 'Demo FM 104', 'Replace with a live FM link from the client', 'https://example.com/fm/104', 'hi', 2],
   ]
   for (const [kind, name, description, url, language, sortOrder] of live) {
     await db.insert('live_links', { id: newId(), kind, name, description, url, language, is_active: true, sort_order: sortOrder })

@@ -35,6 +35,8 @@ const FEEDS = [
   ['latest', 'zap'],
   ['popular', 'trophy'],
   ['trending', 'flame'],
+  ['photo', 'image'],
+  ['video', 'video'],
   ['tags', 'hash'],
 ];
 
@@ -385,7 +387,7 @@ function ModeSwitch({ mode, onChange }) {
 }
 
 
-/** Following, Latest, Popular, Trending and Tags. The chosen one is gold. */
+/** Following, Latest, Popular, Trending, Photos, Videos and Tags. The chosen one is gold. */
 function FeedTabs({ feed, onChange }) {
   const { t } = useApp();
   return (
@@ -580,7 +582,8 @@ export function HomeScreen() {
   const tags = useGet('/posts/trending').data?.items ?? [];
   const activeTag = feed === 'tags' ? tag ?? tags[0]?.tag : null;
   // Posts in the member's language come first (the client's notes of 7 Dec 2026).
-  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language, field: mode } : { feed, language, field: mode });
+  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language, field: mode }
+    : feed === 'photo' || feed === 'video' ? { feed: 'latest', media: feed, language, field: mode } : { feed, language, field: mode });
   const cricket = useCricket(mode === 'cricket');
   const offerPremium = Boolean(settings.subscriptions_enabled) && !(ready && user.subscription);
   const choose = next => (next === 'following' && !ready ? memberOnly(() => setFeed(next)) : setFeed(next));

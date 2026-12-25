@@ -16,7 +16,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Send a sign-in code on WhatsApp",
+        "summary": "Send a sign-in code by SMS",
         "description": "Public. A signed-in user may see more. Limit: 10 requests a minute.",
         "security": [
           {},
@@ -765,6 +765,77 @@
         }
       }
     },
+    "/api/v1/chats/people": {
+      "get": {
+        "tags": [
+          "chats"
+        ],
+        "summary": "People you can write to: everyone you follow or who follows you, and friends, newest first",
+        "description": "Requires a user who has finished onboarding. Limit: 300 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/chats": {
       "get": {
         "tags": [
@@ -1329,7 +1400,7 @@
         "tags": [
           "catalogue"
         ],
-        "summary": "Search actors, actresses and directors. fan_club=true lists only stars with an official fan club, for signing up.",
+        "summary": "Search stars. fan_club=true lists only stars with an official fan club, for signing up. field=cricket lists cricketers, field=movies everyone else; language=te or hi keeps one film industry.",
         "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
         "security": [
           {},
@@ -1386,6 +1457,7 @@
                 "producer",
                 "comedian",
                 "villain",
+                "cricketer",
                 "other"
               ]
             }
@@ -1398,6 +1470,30 @@
               "type": "string",
               "enum": [
                 "true"
+              ]
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movies",
+                "cricket"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "te",
+                "hi"
               ]
             }
           }
@@ -1565,6 +1661,30 @@
                 "in_cinemas",
                 "released",
                 "postponed"
+              ]
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "coming",
+                "released",
+                "ott"
+              ]
+            }
+          },
+          {
+            "name": "with_poster",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
               ]
             }
           }
@@ -2354,6 +2474,18 @@
                 "hi"
               ]
             }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movies",
+                "cricket"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2481,6 +2613,70 @@
           }
         ],
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/film-news": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Film news from the newspapers in one language (te, hi or en), newest first. Stories open on the paper's site.",
+        "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "te",
+              "type": "string",
+              "enum": [
+                "te",
+                "hi",
+                "en"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -2775,7 +2971,7 @@
         "tags": [
           "cricket"
         ],
-        "summary": "Live cricket scores and news (ESPNcricinfo), ICC highlights, and the free live sports channel (DD Sports), for the Cricket section",
+        "summary": "Live international and IPL scores and cricket news (ESPNcricinfo), highlights in a language (te, hi or en, from the YouTube channels in the cricket_video_channels setting), and the free live sports channel (DD Sports)",
         "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
         "security": [
           {},
@@ -2783,7 +2979,22 @@
             "bearer": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "type": "string",
+              "enum": [
+                "te",
+                "hi",
+                "en"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4501,6 +4712,30 @@
                 "hi"
               ]
             }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movies",
+                "cricket"
+              ]
+            }
+          },
+          {
+            "name": "media",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "photo",
+                "video"
+              ]
+            }
           }
         ],
         "responses": {
@@ -4594,6 +4829,14 @@
                   "is_announcement": {
                     "default": false,
                     "type": "boolean"
+                  },
+                  "field": {
+                    "default": "movies",
+                    "type": "string",
+                    "enum": [
+                      "movies",
+                      "cricket"
+                    ]
                   },
                   "poll": {
                     "type": "object",
@@ -6153,7 +6396,7 @@
         "tags": [
           "reports"
         ],
-        "summary": "Report a post, comment, chat message, profile, job or club",
+        "summary": "Report a post, comment, chat message, profile, job, club or Sale/Purchase listing",
         "description": "Requires a user who has finished onboarding. Limit: 10 requests a minute.",
         "security": [
           {
@@ -6176,7 +6419,8 @@
                       "message",
                       "profile",
                       "job",
-                      "club"
+                      "club",
+                      "listing"
                     ]
                   },
                   "target_id": {
@@ -8820,6 +9064,9 @@
                 "post_moderation_mode",
                 "blocked_words",
                 "job_submissions_enabled",
+                "market_enabled",
+                "fotd_daily_price",
+                "fotd_daily_slot_days",
                 "referral_qualifying_event",
                 "referral_daily_review_threshold",
                 "appeals_enabled",
@@ -8831,7 +9078,8 @@
                 "job_contact_requires_subscription",
                 "job_alerts_require_subscription",
                 "club_creation_requires_subscription",
-                "fotd_subscription_discount_percent"
+                "fotd_subscription_discount_percent",
+                "cricket_video_channels"
               ]
             }
           }
@@ -9234,6 +9482,30 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movies",
+                "cricket"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "te",
+                "hi"
+              ]
+            }
           }
         ],
         "responses": {
@@ -9391,7 +9663,7 @@
         "tags": [
           "fan-clubs"
         ],
-        "summary": "Club categories, such as Hero or Movie Lovers, with member counts",
+        "summary": "Club categories, such as Hero or Batsmen, with member counts. field=movies or cricket keeps one kind (the client's testing sheet, 19 Dec 2026).",
         "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
         "security": [
           {},
@@ -9399,7 +9671,20 @@
             "bearer": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movies",
+                "cricket"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -9440,7 +9725,7 @@
         "tags": [
           "fan-clubs"
         ],
-        "summary": "A category page: stats, its own club, the top stars' official clubs and the most popular member clubs",
+        "summary": "A category page: stats, its own club, the top stars' official clubs and the most popular member clubs. language=te or hi keeps that language's clubs (and clubs for both).",
         "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
         "security": [
           {},
@@ -9457,6 +9742,18 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "te",
+                "hi"
+              ]
             }
           }
         ],
@@ -11406,8 +11703,8 @@
                 "news",
                 "featured",
                 "points",
-                "cricket",
                 "chats",
+                "cricket",
                 "payments",
                 "account"
               ]
@@ -11573,7 +11870,10 @@
                       "avatar",
                       "post",
                       "club_cover",
-                      "catalogue"
+                      "catalogue",
+                      "voice",
+                      "portfolio",
+                      "resume"
                     ]
                   }
                 }
@@ -11868,7 +12168,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Open jobs that have been approved",
+        "summary": "Open jobs that have been approved. q finds a Job ID or a movie.",
         "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
         "security": [
           {},
@@ -11968,7 +12268,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Submit a job for Super Admin review",
+        "summary": "Post a job. It goes live after Super Admin review.",
         "description": "Requires an onboarded user whose account is not restricted. Limit: 10 requests a minute.",
         "security": [
           {
@@ -11988,72 +12288,68 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
-                  "title": {
-                    "type": "string",
-                    "minLength": 5,
-                    "maxLength": 120
-                  },
-                  "organisation": {
+                  "movie": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 120
                   },
-                  "description": {
+                  "agent": {
                     "type": "string",
-                    "minLength": 30,
-                    "maxLength": 4000
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "amount": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "work_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                   },
                   "location": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 120
                   },
-                  "experience": {
+                  "pickup_point": {
                     "default": "",
                     "type": "string",
                     "minLength": 0,
-                    "maxLength": 200
+                    "maxLength": 120
                   },
-                  "eligibility": {
+                  "pickup_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "drop_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "description": {
                     "default": "",
                     "type": "string",
                     "minLength": 0,
-                    "maxLength": 500
+                    "maxLength": 2000
                   },
-                  "compensation": {
-                    "default": "",
+                  "voice_media_id": {
+                    "default": null,
+                    "nullable": true,
                     "type": "string",
-                    "minLength": 0,
-                    "maxLength": 200
-                  },
-                  "apply_method": {
-                    "type": "string",
-                    "enum": [
-                      "email",
-                      "phone",
-                      "url"
-                    ]
-                  },
-                  "apply_value": {
-                    "type": "string",
-                    "minLength": 5,
-                    "maxLength": 300
-                  },
-                  "deadline": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": [
                   "category_id",
-                  "title",
-                  "organisation",
-                  "description",
+                  "movie",
+                  "agent",
+                  "amount",
+                  "work_date",
                   "location",
-                  "apply_method",
-                  "apply_value",
-                  "deadline"
+                  "pickup_time",
+                  "drop_time"
                 ]
               }
             }
@@ -12099,7 +12395,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Jobs you submitted, with review notes",
+        "summary": "Jobs you posted, with review notes and how many applied",
         "description": "Requires a user who has finished onboarding. Limit: 300 requests a minute.",
         "security": [
           {
@@ -12170,7 +12466,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Jobs you tapped Apply on, newest first",
+        "summary": "Jobs you applied for, newest first",
         "description": "Requires a user who has finished onboarding. Limit: 300 requests a minute.",
         "security": [
           {
@@ -12236,12 +12532,12 @@
         }
       }
     },
-    "/api/v1/jobs/{id}/applied": {
+    "/api/v1/jobs/{id}/apply": {
       "post": {
         "tags": [
           "jobs"
         ],
-        "summary": "Record that you applied for a job",
+        "summary": "Apply for a job with your name and age, and say whether the amount and timing suit you. Applying again updates it.",
         "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
         "security": [
           {
@@ -12260,6 +12556,40 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "age": {
+                    "type": "integer",
+                    "minimum": 14,
+                    "maximum": 90
+                  },
+                  "amount_ok": {
+                    "type": "boolean"
+                  },
+                  "timing_ok": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "age",
+                  "amount_ok",
+                  "timing_ok"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success",
@@ -12267,6 +12597,87 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/applicants": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Who applied for your job, newest first",
+        "description": "Requires a user who has finished onboarding. Limit: 300 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
                 }
               }
             }
@@ -12389,72 +12800,68 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
-                  "title": {
-                    "type": "string",
-                    "minLength": 5,
-                    "maxLength": 120
-                  },
-                  "organisation": {
+                  "movie": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 120
                   },
-                  "description": {
+                  "agent": {
                     "type": "string",
-                    "minLength": 30,
-                    "maxLength": 4000
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "amount": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "work_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                   },
                   "location": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 120
                   },
-                  "experience": {
+                  "pickup_point": {
                     "default": "",
                     "type": "string",
                     "minLength": 0,
-                    "maxLength": 200
+                    "maxLength": 120
                   },
-                  "eligibility": {
+                  "pickup_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "drop_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "description": {
                     "default": "",
                     "type": "string",
                     "minLength": 0,
-                    "maxLength": 500
+                    "maxLength": 2000
                   },
-                  "compensation": {
-                    "default": "",
+                  "voice_media_id": {
+                    "default": null,
+                    "nullable": true,
                     "type": "string",
-                    "minLength": 0,
-                    "maxLength": 200
-                  },
-                  "apply_method": {
-                    "type": "string",
-                    "enum": [
-                      "email",
-                      "phone",
-                      "url"
-                    ]
-                  },
-                  "apply_value": {
-                    "type": "string",
-                    "minLength": 5,
-                    "maxLength": 300
-                  },
-                  "deadline": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": [
                   "category_id",
-                  "title",
-                  "organisation",
-                  "description",
+                  "movie",
+                  "agent",
+                  "amount",
+                  "work_date",
                   "location",
-                  "apply_method",
-                  "apply_value",
-                  "deadline"
+                  "pickup_time",
+                  "drop_time"
                 ]
               }
             }
@@ -12500,7 +12907,66 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Close your own job",
+        "summary": "Close your own job. You can open it again while its date has not passed.",
+        "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/reopen": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Open a job you closed again",
         "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
         "security": [
           {
@@ -13505,6 +13971,1204 @@
         }
       }
     },
+    "/api/v1/market": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Open Sale/Purchase listings, newest first",
+        "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ott_seat",
+                "social"
+              ]
+            }
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sell",
+                "buy"
+              ]
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "market"
+        ],
+        "summary": "List an OTT seat or a social account, for sale or as wanted",
+        "description": "Requires an onboarded user whose account is not restricted. Limit: 10 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "ott_seat",
+                      "social"
+                    ]
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "sell",
+                      "buy"
+                    ]
+                  },
+                  "platform": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "day": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "followers": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "link": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "description": {
+                    "default": "",
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1000
+                  },
+                  "accept_terms": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "side",
+                  "platform",
+                  "title",
+                  "price",
+                  "accept_terms"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/market/mine": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Your Sale/Purchase listings",
+        "description": "Requires a user who has finished onboarding. Limit: 300 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/market/{id}": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "One listing",
+        "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Change your open listing",
+        "description": "Requires an onboarded user whose account is not restricted. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "ott_seat",
+                      "social"
+                    ]
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "sell",
+                      "buy"
+                    ]
+                  },
+                  "platform": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "day": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "followers": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "link": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "description": {
+                    "default": "",
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1000
+                  },
+                  "accept_terms": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "side",
+                  "platform",
+                  "title",
+                  "price",
+                  "accept_terms"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/market/{id}/close": {
+      "post": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Close your listing when the deal is done",
+        "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/market": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Sale/Purchase listings, for taking down",
+        "description": "Requires an admin-portal session with the \"content\" permission. Limit: 300 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed",
+                "removed"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ott_seat",
+                "social"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/market/{id}/decision": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Take a listing down, or put it back",
+        "description": "Requires an admin-portal session with the \"content\" permission. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "removed",
+                      "open"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason",
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/achievements": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List achievements",
+        "description": "Requires an admin-portal session with the \"points\" permission. Limit: 300 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Add to achievements",
+        "description": "Requires an admin-portal session with the \"points\" permission. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "name_te": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
+                  "name_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "description_te": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "description_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "icon": {
+                    "type": "string",
+                    "enum": [
+                      "party-popper",
+                      "square-pen",
+                      "flame",
+                      "users-round",
+                      "star",
+                      "badge-check",
+                      "coins",
+                      "trophy",
+                      "award",
+                      "crown",
+                      "heart",
+                      "gift",
+                      "film",
+                      "clapperboard",
+                      "ticket",
+                      "mic",
+                      "camera",
+                      "zap"
+                    ]
+                  },
+                  "rule": {
+                    "type": "string",
+                    "enum": [
+                      "joined",
+                      "posts",
+                      "videos",
+                      "followers",
+                      "clubs",
+                      "coins",
+                      "referrals",
+                      "fotd",
+                      "verified"
+                    ]
+                  },
+                  "min": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "sort_order": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  "is_active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "icon",
+                  "rule"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/achievements/{id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Edit achievements",
+        "description": "Requires an admin-portal session with the \"points\" permission. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "name_te": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
+                  "name_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "description_te": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "description_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "icon": {
+                    "type": "string",
+                    "enum": [
+                      "party-popper",
+                      "square-pen",
+                      "flame",
+                      "users-round",
+                      "star",
+                      "badge-check",
+                      "coins",
+                      "trophy",
+                      "award",
+                      "crown",
+                      "heart",
+                      "gift",
+                      "film",
+                      "clapperboard",
+                      "ticket",
+                      "mic",
+                      "camera",
+                      "zap"
+                    ]
+                  },
+                  "rule": {
+                    "type": "string",
+                    "enum": [
+                      "joined",
+                      "posts",
+                      "videos",
+                      "followers",
+                      "clubs",
+                      "coins",
+                      "referrals",
+                      "fotd",
+                      "verified"
+                    ]
+                  },
+                  "min": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "sort_order": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9999
+                  },
+                  "is_active": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Delete from achievements. Refused while the item is in use.",
+        "description": "Requires an admin-portal session with the \"points\" permission. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/admin/genres": {
       "get": {
         "tags": [
@@ -13918,6 +15582,7 @@
                       "producer",
                       "comedian",
                       "villain",
+                      "cricketer",
                       "other"
                     ]
                   },
@@ -14038,6 +15703,7 @@
                       "producer",
                       "comedian",
                       "villain",
+                      "cricketer",
                       "other"
                     ]
                   },
@@ -16221,7 +17887,15 @@
                       "producer",
                       "comedian",
                       "villain",
+                      "cricketer",
                       "other"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "movies",
+                      "cricket"
                     ]
                   },
                   "banner_media_id": {
@@ -16356,7 +18030,15 @@
                       "producer",
                       "comedian",
                       "villain",
+                      "cricketer",
                       "other"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "movies",
+                      "cricket"
                     ]
                   },
                   "banner_media_id": {
@@ -17576,6 +19258,13 @@
                       "hi"
                     ]
                   },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "movies",
+                      "cricket"
+                    ]
+                  },
                   "is_active": {
                     "type": "boolean"
                   },
@@ -17685,6 +19374,13 @@
                     "enum": [
                       "te",
                       "hi"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "movies",
+                      "cricket"
                     ]
                   },
                   "is_active": {
@@ -17944,6 +19640,12 @@
                     "type": "string",
                     "maxLength": 1000
                   },
+                  "epaper_date_url": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^(https:\\/\\/[^\\s]*\\{(yyyy|dd)\\}[^\\s]*)?$"
+                  },
                   "sections": {
                     "maxItems": 4,
                     "type": "array",
@@ -18106,6 +19808,12 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 1000
+                  },
+                  "epaper_date_url": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^(https:\\/\\/[^\\s]*\\{(yyyy|dd)\\}[^\\s]*)?$"
                   },
                   "sections": {
                     "maxItems": 4,
@@ -20680,6 +22388,7 @@
                       "login",
                       "tickets",
                       "clubs",
+                      "discover",
                       "logo"
                     ]
                   },
@@ -20806,6 +22515,7 @@
                       "login",
                       "tickets",
                       "clubs",
+                      "discover",
                       "logo"
                     ]
                   },
@@ -22361,7 +24071,7 @@
                     "maxLength": 80
                   },
                   "seats": {
-                    "default": 8,
+                    "default": 1,
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
@@ -23347,6 +25057,139 @@
         }
       }
     },
+    "/api/v1/users/me/portfolio": {
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Save My Portfolio: up to 12 photos in order, and a PDF resume. Upload them first with purpose portfolio or resume.",
+        "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image_ids": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "resume_media_id": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "resume_name": {
+                    "default": "",
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "image_ids",
+                  "resume_media_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/achievements": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Achievements, with your progress on each. Admins add and change them.",
+        "description": "Requires a user who has finished onboarding. Limit: 300 requests a minute.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/users/me/onboarding": {
       "post": {
         "tags": [
@@ -23719,7 +25562,7 @@
         "tags": [
           "users"
         ],
-        "summary": "Send a WhatsApp code to confirm account deletion",
+        "summary": "Send a code by SMS to confirm account deletion",
         "description": "Requires a signed-in user. Limit: 10 requests a minute.",
         "security": [
           {
@@ -23767,7 +25610,7 @@
         "tags": [
           "users"
         ],
-        "summary": "Request account deletion, confirmed with a WhatsApp code",
+        "summary": "Request account deletion, confirmed with a code sent by SMS",
         "description": "Requires a signed-in user. Limit: 10 requests a minute.",
         "security": [
           {
@@ -24187,6 +26030,66 @@
           "profiles"
         ],
         "summary": "View a profile by id or username. Private profiles show limited details.",
+        "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/portfolio": {
+      "get": {
+        "tags": [
+          "profiles"
+        ],
+        "summary": "A member's portfolio photos and resume, if you may see their profile",
         "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
         "security": [
           {},

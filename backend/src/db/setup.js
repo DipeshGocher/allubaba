@@ -726,6 +726,10 @@ const ONCE = [
     }
     await db.update('app_settings', { key: 'job_contact_requires_subscription' }, { $set: { description: 'Only members with a plan can apply for film jobs' } })
   }],
+  ['2026-12-25-hide-demo-channels', async () => {
+    // The demo data added its example channels after the real ones were in place. They don't play.
+    await db.updateMany('live_links', { kind: { $in: ['tv', 'news', 'fm'] }, name: /^Demo /, url: /^https:\/\/example\.com\// }, { $set: { is_active: false } })
+  }],
 ]
 
 export async function setup() {

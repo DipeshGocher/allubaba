@@ -230,11 +230,8 @@ export function ProfileHero({ profile, actions }) {
         <Stat first icon="square-pen" value={compact(profile.posts)} label={t('profile.posts')} />
         <Stat icon="users-round" value={compact(profile.followers)} label={t('profile.followers')} onPress={people('followers')} />
         <Stat icon="user-check" value={compact(profile.following)} label={t('profile.following')} onPress={people('following')} />
-        {mine ? (
-          <Stat icon="coins" value={compact(coins)} label={t('me.coins')} onPress={() => navigation.navigate('Points')} />
-        ) : (
-          <Stat icon="star" value={allClubs.length} label={t('me.clubs')} />
-        )}
+        <Stat icon="star" value={allClubs.length} label={t('me.clubs')} onPress={mine ? () => navigation.navigate('Clubs') : undefined} />
+        {mine && <Stat icon="coins" value={compact(coins)} label={t('me.coins')} onPress={() => navigation.navigate('Points')} />}
       </GoldCard>
 
       {mine && <PlanStatus />}

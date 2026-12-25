@@ -17,7 +17,7 @@ import { compact, groupName, inLanguage } from '../utils'
 function Tile({ tone, icon, title, hint, live, to }) {
   const { t } = useApp()
   return (
-    <Press to={to} label={title} className={`tile tile-${tone}`}>
+    <Press to={to} label={title} className={`discover-tile tile-${tone}`}>
       <span className="tile-icon"><Icon name={icon} size={34} color="onImage" /></span>
       <span className="flex">
         {live && <span className="tile-live">{t('discover.live')}</span>}
@@ -30,7 +30,8 @@ function Tile({ tone, icon, title, hint, live, to }) {
 }
 
 export function DiscoverPage() {
-  const { t, settings } = useApp()
+  const { t, settings, banners } = useApp()
+  const hasPicture = banners.some((b) => b.placement === 'discover' && b.image_url)
   const tiles = [
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
     ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['papers', 'newspaper', 'Papers', '/papers'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
@@ -42,14 +43,17 @@ export function DiscoverPage() {
   ]
   return (
     <Page className="page-flush">
-      <div className="discover-hero">
-        <span className="discover-logo"><Logo size={26} /></span>
-        <div className="discover-hero-text">
-          <Txt className="discover-title" color="onImage">{t('discover.hero')}</Txt>
-          <Script size={22}>{t('discover.heroWith')}</Script>
-          <span className="discover-tag"><Txt kind="small" color="onAccent" className="bold">{t('discover.heroTag')}</Txt></span>
+      {/* Pictures added in the admin panel (Banners, Discover) replace the built-in one. */}
+      {hasPicture ? <BannerSlider placement="discover" className="banner-slider-inset banner-slider-discover" /> : (
+        <div className="discover-hero">
+          <span className="discover-logo"><Logo size={26} /></span>
+          <div className="discover-hero-text">
+            <Txt className="discover-title" color="onImage">{t('discover.hero')}</Txt>
+            <Script size={22}>{t('discover.heroWith')}</Script>
+            <span className="discover-tag"><Txt kind="small" color="onAccent" className="bold">{t('discover.heroTag')}</Txt></span>
+          </div>
         </div>
-      </div>
+      )}
       <div className="tiles">
         {tiles.map(([tone, icon, key, to, live]) => (
           <Tile key={key} tone={tone} icon={icon} live={live} to={to} title={t(`discover.${key}`)} hint={t(`discover.${key}Hint`)} />
@@ -86,13 +90,23 @@ export function LivePage() {
   )
 }
 
+/** Film stories from the newspapers. Each opens on the newspaper's own site. */
+export function FilmStories({ items }) {
+  const { ago } = useFormat()
+  return items.map((item) => (
+    <Press key={item.id} href={item.url} className="headline">
+      {item.image ? <img src={item.image} alt="" loading="lazy" className="headline-image" /> : null}
+      <span className="flex"><Txt kind="label" color="cream" lines={3}>{item.title}</Txt><Txt kind="small" color="muted" lines={1}>{item.published_at ? `${item.source} · ${ago(item.published_at)}` : item.source}</Txt></span>
+    </Press>
+  ))
+}
+
 /**
  * Movie News (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then Tollywood or Bollywood film news
  * websites, or the latest film stories from the newspapers in that language. Matches MovieNewsScreen in the app.
  */
 export function MovieNewsPage() {
   const { t, language: appLanguage } = useApp()
-  const { ago } = useFormat()
   const [tab, setTab] = useState('websites')
   const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
   const sites = useGet('/live-links?kind=website')
@@ -111,12 +125,7 @@ export function MovieNewsPage() {
         ) : (
           <>
             {news.data?.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
-            {(news.data?.items ?? []).map((item) => (
-              <Press key={item.id} href={item.url} className="headline">
-                {item.image ? <img src={item.image} alt="" loading="lazy" className="headline-image" /> : null}
-                <span className="flex"><Txt kind="label" color="cream" lines={3}>{item.title}</Txt><Txt kind="small" color="muted" lines={1}>{item.published_at ? `${item.source} · ${ago(item.published_at)}` : item.source}</Txt></span>
-              </Press>
-            ))}
+            <FilmStories items={news.data?.items ?? []} />
           </>
         )}
       </Page>

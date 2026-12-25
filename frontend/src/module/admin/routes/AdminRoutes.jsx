@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { ITEMS } from '../config/navigation'
 import { useAuth } from '../hooks'
 import AdminLayout from '../layouts/AdminLayout'
@@ -40,6 +40,8 @@ export default function AdminRoutes() {
           return <Route key={path} index={path === ''} path={path || undefined} element={guard(permission, resource ? <ResourcePage name={path} permission={permission} /> : <Page />)} />
         })}
         <Route path="clubs/:id" element={guard('clubs', <ClubMembersPage />)} />
+        {/* The sign-in form shows at any address while signed out, so these only need to lead on to the dashboard. */}
+        {['auth', 'login'].map((path) => <Route key={path} path={path} element={<Navigate to="/admin" replace />} />)}
         <Route path="*" element={<Message>This page doesn’t exist.</Message>} />
       </Route>
     </Routes>

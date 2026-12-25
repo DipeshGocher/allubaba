@@ -71,11 +71,11 @@ live('with the local API', () => {
     await start();
     expect(navigationRef.getCurrentRoute().name).toBe('Home');
     expect(texts().some(text => text.includes('Godavari Storm') || text.includes('GodavariStorm'))).toBe(true);
-    for (const name of ['Discover', 'Clubs', 'Alerts', 'Me']) await open('Tabs', { screen: name }).catch(e => {
+    for (const name of ['Discover', 'Clubs', 'Tickets']) await open('Tabs', { screen: name }).catch(e => {
       // navigate('Tabs') ends on the chosen tab, so only the route-name check differs.
       if (!String(e.message).includes('"Tabs"') || navigationRef.getCurrentRoute().name !== name) throw e;
     });
-    for (const name of ['Tickets', 'Ott', 'News', 'Watch', 'Jobs', 'Movies', 'Celebrities', 'FanOfTheDay', 'Search', 'Settings', 'Grievance', 'Login']) {
+    for (const name of ['Alerts', 'Me', 'MovieNews', 'Ott', 'News', 'Watch', 'Jobs', 'Movies', 'Celebrities', 'FanOfTheDay', 'Search', 'Settings', 'Grievance', 'Login']) {
       await open(name);
     }
   });

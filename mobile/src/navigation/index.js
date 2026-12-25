@@ -92,7 +92,7 @@ const SCREENS = [
   ['Movie', Cinema.MovieScreen, 'screen.movie'],
   ['Celebrities', Cinema.CelebritiesScreen, 'discover.Celebrities'],
   ['Celebrity', Cinema.CelebrityScreen, 'screen.celebrity'],
-  ['Ott', Cinema.OttScreen, 'discover.OttPlatforms'],
+  ['Ott', Cinema.OttScreen, 'market.ottShort'],
   ['OttRelease', Cinema.OttReleaseScreen, 'discover.Ott'],
   ['News', Cinema.NewsScreen, 'discover.News'],
   ['NewsItem', Cinema.NewsItemScreen, 'discover.News'],

@@ -92,7 +92,7 @@ const ROUTES = [
   ['/movies/:id', <Cinema.MoviePage />, 'screen.movie', split],
   ['/stars', <Cinema.CelebritiesPage />, 'discover.Celebrities', grid],
   ['/stars/:id', <Cinema.CelebrityPage />, 'screen.celebrity', split],
-  ['/ott', <Cinema.OttPage />, 'discover.OttPlatforms', grid],
+  ['/ott', <Cinema.OttPage />, 'market.ottShort', grid],
   ['/ott/:id', <Cinema.OttReleasePage />, 'discover.Ott'],
   ['/news', <Cinema.NewsPage />, 'discover.News', grid],
   ['/news/:id', <Cinema.NewsItemPage />, 'discover.News'],

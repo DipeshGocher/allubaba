@@ -705,7 +705,7 @@ export const Empty = ({ text, children }) => (
 );
 
 /** A scrolling page that handles loading, errors, pull to refresh and the keyboard. */
-export function Page({ result, children, style }) {
+export function Page({ result, children, style, scrollRef }) {
   const insets = useSafeAreaInsets();
   if (result?.isPending) return <Loading />;
   if (result?.error && !result.data)
@@ -718,6 +718,7 @@ export function Page({ result, children, style }) {
     >
       <FadeIn style={s.flex}>
         <ScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             s.pageContent,
@@ -740,6 +741,27 @@ export function Page({ result, children, style }) {
     </KeyboardAvoidingView>
   );
 }
+
+/** A row of small actions, each an icon above a short label. tools is a list of { icon, label, onPress, on, busy }. */
+export const ToolBar = ({ tools }) => (
+  <View style={s.toolBar}>
+    {tools.filter(Boolean).map(tool => (
+      <Pressy
+        key={tool.label}
+        accessibilityRole="button"
+        accessibilityState={{ selected: Boolean(tool.on), busy: Boolean(tool.busy) }}
+        disabled={tool.busy}
+        onPress={tool.onPress}
+        style={[s.tool, tool.busy && s.dim]}
+      >
+        <Icon name={tool.icon} size={20} color={colors.accent} />
+        <Txt kind="small" color={tool.on ? colors.accent : colors.ink} style={s.toolText} numberOfLines={2}>
+          {tool.label}
+        </Txt>
+      </Pressy>
+    ))}
+  </View>
+);
 
 export const Section = ({ title, children }) => (
   <View style={s.section}>
@@ -924,6 +946,9 @@ const s = StyleSheet.create({
   },
   centerText: { textAlign: 'center' },
   page: { flex: 1, backgroundColor: colors.page },
+  toolBar: { flexDirection: 'row', gap: 6 },
+  tool: { flex: 1, minHeight: 56, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center', gap: 4, borderRadius: 12, backgroundColor: colors.raised },
+  toolText: { textAlign: 'center' },
   pageContent: { padding: 16, gap: 18 },
   section: { gap: 10 },
 });

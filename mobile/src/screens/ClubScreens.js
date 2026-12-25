@@ -18,6 +18,7 @@ import {
   Problem,
   Row,
   Status,
+  ToolBar,
   Txt,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
@@ -283,56 +284,15 @@ function ClubHeader({ club }) {
                 />
               </>
             )}
-            <Row style={s.wrap}>
-              {isMember && (
-                <Button
-                  kind="secondary"
-                  title={t('club.memberList')}
-                  onPress={() => navigation.navigate('ClubMembers', { club })}
-                />
-              )}
-              {isAdmin && membership.permissions.includes('content') && (
-                <Button
-                  kind="secondary"
-                  title={t('club.hiddenPosts')}
-                  onPress={() =>
-                    navigation.navigate('HiddenPosts', { id: club.id })
-                  }
-                />
-              )}
-              {isMember && !isAdmin && (
-                <Button
-                  kind="secondary"
-                  title={t('club.becomeAdmin')}
-                  onPress={() =>
-                    navigation.navigate('ClubAdminRequest', { id: club.id })
-                  }
-                />
-              )}
-              {isMember && (
-                <Button
-                  kind="secondary"
-                  title={t('club.leave')}
-                  busy={leave.isPending}
-                  onPress={confirmLeave}
-                />
-              )}
-              {!isAdmin && (
-                <Button
-                  kind="secondary"
-                  icon="flag"
-                  title={t('report.title')}
-                  onPress={() =>
-                    memberOnly(() =>
-                      navigation.navigate('Report', {
-                        type: 'club',
-                        id: club.id,
-                      }),
-                    )
-                  }
-                />
-              )}
-            </Row>
+            <ToolBar
+              tools={[
+                isMember && { icon: 'users-round', label: t('club.memberList'), onPress: () => navigation.navigate('ClubMembers', { club }) },
+                isAdmin && membership.permissions.includes('content') && { icon: 'ban', label: t('club.hiddenPosts'), onPress: () => navigation.navigate('HiddenPosts', { id: club.id }) },
+                isMember && !isAdmin && { icon: 'shield', label: t('club.becomeAdmin'), onPress: () => navigation.navigate('ClubAdminRequest', { id: club.id }) },
+                isMember && { icon: 'log-out', label: t('club.leave'), busy: leave.isPending, onPress: confirmLeave },
+                !isAdmin && { icon: 'flag', label: t('report.title'), onPress: () => memberOnly(() => navigation.navigate('Report', { type: 'club', id: club.id })) },
+              ]}
+            />
           </>
         )}
       </View>

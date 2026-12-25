@@ -12,7 +12,7 @@ import { useAction, useChatCount, useGet, useMemberOnly, usePaged } from '../hoo
 
 // The home page the client sent on 2 Dec 2026. Matches mobile/src/screens/HomeScreen.js, so change both together.
 
-const FEEDS = [['following', 'house'], ['latest', 'zap'], ['popular', 'trophy'], ['trending', 'flame'], ['tags', 'hash']]
+const FEEDS = [['following', 'house'], ['latest', 'zap'], ['popular', 'trophy'], ['trending', 'flame'], ['photo', 'image'], ['video', 'video'], ['tags', 'hash']]
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function TopButton({ icon, label, count, gold, ...props }) {
@@ -301,7 +301,8 @@ export function HomePage() {
   const tags = useGet('/posts/trending').data?.items ?? []
   const activeTag = feed === 'tags' ? params.get('tag') ?? tags[0]?.tag : null
   // Posts in the member's language come first (the client's notes of 7 Dec 2026).
-  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language, field: mode } : { feed, language, field: mode })
+  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language, field: mode }
+    : feed === 'photo' || feed === 'video' ? { feed: 'latest', media: feed, language, field: mode } : { feed, language, field: mode })
   const cricket = useGet('/cricket', { enabled: mode === 'cricket', refetchInterval: mode === 'cricket' ? 60_000 : false })
   const offerPremium = Boolean(settings.subscriptions_enabled) && !(ready && user.subscription)
   const choose = (next) => (next === 'following' && !ready ? memberOnly(() => {}) : setParams({ feed: next }, { replace: true }))

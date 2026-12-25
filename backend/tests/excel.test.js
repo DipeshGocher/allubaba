@@ -46,6 +46,42 @@ describe('Clubs by category', () => {
     const inHero = (await guest.get(`/fan-clubs?category_id=${hero.id}&limit=50`, 200)).body.items.map((c) => c.id)
     assert.ok(inHero.includes(hero.club_id) && inHero.includes(official.id))
   })
+  test('the IPL teams are groups in their category, though they have no star', async () => {
+    const ipl = (await guest.get('/club-categories?field=cricket', 200)).body.items.find((c) => c.name === 'IPL Teams')
+    const page = (await guest.get(`/club-categories/${ipl.id}`, 200)).body
+    assert.equal(page.groups.length, 10)
+    assert.ok(page.groups.some((c) => c.name === 'Chennai Super Kings Fans'))
+    assert.ok(page.groups.every((c) => c.id !== ipl.club_id))
+  })
+  test('the feed can show only photos or only videos, YouTube links included', async () => {
+    const fan = await member('Media Fan')
+    const tag = 'mediaonly'
+    const posts = {}
+    for (const [name, body] of Object.entries({
+      youtube: { link_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }, short: { link_url: 'https://youtu.be/dQw4w9WgXcQ' },
+      other: { link_url: 'https://example.com/youtube.com/' }, photo: {}, video: {}, text: {},
+    })) posts[name] = (await fan.post('/posts', { body: `${name} #${tag}`, ...body }, 201)).body.id
+    for (const kind of ['photo', 'video']) await db.update('posts', { id: posts[kind] }, { $set: { kind } })
+    const shown = async (media) => (await guest.get(`/posts?tag=${tag}&media=${media}`, 200)).body.items.map((p) => p.id).sort()
+    assert.deepEqual(await shown('photo'), [posts.photo])
+    assert.deepEqual(await shown('video'), [posts.youtube, posts.short, posts.video].sort())
+    await guest.get('/posts?media=audio', 400)
+  })
+  test('admins choose whether a category is for movies or cricket, and its clubs follow', async () => {
+    const names = async (field) => (await guest.get(`/club-categories?field=${field}`, 200)).body.items.map((c) => c.name)
+    const { id } = (await admin.post('/admin/club-categories', { name: 'Umpires', field: 'cricket' }, 201)).body
+    assert.ok((await names('cricket')).includes('Umpires') && !(await names('movies')).includes('Umpires'))
+    const club = await db.one('fan_clubs', { name_key: 'first day first show' }) ?? await db.one('fan_clubs', { status: 'approved', field: 'movies' })
+    const before = { category_id: club.category_id ?? null, field: club.field ?? 'movies' }
+    await db.update('fan_clubs', { id: club.id }, { $set: { category_id: id, field: 'cricket' } })
+    await admin.patch(`/admin/club-categories/${id}`, { name: 'Lyricists' }, 200)
+    assert.equal((await db.one('fan_clubs', { id: club.id })).field, 'cricket') // other edits leave it alone
+    await admin.patch(`/admin/club-categories/${id}`, { field: 'movies' }, 200)
+    assert.ok((await names('movies')).includes('Lyricists') && !(await names('cricket')).includes('Lyricists'))
+    assert.equal((await db.one('fan_clubs', { id: club.id })).field, 'movies')
+    await db.update('fan_clubs', { id: club.id }, { $set: before })
+    await admin.del(`/admin/club-categories/${id}`)
+  })
   test('only members with a plan can ask to create a club', async () => {
     await set('club_creation_requires_subscription', true)
     const user = await member('Club Maker')
@@ -158,8 +194,9 @@ describe('Discover, tickets and banners', () => {
     assert.equal(providers[0].url, 'https://in.bookmyshow.com/explore/movies-hyderabad')
     await admin.post('/admin/banners', { title: 'Welcome', placement: 'login', is_active: true, sort_order: 1 }, 201)
     await admin.post('/admin/banners', { title: 'New releases', is_active: true, sort_order: 2 }, 201)
+    await admin.post('/admin/banners', { title: 'Explore', placement: 'discover', is_active: true, sort_order: 3 }, 201)
     const banners = (await guest.get('/app/bootstrap', 200)).body.banners
-    assert.deepEqual(banners.map((b) => [b.title, b.placement]), [['Welcome', 'login'], ['New releases', 'home']])
+    assert.deepEqual(banners.map((b) => [b.title, b.placement]), [['Welcome', 'login'], ['New releases', 'home'], ['Explore', 'discover']])
     const ott = (await guest.get('/ott-platforms', 200)).body.items
     assert.ok(ott.some((p) => p.name === 'Apple TV+') && ott.find((p) => p.name === 'Aha').tagline === 'Telugu Entertainment')
   })

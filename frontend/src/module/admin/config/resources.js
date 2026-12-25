@@ -17,7 +17,7 @@ const availability = { name: 'availability', label: 'Availability', type: 'selec
 const link = (key, text, extra) => ({ name: key, label: text, url: true, max: 1000, required: true, hint: 'A full https:// link on an approved domain.', ...extra })
 
 const LIVE_KINDS = { tv: 'Live TV', news: 'Live news', fm: 'Live radio', ott: 'Free OTT', website: 'Film news website', newspaper: 'Newspaper' }
-const PROFESSIONS = options('actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'other')
+const PROFESSIONS = options('actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'cricketer', 'other')
 const logo = { name: 'logo_media_id', label: 'Logo', type: 'media', nullable: true }
 
 const c = (key, text, type) => ({ key, label: text, type })
@@ -90,8 +90,9 @@ export const RESOURCES = {
   },
   'club-categories': {
     title: 'Club categories', one: 'category', description: 'The categories on the Clubs tab, such as Hero or Movie Lovers. “Top” lists the official clubs of stars with the chosen profession.',
-    columns: [c('name', 'Name'), c('tagline', 'Tagline'), c('profession', 'Top stars', 'label'), c('sort_order', 'Position', 'number'), live],
+    columns: [c('name', 'Name'), c('tagline', 'Tagline'), c('field', 'Movies or cricket', 'label'), c('profession', 'Top stars', 'label'), c('sort_order', 'Position', 'number'), live],
     fields: [name, nameTe, { name: 'name_hi', label: 'Name in Hindi', max: 60 }, { name: 'tagline', label: 'Tagline', max: 120 },
+      { name: 'field', label: 'Movies or cricket', type: 'select', required: true, initial: 'movies', options: options('movies', 'cricket'), hint: 'Which side of the Clubs tab it shows on. The clubs in it move with it.' },
       { name: 'profession', label: 'Top stars are', type: 'select', nullable: true, options: PROFESSIONS, hint: 'Leave empty for categories without stars, such as Movie Lovers.' },
       { name: 'club_id', label: 'The category’s own club', type: 'remote', source: from('clubs'), nullable: true, hint: 'Members join this club from the category page.' },
       { name: 'banner_media_id', label: 'Banner', type: 'media', nullable: true }, order, active],
@@ -197,10 +198,10 @@ export const RESOURCES = {
       { name: 'pack', label: 'Pack', max: 60, hint: 'Optional, to group stickers, such as "Celebrations".' }, order, active],
   },
   banners: {
-    title: 'Banners', one: 'banner', description: 'Home banners slide by at the top of Home. Login and Book Tickets slide through their pictures (two or more look best). Fan Clubs shows its pictures at the top of the Clubs tab. App logo replaces the ALLU BABA logo.',
+    title: 'Banners', one: 'banner', description: 'Home banners slide by at the top of Home. Login and Book Tickets slide through their pictures (two or more look best). Fan Clubs shows its pictures at the top of the Clubs tab. Discover shows its pictures in place of the built-in one at the top. App logo replaces the ALLU BABA logo.',
     columns: [c('title', 'Title'), c('placement', 'Where', 'label'), c('starts_at', 'Starts', 'datetime'), c('ends_at', 'Ends', 'datetime'), c('sort_order', 'Position', 'number'), live],
     fields: [{ ...title, max: 120 }, { ...titleTe, max: 120 },
-      { name: 'placement', label: 'Where it shows', type: 'select', required: true, initial: 'home', options: [{ id: 'home', name: 'Home' }, { id: 'login', name: 'Login (2 or more pictures)' }, { id: 'tickets', name: 'Book Tickets' }, { id: 'clubs', name: 'Fan Clubs' }, { id: 'logo', name: 'App logo (one picture)' }], hint: 'App logo replaces the ALLU BABA logo everywhere. Use a wide picture with a see-through background.' }, link('link_url', 'Link', { required: false, nullable: true, hint: 'A full https:// link.' }), { name: 'media_id', label: 'Image', type: 'media', nullable: true },
+      { name: 'placement', label: 'Where it shows', type: 'select', required: true, initial: 'home', options: [{ id: 'home', name: 'Home' }, { id: 'login', name: 'Login (2 or more pictures)' }, { id: 'tickets', name: 'Book Tickets' }, { id: 'clubs', name: 'Fan Clubs' }, { id: 'discover', name: 'Discover' }, { id: 'logo', name: 'App logo (one picture)' }], hint: 'App logo replaces the ALLU BABA logo everywhere. Use a wide picture with a see-through background.' }, link('link_url', 'Link', { required: false, nullable: true, hint: 'A full https:// link.' }), { name: 'media_id', label: 'Image', type: 'media', nullable: true },
       { name: 'starts_at', label: 'Starts', type: 'datetime', nullable: true }, { name: 'ends_at', label: 'Ends', type: 'datetime', nullable: true }, order, { ...active, initial: false }],
   },
   'language-strings': {

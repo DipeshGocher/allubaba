@@ -1,5 +1,5 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
@@ -12,17 +12,21 @@ import { Empty, MiniSwitch, Art,
   Choices,
   Field,
   Icon,
+  Loading,
   MenuItem,
   Notice,
   Page,
   Poster,
+  Problem,
   Row,
   Section,
   Status,
   Ticket,
+  ToolBar,
   Txt,
 } from '../components/ui';
 import { MatchCard, useCricket } from './CricketScreen';
+import { FilmStories } from './ExploreScreens';
 import { useApp } from '../context/AppContext';
 import {
   useAction,
@@ -303,17 +307,31 @@ export function TicketsScreen() {
 function MatchesList() {
   const { t } = useApp();
   const result = useCricket();
-  const upcoming = (result.data?.matches ?? []).filter(m => !m.started);
+  if (result.isPending) return <Loading />;
+  if (result.error && !result.data) return <Problem error={result.error} onRetry={result.refetch} />;
+  const matches = result.data?.matches ?? [];
+  const groups = [
+    ['cricket.live', matches.filter(m => m.live)],
+    ['cricket.scheduled', matches.filter(m => !m.started)],
+    ['cricket.results', matches.filter(m => m.started && !m.live)],
+  ].filter(([, list]) => list.length);
   return (
     <View style={s.matches}>
-      {upcoming.length === 0 ? <Empty text={t('cricket.noMatches')} /> : upcoming.map(match => <MatchCard key={match.id} match={match} wide />)}
+      {groups.length === 0 && <Empty text={t('cricket.noMatches')} />}
+      {groups.map(([title, list]) => (
+        <Section key={title} title={t(title)}>
+          {list.map(match => (
+            <MatchCard key={match.id} match={match} wide />
+          ))}
+        </Section>
+      ))}
     </View>
   );
 }
 
 /**
  * Movies and Matches (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
- * then Coming soon, Released or OTT. No search, and only films that have a picture. Cricket shows the upcoming matches.
+ * then Coming soon, Released or OTT. No search, and only films that have a picture. Cricket shows live matches, scheduled ones and results.
  */
 export function MoviesScreen() {
   const { t, language: appLanguage } = useApp();
@@ -342,8 +360,38 @@ export function MoviesScreen() {
       </ScrollView>
     );
   }
-  return <PagedList result={result} empty={t('movies.empty')} header={switches} renderItem={({ item }) => <MovieRow movie={item} />} />;
+  return <PagedList result={result} empty={t('movies.empty')} header={switches} renderItem={renderMovie} />;
 }
+
+/** Follow, post about, or read and write comments on a film from the list (the client's testing sheet, 19 Dec 2026). */
+function MovieActions({ movie }) {
+  const { t } = useApp();
+  const navigation = useNavigation();
+  const memberOnly = useMemberOnly();
+  const path = `/users/me/favourites/movie/${movie.id}`;
+  const follow = useAction(() => (movie.following ? api.del(path) : api.put(path)), { refresh: ['/movies', '/profiles', '/posts'] });
+  return (
+    <ToolBar
+      tools={[
+        {
+          icon: movie.following ? 'check' : 'plus',
+          label: t(movie.following ? 'profile.unfollow' : 'profile.follow'),
+          on: movie.following,
+          busy: follow.isPending,
+          onPress: () => memberOnly(() => follow.mutate()),
+        },
+        { icon: 'square-pen', label: t('home.post'), onPress: () => memberOnly(() => navigation.navigate('CreatePost', { movie: movie.id })) },
+        { icon: 'message-circle', label: t('movies.comments'), onPress: () => navigation.navigate('Movie', { id: movie.id, comments: true }) },
+      ]}
+    />
+  );
+}
+
+const renderMovie = ({ item }) => (
+  <MovieRow movie={item}>
+    <MovieActions movie={item} />
+  </MovieRow>
+);
 
 function FollowButton({ type, item, refresh }) {
   const { t } = useApp();
@@ -434,14 +482,22 @@ export function MovieScreen() {
   const { t, pick } = useApp();
   const { date } = useFormat();
   const navigation = useNavigation();
-  const { id } = useRoute().params;
+  const { id, comments } = useRoute().params;
   const result = useGet(`/movies/${id}`);
   const movie = result.data;
   const other =
     movie &&
     (pick(movie, 'title') === movie.title ? movie.title_te : movie.title);
+  // Comments on the movies list opens the page at the discussion.
+  const scroll = useRef(null);
+  const shown = useRef(false);
+  const showComments = event => {
+    if (!comments || shown.current) return;
+    shown.current = true;
+    scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
+  };
   return (
-    <Page result={result} style={s.noTop}>
+    <Page result={result} style={s.noTop} scrollRef={scroll}>
       {movie && (
         <>
           <Art
@@ -587,7 +643,9 @@ export function MovieScreen() {
               </Txt>
             </Pressable>
           ) : null}
-          <Discussion params={{ movie_id: id }} startPost={{ movie: id }} />
+          <View onLayout={showComments}>
+            <Discussion params={{ movie_id: id }} startPost={{ movie: id }} />
+          </View>
         </>
       )}
     </Page>
@@ -851,49 +909,36 @@ export function OttReleaseScreen() {
   );
 }
 
+/** Cinema News: the ALLU BABA team's own stories, then film stories from the newspapers, in Telugu or Hindi. */
 export function NewsScreen() {
-  const { t, pick } = useApp();
+  const { t, pick, language: appLanguage } = useApp();
   const { ago } = useFormat();
   const navigation = useNavigation();
-  const [category, setCategory] = useState('');
-  const categories = [
-    'announcement',
-    'update',
-    'trailer',
-    'release_date',
-    'box_office',
-    'celebrity',
-    'industry',
-    'ott',
-  ];
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const ours = usePaged('/news', {});
+  const papers = useGet(`/film-news?language=${language}`);
+  const stories = papers.data?.items ?? [];
+  const loading = ours.isPending || papers.isPending;
+  const error = ours.error ?? papers.error;
+  const refetch = () => Promise.all([ours.refetch(), papers.refetch()]);
+  const none = ours.items.length + stories.length === 0;
   return (
-    <PagedList
-      result={usePaged('/news', { category })}
-      empty={t('news.empty')}
-      header={
-        <Choices
-          scroll
-          optional
-          options={categories.map(id => ({ id, name: t(`news.${id}`) }))}
-          value={category}
-          onChange={setCategory}
-        />
-      }
-      renderItem={({ item }) => (
-        <Pressy
-          accessibilityRole="button"
-          style={s.item}
-          onPress={() => navigation.navigate('NewsItem', { id: item.id })}
-        >
+    <Page result={{ data: true, refetch, isRefetching: !loading && (ours.isRefetching || papers.isRefetching) }}>
+      <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+      {ours.items.map(item => (
+        <Pressy key={item.id} accessibilityRole="button" style={s.item} onPress={() => navigation.navigate('NewsItem', { id: item.id })}>
           <Txt kind="heading">{pick(item, 'title')}</Txt>
           <Txt numberOfLines={3}>{pick(item, 'summary')}</Txt>
           <Txt kind="small" color={colors.muted}>
-            {t('news.source', { name: item.publisher })} ·{' '}
-            {ago(item.published_at)}
+            {t('news.source', { name: item.publisher })} · {ago(item.published_at)}
           </Txt>
         </Pressy>
-      )}
-    />
+      ))}
+      {ours.hasNextPage && <Button kind="secondary" title={t('common.more')} busy={ours.isFetchingNextPage} onPress={() => ours.fetchNextPage()} />}
+      <FilmStories items={stories} />
+      {loading && <Loading />}
+      {!loading && none && (error ? <Problem error={error} onRetry={refetch} /> : <Empty text={t('news.empty')} />)}
+    </Page>
   );
 }
 

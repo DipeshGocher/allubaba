@@ -6,7 +6,7 @@ import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { ClubRoom } from './RoomPages'
 import { PersonRow } from '../components/shared'
-import { Art, Button, Choices, Empty, Field, FileButton, Icon, Loading, Notice, Page, Press, Problem, Row, Status, Txt } from '../components/ui'
+import { Art, Button, Choices, Empty, Field, FileButton, Icon, Loading, Notice, Page, Press, Problem, Row, Status, ToolBar, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useGet, useGoBack, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
 import { shrinkPhoto } from '../utils'
@@ -119,13 +119,13 @@ function ClubHeader({ club }) {
                 <Button icon="crown" title={t('membership.see')} to="/membership" />
               </>
             )}
-            <Row className="wrap">
-              {isMember && <Button kind="secondary" title={t('club.memberList')} to={`/clubs/${club.id}/members`} />}
-              {isAdmin && membership.permissions.includes('content') && <Button kind="secondary" title={t('club.hiddenPosts')} to={`/clubs/${club.id}/hidden`} />}
-              {isMember && !isAdmin && <Button kind="secondary" title={t('club.becomeAdmin')} to={`/clubs/${club.id}/admin-request`} />}
-              {isMember && <Button kind="secondary" title={t('club.leave')} busy={leave.isPending} onClick={confirmLeave} />}
-              {!isAdmin && <Button kind="secondary" icon="flag" title={t('report.title')} onClick={() => memberOnly(() => navigate(`/report/club/${club.id}`))} />}
-            </Row>
+            <ToolBar tools={[
+              isMember && { icon: 'users-round', label: t('club.memberList'), to: `/clubs/${club.id}/members` },
+              isAdmin && membership.permissions.includes('content') && { icon: 'ban', label: t('club.hiddenPosts'), to: `/clubs/${club.id}/hidden` },
+              isMember && !isAdmin && { icon: 'shield', label: t('club.becomeAdmin'), to: `/clubs/${club.id}/admin-request` },
+              isMember && { icon: 'log-out', label: t('club.leave'), busy: leave.isPending, onClick: confirmLeave },
+              !isAdmin && { icon: 'flag', label: t('report.title'), onClick: () => memberOnly(() => navigate(`/report/club/${club.id}`)) },
+            ]} />
           </>
         )}
       </div>

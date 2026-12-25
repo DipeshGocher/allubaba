@@ -133,9 +133,11 @@ const RESOURCES = {
     collection: 'club_categories', permission: 'clubs', title: 'name', media: 'banner_media_id',
     schema: {
       key: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(), name: text(60), name_te: opt(60), name_hi: opt(60), tagline: opt(120),
-      profession: z.enum(PROFESSIONS).nullish(), banner_media_id: optId, club_id: optId, is_active: bool, sort_order: order,
+      profession: z.enum(PROFESSIONS).nullish(), field: z.enum(['movies', 'cricket']).optional(), banner_media_id: optId, club_id: optId, is_active: bool, sort_order: order,
     },
-    defaults: { name_te: '', name_hi: '', tagline: '', profession: null, banner_media_id: null, club_id: null, is_active: true, sort_order: 0 },
+    // Clubs and their new posts are listed by the club's own field, so it follows the category's.
+    after: async (tx, row, body) => { if (body.field) await tx.updateMany('fan_clubs', { category_id: row.id }, { $set: { field: body.field } }) },
+    defaults: { name_te: '', name_hi: '', tagline: '', profession: null, field: 'movies', banner_media_id: null, club_id: null, is_active: true, sort_order: 0 },
     onDelete: { clear: [['fan_clubs', 'category_id']] },
   },
   designations: {
@@ -250,7 +252,7 @@ const RESOURCES = {
   banners: {
     permission: 'settings', title: 'title', media: 'media_id',
     schema: {
-      title: text(120), title_te: opt(120), placement: z.enum(['home', 'login', 'tickets', 'clubs', 'logo']).optional(), link_url: httpsUrl.nullish(), media_id: optId,
+      title: text(120), title_te: opt(120), placement: z.enum(['home', 'login', 'tickets', 'clubs', 'discover', 'logo']).optional(), link_url: httpsUrl.nullish(), media_id: optId,
       starts_at: when.nullish(), ends_at: when.nullish(), is_active: bool, sort_order: order,
     },
     defaults: { title_te: '', placement: 'home', link_url: null, media_id: null, starts_at: null, ends_at: null, is_active: false, sort_order: 0 },

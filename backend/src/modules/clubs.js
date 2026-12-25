@@ -155,7 +155,9 @@ r.get('/club-categories/:id', {
   const shaped = await shapeClubs(ranked, user?.id)
   const stars = await byId('celebrities', shaped.map((c) => c.celebrity_id))
   const top = shaped.filter((c) => c.is_official && c.celebrity_id).map((c) => ({ ...c, star: { id: c.celebrity_id, name: stars.get(c.celebrity_id)?.name, name_te: stars.get(c.celebrity_id)?.name_te ?? '' } }))
-  return { ...shapeCategory(category), ...stats, club: own ?? null, top, groups: shaped.filter((c) => !c.is_official) }
+  // Official clubs without a star, such as the IPL teams, are groups too.
+  const groups = shaped.filter((c) => !(c.is_official && c.celebrity_id))
+  return { ...shapeCategory(category), ...stats, club: own ?? null, top, groups }
 })
 
 r.get('/club-categories/:id/posts', { summary: "Recent posts in a category's clubs that you can see", params: idParams, query: pageQuery, paginated: true }, async ({ user, params, query }) => {

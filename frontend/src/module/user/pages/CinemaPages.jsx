@@ -1,5 +1,5 @@
 import { posterColors } from '@app/theme'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import tmdbLogo from '@app/assets/brands/tmdb.png'
 import { youtubeId, youtubeThumb } from '@app/lib/video'
@@ -9,8 +9,9 @@ import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { BrandIcon } from '../components/brand'
 import { LinkButton } from '../components/shared'
-import { Empty, MiniSwitch, Avatar, Art, Button, Choices, Field, Icon, MenuItem, Notice, Page, Poster, Press, Row, Section, Status, Ticket, Txt } from '../components/ui'
+import { Empty, MiniSwitch, Avatar, Art, Button, Choices, Field, Icon, Loading, MenuItem, Notice, Page, Poster, Press, Problem, Row, Section, Status, Ticket, ToolBar, Txt } from '../components/ui'
 import { MatchCard } from './CricketPage'
+import { FilmStories } from './ExplorePages'
 import { ListingRow, MarketTools } from './MarketPages'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useMarketSides, useMemberOnly, usePaged } from '../hooks'
@@ -161,15 +162,36 @@ export function MoviesPage() {
     </div>
   )
   if (field === 'cricket') {
-    const upcoming = (cricket.data?.matches ?? []).filter((m) => !m.started)
+    const matches = cricket.data?.matches ?? []
+    const groups = [
+      ['cricket.live', matches.filter((m) => m.live)], ['cricket.scheduled', matches.filter((m) => !m.started)],
+      ['cricket.results', matches.filter((m) => m.started && !m.live)],
+    ].filter(([, list]) => list.length)
     return (
       <Page>
         {switches}
-        {upcoming.length === 0 ? <Empty text={t('cricket.noMatches')} /> : upcoming.map((match) => <MatchCard key={match.id} match={match} wide />)}
+        {cricket.isPending ? <Loading /> : cricket.error ? <Problem error={cricket.error} onRetry={cricket.refetch} /> : groups.length === 0 && <Empty text={t('cricket.noMatches')} />}
+        {groups.map(([title, list]) => <Section key={title} title={t(title)}>{list.map((match) => <MatchCard key={match.id} match={match} wide />)}</Section>)}
       </Page>
     )
   }
-  return <PagedList grid result={result} empty={t('movies.empty')} renderItem={(movie) => <MovieRow movie={movie} />} header={switches} />
+  return <PagedList grid result={result} empty={t('movies.empty')} renderItem={(movie) => <MovieRow movie={movie}><MovieActions movie={movie} /></MovieRow>} header={switches} />
+}
+
+/** Follow, post about, or read and write comments on a film from the list (the client's testing sheet, 19 Dec 2026). */
+function MovieActions({ movie }) {
+  const { t } = useApp()
+  const navigate = useNavigate()
+  const memberOnly = useMemberOnly()
+  const path = `/users/me/favourites/movie/${movie.id}`
+  const follow = useAction(() => (movie.following ? api.del(path) : api.put(path)), { refresh: ['/movies', '/profiles', '/posts'] })
+  return (
+    <ToolBar tools={[
+      { icon: movie.following ? 'check' : 'plus', label: t(movie.following ? 'profile.unfollow' : 'profile.follow'), on: movie.following, busy: follow.isPending, onClick: () => memberOnly(() => follow.mutate()) },
+      { icon: 'square-pen', label: t('home.post'), to: `/create?movie=${movie.id}` },
+      { icon: 'message-circle', label: t('movies.comments'), onClick: () => navigate(`/movies/${movie.id}`, { state: { comments: true } }) },
+    ]} />
+  )
 }
 
 function FollowButton({ type, item, refresh }) {
@@ -184,15 +206,19 @@ function FollowButton({ type, item, refresh }) {
 }
 
 /** Recent fan posts about a movie or star, which is where members share reviews. */
-function Discussion({ params, createLink }) {
+function Discussion({ params, createLink, focus }) {
   const { t } = useApp()
+  const top = useRef(null)
+  useEffect(() => { if (focus) top.current?.scrollIntoView({ block: 'start' }) }, [focus])
   const posts = usePaged('/posts', { ...params, feed: 'latest' })
   return (
-    <Section title={t('movies.discussion')}>
-      {createLink && <Button kind="secondary" icon="square-pen" title={t('movies.writePost')} to={createLink} />}
-      {posts.isSuccess && posts.items.length === 0 && <Txt color="muted">{t('movies.noPosts')}</Txt>}
-      <div className="discussion">{posts.items.slice(0, 20).map((post) => <PostCard key={post.id} post={post} />)}</div>
-    </Section>
+    <div ref={top} className="discussion-top">
+      <Section title={t('movies.discussion')}>
+        {createLink && <Button kind="secondary" icon="square-pen" title={t('movies.writePost')} to={createLink} />}
+        {posts.isSuccess && posts.items.length === 0 && <Txt color="muted">{t('movies.noPosts')}</Txt>}
+        <div className="discussion">{posts.items.slice(0, 20).map((post) => <PostCard key={post.id} post={post} />)}</div>
+      </Section>
+    </div>
   )
 }
 
@@ -222,6 +248,7 @@ export function MoviePage() {
   const { date } = useFormat()
   const navigate = useNavigate()
   const { id } = useParams()
+  const { state } = useLocation()
   const result = useGet(`/movies/${id}`)
   const movie = result.data
   const other = movie && (pick(movie, 'title') === movie.title ? movie.title_te : movie.title)
@@ -298,7 +325,7 @@ export function MoviePage() {
               </Press>
             ) : null}
           </div>
-          <Discussion params={{ movie_id: id }} createLink={`/create?movie=${id}`} />
+          <Discussion focus={Boolean(state?.comments)} params={{ movie_id: id }} createLink={`/create?movie=${id}`} />
         </>
       )}
     </Page>
@@ -462,21 +489,30 @@ export function OttReleasePage() {
   )
 }
 
+/** Cinema News: the ALLU BABA team's own stories, then film stories from the newspapers, in Telugu or Hindi. */
 export function NewsPage() {
-  const { t, pick } = useApp()
+  const { t, pick, language: appLanguage } = useApp()
   const { ago } = useFormat()
-  const [category, setCategory] = useState('')
-  const categories = ['announcement', 'update', 'trailer', 'release_date', 'box_office', 'celebrity', 'industry', 'ott']
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const ours = usePaged('/news', {})
+  const papers = useGet(`/film-news?language=${language}`)
+  const stories = papers.data?.items ?? []
+  const loading = ours.isPending || papers.isPending
+  const error = ours.error ?? papers.error
   return (
-    <PagedList grid result={usePaged('/news', { category })} empty={t('news.empty')}
-      header={<Choices scroll optional options={categories.map((id) => ({ id, name: t(`news.${id}`) }))} value={category} onChange={setCategory} />}
-      renderItem={(item) => (
-        <Press to={`/news/${item.id}`} className="tile">
+    <Page>
+      <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+      {ours.items.map((item) => (
+        <Press key={item.id} to={`/news/${item.id}`} className="tile">
           <Txt kind="heading">{pick(item, 'title')}</Txt>
           <Txt lines={3}>{pick(item, 'summary')}</Txt>
           <Txt kind="small" color="muted">{t('news.source', { name: item.publisher })} · {ago(item.published_at)}</Txt>
         </Press>
-      )} />
+      ))}
+      {ours.hasNextPage && <Button kind="secondary" title={t('common.more')} busy={ours.isFetchingNextPage} onClick={() => ours.fetchNextPage()} />}
+      <FilmStories items={stories} />
+      {loading ? <Loading /> : ours.items.length + stories.length === 0 && (error ? <Problem error={error} onRetry={() => { ours.refetch(); papers.refetch() }} /> : <Empty text={t('news.empty')} />)}
+    </Page>
   )
 }
 

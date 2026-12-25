@@ -239,9 +239,13 @@ r.get('/posts', {
     language: z.enum(['en', 'te', 'hi']).optional(),
     // Movies or cricket posts. Posts from before this existed are about movies.
     field: z.enum(['movies', 'cricket']).optional(),
+    // Only photo posts, or only videos, YouTube links included (the client's testing sheet, 19 Dec 2026).
+    media: z.enum(['photo', 'video']).optional(),
   }),
 }, async ({ user, query }) => {
   const extra = { $and: [] }
+  if (query.media === 'photo') extra.$and.push({ kind: 'photo' })
+  if (query.media === 'video') extra.$and.push({ $or: [{ kind: 'video' }, { link_url: /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be)\//i }] })
   if (query.field === 'cricket') extra.$and.push({ field: 'cricket' })
   if (query.field === 'movies') extra.$and.push({ field: { $ne: 'cricket' } })
   const tag = query.tag?.replace('#', '').toLowerCase()

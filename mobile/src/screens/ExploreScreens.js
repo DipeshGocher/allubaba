@@ -66,7 +66,8 @@ export function DiscoverScreen() {
   const { t } = useApp();
   const navigation = useNavigation();
   const go = (screen, params) => () => navigation.navigate(screen, params);
-  const { settings } = useApp();
+  const { settings, banners } = useApp();
+  const hasPicture = banners.some(b => b.placement === 'discover' && b.image_url);
   const tiles = [
     ['tv', 'tv', 'LiveTv', go('Live', { kind: 'tv' }), true],
     ['radio', 'radio', 'LiveRadio', go('Live', { kind: 'fm' }), true],
@@ -87,22 +88,27 @@ export function DiscoverScreen() {
   ];
   return (
     <Page style={s.noPadding}>
-      <Backdrop style={s.hero}>
-        <View style={s.heroLogo}>
-          <Logo size={26} />
-        </View>
-        <View style={s.heroText}>
-          <Txt style={s.heroTitle} color={colors.onImage}>
-            {t('discover.hero')}
-          </Txt>
-          <Script size={22}>{t('discover.heroWith')}</Script>
-          <View style={s.heroTag}>
-            <Txt kind="small" color={colors.onAccent} style={s.bold}>
-              {t('discover.heroTag')}
-            </Txt>
+      {/* Pictures added in the admin panel (Banners, Discover) replace the built-in one. */}
+      {hasPicture ? (
+        <BannerSlider placement="discover" ratio={0.4} style={s.heroPicture} />
+      ) : (
+        <Backdrop style={s.hero}>
+          <View style={s.heroLogo}>
+            <Logo size={26} />
           </View>
-        </View>
-      </Backdrop>
+          <View style={s.heroText}>
+            <Txt style={s.heroTitle} color={colors.onImage}>
+              {t('discover.hero')}
+            </Txt>
+            <Script size={22}>{t('discover.heroWith')}</Script>
+            <View style={s.heroTag}>
+              <Txt kind="small" color={colors.onAccent} style={s.bold}>
+                {t('discover.heroTag')}
+              </Txt>
+            </View>
+          </View>
+        </Backdrop>
+      )}
       <View style={s.tiles}>
         {tiles.map(([image, icon, key, onPress, live], i) => (
           <Tile
@@ -157,6 +163,26 @@ export function LiveScreen() {
   );
 }
 
+/** Film stories from the newspapers. Each opens on the newspaper's own site, inside the app. */
+export function FilmStories({ items }) {
+  const { ago } = useFormat();
+  const navigation = useNavigation();
+  const read = item => navigation.navigate('Epaper', { paper: { id: item.url, name: item.source, epaper_url: item.url, has_headlines: false } });
+  return items.map(item => (
+    <Pressy key={item.id} accessibilityRole="link" onPress={() => read(item)} scaleTo={0.98} style={s.headline}>
+      {item.image ? <Image source={{ uri: item.image }} style={s.headlineImage} /> : null}
+      <View style={s.flex}>
+        <Txt kind="label" color={colors.cream} numberOfLines={3}>
+          {item.title}
+        </Txt>
+        <Txt kind="small" color={colors.muted} numberOfLines={1}>
+          {item.published_at ? `${item.source} · ${ago(item.published_at)}` : item.source}
+        </Txt>
+      </View>
+    </Pressy>
+  ));
+}
+
 /**
  * Movie News (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then Tollywood or Bollywood film news
  * websites, or the latest film stories from the newspapers in that language. Newspapers have their own E-Paper page.
@@ -164,7 +190,6 @@ export function LiveScreen() {
  */
 export function MovieNewsScreen() {
   const { t, language: appLanguage } = useApp();
-  const { ago } = useFormat();
   const navigation = useNavigation();
   const [tab, setTab] = useState('websites');
   const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
@@ -190,19 +215,7 @@ export function MovieNewsScreen() {
         ) : (
           <>
             {news.data?.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
-            {(news.data?.items ?? []).map(item => (
-              <Pressy key={item.id} accessibilityRole="link" onPress={() => read(item.source, item.url)} scaleTo={0.98} style={s.headline}>
-                {item.image ? <Image source={{ uri: item.image }} style={s.headlineImage} /> : null}
-                <View style={s.flex}>
-                  <Txt kind="label" color={colors.cream} numberOfLines={3}>
-                    {item.title}
-                  </Txt>
-                  <Txt kind="small" color={colors.muted} numberOfLines={1}>
-                    {item.published_at ? `${item.source} · ${ago(item.published_at)}` : item.source}
-                  </Txt>
-                </View>
-              </Pressy>
-            ))}
+            <FilmStories items={news.data?.items ?? []} />
           </>
         )}
       </Page>
@@ -513,6 +526,7 @@ const s = StyleSheet.create({
   clip: { overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   banner: { backgroundImage: gradients.banner },
+  heroPicture: { marginVertical: 12 },
   heroLogo: { position: 'absolute', top: 10, left: 14 },
   heroText: { alignItems: 'flex-end', paddingRight: 16, paddingTop: 30, gap: 2 },
   heroTitle: { fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'right' },
