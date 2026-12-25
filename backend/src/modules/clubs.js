@@ -392,6 +392,21 @@ a.get('/admin/clubs', { summary: 'List clubs of any status', permission: 'clubs'
     },
   }))
 
+a.put('/admin/clubs/:id/cover', {
+  summary: "Change a club's cover picture, or remove it with null. Upload it first with purpose catalogue.", permission: 'clubs', params: idParams,
+  body: z.object({ cover_media_id: id.nullable() }),
+}, ({ req, user, params, body }) => transaction(async (tx) => {
+  const club = await tx.change('fan_clubs', { id: params.id }, { $inc: { lock_version: 1 } })
+  if (!club) throw notFound('Fan club')
+  if (body.cover_media_id !== (club.cover_media_id ?? null)) {
+    await attachMedia(tx, user.id, body.cover_media_id, 'catalogue')
+    await tx.update('fan_clubs', { id: club.id }, { $set: { cover_media_id: body.cover_media_id } })
+    await releaseMedia(tx, club.cover_media_id)
+    await audit(tx, req, 'club.cover', 'club', club.id)
+  }
+  return { cover_url: publicMediaUrl(body.cover_media_id) }
+}))
+
 const setAdmin = async (tx, clubId, userId, permissions) => {
   const memberId = newId()
   await tx.change('fan_club_members', { club_id: clubId, user_id: userId },
@@ -412,8 +427,10 @@ a.post('/admin/clubs/:id/status', {
   })
   if (club.status === 'pending') {
     if (body.status === 'approved') await setAdmin(tx, club.id, club.created_by, CLUB_PERMISSIONS)
-    else await releaseMedia(tx, club.cover_media_id)
-    if (body.status === 'rejected') await tx.update('fan_clubs', { id: club.id }, { $set: { cover_media_id: null } })
+    else {
+      await tx.update('fan_clubs', { id: club.id }, { $set: { cover_media_id: null } })
+      await releaseMedia(tx, club.cover_media_id)
+    }
     await notify(tx, club.created_by, body.status === 'approved' ? 'club_approved' : 'club_rejected', { club: club.name, clubId: club.id, reason: body.reason }, `club:${club.id}:${body.status}`)
   }
   await audit(tx, req, `club.${body.status}`, 'club', club.id, body.reason)
