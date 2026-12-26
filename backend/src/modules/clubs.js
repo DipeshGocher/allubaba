@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { db, isDuplicate, newId, transaction } from '../db/index.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { notify } from '../lib/notify.js'
+import { award } from '../lib/points.js'
 import { VISIBLE_ACCOUNT } from '../lib/people.js'
 import { api } from '../lib/route.js'
 import { currentSubscription } from './payments.js'
@@ -216,6 +217,8 @@ r.put('/fan-clubs/:id/membership', { summary: 'Join a public club, or ask to joi
     const admins = await tx.distinct('fan_club_members', 'user_id', { club_id: club.id, role: 'admin', status: 'active', permissions: 'members' })
     const { display_name: name } = await tx.one('user_profiles', { user_id: user.id })
     await notify(tx, admins, 'club_join_request', { name, club: club.name, clubId: club.id }, `join:${club.id}:${user.id}:${row.updated_at.getTime()}`)
+  } else {
+    await award(tx, user.id, 'club_joined', club.id)
   }
   return { status }
 }))
@@ -271,6 +274,7 @@ r.post('/fan-clubs/:id/members/:userId', {
   if (body.action === 'approve' || body.action === 'reject') {
     await notify(tx, params.userId, body.action === 'approve' ? 'club_joined' : 'club_join_rejected', { club: club.name, clubId: params.id }, `member:${params.id}:${params.userId}:${changedAt.getTime()}`)
   }
+  if (body.action === 'approve') await award(tx, params.userId, 'club_joined', params.id)
   await audit(tx, req, `club.member_${body.action}`, 'club', params.id, body.reason, { userId: params.userId })
   return { status: to ?? 'none' }
 }))

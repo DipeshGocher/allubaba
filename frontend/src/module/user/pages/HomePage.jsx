@@ -1,3 +1,4 @@
+import { sectionShown, titleShown } from '@app/lib/sections'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -280,7 +281,7 @@ function Menu({ onClose }) {
           </span>
         </Press>
         <div className="side-menu-list">
-          {MENU.filter((item) => !item[3] || settings[item[3]]).map(([icon, title, to]) => <MenuItem key={to} icon={icon} title={t(title)} to={to} onClick={onClose} />)}
+          {MENU.filter((item) => (!item[3] || settings[item[3]]) && titleShown(settings, item[1])).map(([icon, title, to]) => <MenuItem key={to} icon={icon} title={t(title)} to={to} onClick={onClose} />)}
         </div>
       </nav>
       <button type="button" className="menu-shade" aria-label={t('common.close')} onClick={onClose} />
@@ -294,7 +295,9 @@ export function HomePage() {
   // Kept in the address, so going back to Home shows the same feed.
   const [params, setParams] = useSearchParams()
   const [menu, setMenu] = useState(false)
-  const [mode, setMode] = useState(savedMode)
+  const [chosenMode, setMode] = useState(savedMode)
+  const cricketOn = sectionShown(settings, 'cricket')
+  const mode = cricketOn ? chosenMode : 'movies'
   const changeMode = (next) => { setMode(next); try { localStorage.setItem('home_mode', next) } catch { /* private browsing */ } }
   const chosen = params.get('feed')
   const feed = FEEDS.some(([id]) => id === chosen) && (chosen !== 'following' || ready) ? chosen : ready ? 'following' : 'latest'
@@ -313,7 +316,7 @@ export function HomePage() {
       {index === 0 && offerPremium && <PremiumCard />}
     </>
   )
-  const top = <><Hero onMenu={() => setMenu(true)} /><ModeSwitch mode={mode} onChange={changeMode} /></>
+  const top = <><Hero onMenu={() => setMenu(true)} />{cricketOn && <ModeSwitch mode={mode} onChange={changeMode} />}</>
   return (
     <>
       <PagedList result={result} gap={false} renderItem={renderItem}
@@ -325,8 +328,8 @@ export function HomePage() {
                 Cricket section have their own pages, so they are not on Home. */}
             {mode === 'cricket'
               ? cricket.data && <div className="home-cricket-top"><LiveScores data={cricket.data} /><SportsChannels data={cricket.data} /></div>
-              : <LiveRooms />}
-            <FanCard />
+              : sectionShown(settings, 'rooms') && <LiveRooms />}
+            {sectionShown(settings, 'fotd') && <FanCard />}
             <ClubStrip key={mode} field={mode} />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (

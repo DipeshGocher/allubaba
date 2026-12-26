@@ -14,6 +14,7 @@ import { useAction, useContentLanguage, useFormat, useGet, useMemberOnly, usePag
 import { ownFirst } from '../lib/language';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
+import { discoverTiles } from '../lib/sections';
 import { colors, glow, gradients } from '../theme';
 import { useDelayed } from './FeedScreens';
 import { ChannelGrid, groupName, inLanguage } from '../components/ChannelGrid';
@@ -69,7 +70,8 @@ export function DiscoverScreen() {
   const go = (screen, params) => () => navigation.navigate(screen, params);
   const { settings, banners } = useApp();
   const hasPicture = banners.some(b => b.placement === 'discover' && b.image_url);
-  const tiles = [
+  // Admins can hide tiles and change their order (Settings, App sections).
+  const tiles = discoverTiles(settings, [
     ['tv', 'tv', 'LiveTv', go('Live', { kind: 'tv' }), true],
     ['radio', 'radio', 'LiveRadio', go('Live', { kind: 'fm' }), true],
     ['news', 'newspaper', 'LiveNews', go('Live', { kind: 'news' })],
@@ -86,7 +88,7 @@ export function DiscoverScreen() {
     ['fotd', 'star', 'FanOfTheDay', go('FanOfTheDay')],
     ['membership', 'crown', 'Membership', go('Membership')],
     ['referral', 'gift', 'Referral', go('Points')],
-  ];
+  ]);
   return (
     <Page style={s.noPadding}>
       {/* Pictures added in the admin panel (Banners, Discover) replace the built-in one. */}

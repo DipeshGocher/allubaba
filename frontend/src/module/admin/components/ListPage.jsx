@@ -40,7 +40,7 @@ function Details({ items }) {
  * actions(row) returns [{ label, danger, dialog }], where dialog is the props for FormDialog.
  * details(row) returns [name, value] pairs, shown when a row is opened.
  */
-export default function ListPage({ title, description, path, columns, search, filters = [], params: fixed, create, actions, details, rowKey = 'id', emptyText = 'Nothing here right now.', children }) {
+export default function ListPage({ title, description, path, columns, search, filters = [], params: fixed, create, actions, details, keep = () => true, rowKey = 'id', emptyText = 'Nothing here right now.', children }) {
   const [params, setParams] = useSearchParams()
   const [dialog, setDialog] = useState(null)
   const [open, setOpen] = useState(null)
@@ -66,7 +66,7 @@ export default function ListPage({ title, description, path, columns, search, fi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term])
 
-  const rows = data?.items ?? []
+  const rows = (data?.items ?? []).filter(keep)
   const span = columns.length + (actions ? 1 : 0) + (details ? 1 : 0)
 
   return (

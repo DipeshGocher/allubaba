@@ -234,7 +234,9 @@ r.post('/admin/deletions/:id/complete', {
 r.get('/admin/points-rules', { summary: 'Rules for earning points', permission: 'points' }, async () => ({ items: await db.find('points_rules', {}, { sort: { key: 1 } }) }))
 r.patch('/admin/points-rules/:key', {
   summary: 'Change a points rule. Points already earned do not change.', permission: 'points', params: z.object({ key: text(60) }),
-  body: z.object({ points: z.number().int().min(0).max(100_000), daily_limit: z.number().int().min(1).max(1000), expiry_days: z.number().int().min(1).max(3650).nullable(), is_active: z.boolean() }),
+  body: z.object({
+    description: text(120, 2).optional(), description_te: text(120, 0).optional(), points: z.number().int().min(0).max(100_000), daily_limit: z.number().int().min(1).max(1000), expiry_days: z.number().int().min(1).max(3650).nullable(), is_active: z.boolean(),
+  }),
 }, ({ req, params, body }) => transaction(async (tx) => {
   const row = await tx.change('points_rules', { key: params.key }, { $set: body })
   if (!row) throw notFound('Rule')
@@ -334,7 +336,11 @@ r.post('/admin/referrals/:id/decision', { summary: 'Approve or reject a flagged 
 
 // ── Settings, announcements and audit ──
 // Every setting has a type, so a mistake in the admin panel cannot break the apps.
+// The sections admins can hide or move. The apps have the same ids in mobile/src/lib/sections.js.
+const SECTIONS = ['tv', 'radio', 'news', 'movienews', 'papers', 'videos', 'movies', 'ott', 'jobs', 'market', 'cricket', 'rooms', 'fotd', 'membership', 'referral', 'nearby', 'cinemanews']
+const sectionList = z.array(z.enum(SECTIONS)).max(SECTIONS.length).refine((v) => new Set(v).size === v.length, 'Each section can be listed once')
 const SETTINGS = {
+  app_sections: z.object({ hidden: sectionList, order: sectionList }),
   subscriptions_enabled: z.boolean(), fotd_enabled: z.boolean(), fotd_rules: z.object({ en: text(5000), te: text(5000) }),
   fotd_cancel_cutoff_hours: z.number().int().min(0).max(720), fotd_min_account_age_days: z.number().int().min(0).max(365),
   post_moderation_mode: z.enum(['auto', 'flagged', 'queue']), blocked_words: z.array(text(60)).max(500), job_submissions_enabled: z.boolean(), market_enabled: z.boolean(),

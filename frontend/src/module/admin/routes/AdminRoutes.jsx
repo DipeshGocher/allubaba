@@ -9,7 +9,7 @@ import { BookingsPage, PaymentEventsPage, PaymentsPage, PointsLedgerPage, Points
 import { ClubAdminRequestsPage, ClubMembersPage, ClubRoomsPage, ClubsPage, DeletionsPage, UsersPage } from '../pages/PeoplePages'
 import { JobsPage, MarketPage, NewsPage } from '../pages/PublishingPages'
 import ResourcePage from '../pages/ResourcePage'
-import { AnnouncementsPage, SettingsPage } from '../pages/SettingsPages'
+import { AnnouncementsPage, SectionsPage, SettingsPage } from '../pages/SettingsPages'
 
 const PAGES = {
   '': DashboardPage,
@@ -18,7 +18,7 @@ const PAGES = {
   'fotd-bookings': BookingsPage, jobs: JobsPage, market: MarketPage, news: NewsPage,
   payments: PaymentsPage, refunds: RefundsPage, subscriptions: SubscriptionsPage, 'payment-events': PaymentEventsPage,
   'points-ledger': PointsLedgerPage, referrals: ReferralsPage, redemptions: RedemptionsPage, 'points-rules': PointsRulesPage,
-  announcements: AnnouncementsPage, settings: SettingsPage, 'audit-log': AuditLogPage,
+  announcements: AnnouncementsPage, settings: SettingsPage, 'app-sections': SectionsPage, 'audit-log': AuditLogPage,
 }
 
 function Message({ children }) {

@@ -3,6 +3,7 @@ import { config } from '../config.js'
 import { db } from '../db/index.js'
 import { ApiError, forbidden } from '../lib/util.js'
 import { can, permissionsFor } from '../lib/permissions.js'
+import { awardVisit } from '../lib/points.js'
 
 export const signAccess = (userId, sessionId) =>
   jwt.sign({ sid: sessionId }, config.JWT_SECRET, { subject: userId, expiresIn: config.session.accessMinutes * 60, issuer: 'allu-baba', algorithm: 'HS256' })
@@ -39,6 +40,7 @@ export async function authenticate(req, _res, next) {
   if (Date.now() - seen > 120_000) {
     lastSeen.set(user.id, Date.now())
     db.update('users', { id: user.id }, { $set: { last_seen_at: new Date() } }).catch(() => {})
+    if (user.client !== 'admin' && user.onboarded_at && user.status === 'active') awardVisit(user.id).catch(() => {})
     if (lastSeen.size > 50_000) lastSeen.clear()
   }
   next()

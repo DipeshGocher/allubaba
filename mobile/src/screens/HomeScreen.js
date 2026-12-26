@@ -16,6 +16,7 @@ import { FadeIn, Pressy, reduceMotion, Wiggle } from '../components/motion';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
 import { useChatCount } from './ChatScreens';
+import { sectionShown, titleShown } from '../lib/sections';
 import { LiveScores, SportsChannels, useCricket } from './CricketScreen';
 import { RoomCard } from './RoomScreens';
 import { Avatar, Fade, GoldFill, Icon, MenuItem, MiniSwitch, Txt } from '../components/ui';
@@ -549,7 +550,7 @@ function Menu({ onClose }) {
             </View>
           </Pressable>
           <ScrollView>
-            {MENU.filter(item => !item[5] || settings[item[5]]).map(([icon, title, screen, members, params]) => (
+            {MENU.filter(item => (!item[5] || settings[item[5]]) && titleShown(settings, item[1])).map(([icon, title, screen, members, params]) => (
               <MenuItem key={title} icon={icon} title={t(title)} onPress={() => go(screen, members, params)} />
             ))}
           </ScrollView>
@@ -568,7 +569,9 @@ export function HomeScreen() {
   const [chosen, setFeed] = useState(null);
   const [tag, setTag] = useState(null);
   const [menu, setMenu] = useState(false);
-  const [mode, setMode] = useState('movies');
+  const [chosenMode, setMode] = useState('movies');
+  const cricketOn = sectionShown(settings, 'cricket');
+  const mode = cricketOn ? chosenMode : 'movies';
   useEffect(() => {
     AsyncStorage.getItem('home_mode')
       .then(saved => saved === 'cricket' && setMode(saved))
@@ -604,7 +607,7 @@ export function HomeScreen() {
   const top = (
     <View style={s.header}>
       <Hero onMenu={() => setMenu(true)} />
-      <ModeSwitch mode={mode} onChange={changeMode} />
+      {cricketOn && <ModeSwitch mode={mode} onChange={changeMode} />}
     </View>
   );
   // Movies and cricket look the same (the client's testing sheet, 19 Dec 2026): live meetings or scores, Fan of the Day,
@@ -627,9 +630,9 @@ export function HomeScreen() {
                 </View>
               ) : null
             ) : (
-              <LiveRooms />
+              sectionShown(settings, 'rooms') && <LiveRooms />
             )}
-            <FanCard />
+            {sectionShown(settings, 'fotd') && <FanCard />}
             <ClubStrip key={mode} field={mode} />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (

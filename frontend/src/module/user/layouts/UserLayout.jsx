@@ -1,3 +1,4 @@
+import { sectionShown, titleShown } from '@app/lib/sections'
 import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router-dom'
 import { query } from '../api/client'
 import DialogHost from '../components/DialogHost'
@@ -78,14 +79,14 @@ function TabBar({ unread }) {
 
 /** Desktop only. */
 function Sidebar({ unread }) {
-  const { t, ready, user } = useApp()
+  const { t, ready, user, settings } = useApp()
   const chats = useChatCount()
   return (
     <aside className="sidebar">
       <Press to="/" className="sidebar-brand display">ALLU BABA</Press>
       <Button kind="gold" icon="plus" title={t('screen.createPost')} to="/create" />
       <nav aria-label={t('web.menu')}>
-        {MENU.map((item) => {
+        {MENU.filter((item) => !item || titleShown(settings, item[1])).map((item) => {
           if (!item) return <hr key="line" />
           const [to, label, icon] = item
           return (
@@ -109,11 +110,11 @@ function Sidebar({ unread }) {
 
 /** Very wide screens only. */
 function Rail() {
-  const { t, ready } = useApp()
+  const { t, ready, settings } = useApp()
   const trending = useGet('/posts/trending').data?.items ?? []
   return (
     <aside className="rail">
-      <FanOfTheDayBanner />
+      {sectionShown(settings, 'fotd') && <FanOfTheDayBanner />}
       <div className="rail-panel">
         <Section title={t('web.trending')}>
           {trending.length === 0 && <Txt color="muted">{t('web.noTrending')}</Txt>}

@@ -187,7 +187,7 @@ export const RESOURCES = {
       { name: 'price', label: 'Price (₹)', type: 'rupees', min: 0, required: true, hint: 'Use 0 for a free slot. Paid slots start at ₹10.' }, { ...active, label: 'Open for booking' }],
   },
   'points-rewards': {
-    title: 'Rewards', one: 'reward', noDelete: true, description: 'Movie ticket vouchers are sent by hand by the team after a member asks for one.', columns: [c('name', 'Name'), c('cost', 'AB coins', 'number'), live],
+    title: 'Rewards', one: 'reward', description: 'Movie ticket vouchers are sent by hand by the team after a member asks for one. A reward someone has already asked for can’t be deleted, so turn it off instead.', columns: [c('name', 'Name'), c('cost', 'AB coins', 'number'), live],
     fields: [name, nameTe, { name: 'description', label: 'Description', type: 'textarea', max: 500 }, { name: 'cost', label: 'Cost in AB coins', type: 'number', min: 1, required: true }, { ...active, initial: false }],
   },
   stickers: {

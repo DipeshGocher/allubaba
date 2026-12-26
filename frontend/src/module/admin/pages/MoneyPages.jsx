@@ -164,7 +164,7 @@ export function RedemptionsPage() {
 
 export function PointsRulesPage() {
   return (
-    <ListPage title="Earning rules" description="Changes only affect AB coins earned from now on. Daily limits stop anyone earning too many." path="/admin/points-rules" rowKey="key"
+    <ListPage title="Earning rules" description="Changes only affect AB coins earned from now on. Daily limits stop anyone earning too many. Members only see rules that are on." path="/admin/points-rules" rowKey="key"
       columns={[
         { key: 'description', label: 'Action' }, { key: 'points', label: 'AB coins', type: 'number' }, { key: 'daily_limit', label: 'Daily limit', type: 'number' },
         { key: 'expiry_days', label: 'Expires after (days)', type: 'number' }, { key: 'is_active', label: 'On', type: 'bool' },
@@ -172,6 +172,7 @@ export function PointsRulesPage() {
       actions={(r) => [{ label: 'Edit', dialog: {
         title: r.description, initial: r, submitLabel: 'Save', success: 'Rule saved',
         fields: [
+          { name: 'description', label: 'Text members see', required: true, max: 120 }, { name: 'description_te', label: 'Text in Telugu', max: 120 },
           { name: 'points', label: 'AB coins', type: 'number', min: 0, required: true }, { name: 'daily_limit', label: 'Times a day each member can earn this', type: 'number', min: 1, required: true },
           { name: 'expiry_days', label: 'Expires after (days)', type: 'number', min: 1, nullable: true, hint: 'Leave blank if AB coins never expire.' }, { name: 'is_active', label: 'Turn on this rule', type: 'checkbox' },
         ],

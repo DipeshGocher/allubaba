@@ -251,6 +251,11 @@ const REFERENCE = [
     { key: 'post_published', description: 'Publish a post', description_te: 'పోస్ట్ ప్రచురించండి', daily_limit: 3 },
     { key: 'referral_rewarded', description: 'A friend you invited joins', description_te: 'మీరు ఆహ్వానించిన స్నేహితులు చేరి అర్హత సాధిస్తే', daily_limit: 10 },
     { key: 'referral_joined', description: 'Join with a friend’s referral code', description_te: 'స్నేహితుల రిఫరల్ కోడ్‌తో చేరితే', daily_limit: 1 },
+    // More ways to earn (asked for on 26 Dec 2026). They start turned off, so an admin decides which to use.
+    { key: 'daily_visit', description: 'Visit ALLU BABA each day', description_te: 'ప్రతి రోజూ ALLU BABA చూడండి', points: 1, daily_limit: 1 },
+    { key: 'comment_added', description: 'Comment on someone’s post', description_te: 'ఇతరుల పోస్ట్‌పై కామెంట్ చేయండి', points: 1, daily_limit: 5 },
+    { key: 'club_joined', description: 'Join a fan club', description_te: 'ఫ్యాన్ క్లబ్‌లో చేరండి', points: 5, daily_limit: 2 },
+    { key: 'review_written', description: 'Write a film review', description_te: 'సినిమా రివ్యూ రాయండి', points: 5, daily_limit: 2 },
   ].map((r) => ({ points: 0, expiry_days: 365, is_active: false, ...r }))],
   ['app_settings', ['key'], [
     ['subscriptions_enabled', false, 'Allow members to buy Regular and Super plans', true],
@@ -272,6 +277,7 @@ const REFERENCE = [
     ['super_hide_daily_limit', 20, 'Posts a super member can hide in fan clubs each day', false],
     ['job_posting_requires_subscription', true, 'Only members with a plan can post film jobs', true],
     ['job_alerts_require_subscription', true, 'Only members with a plan get alerts about new jobs', true],
+    ['app_sections', { hidden: [], order: [] }, 'Sections shown in the menus and on Discover, and their order', true],
     ['market_enabled', true, 'Show Sale/Purchase: one-day OTT seats and social accounts that members list', true],
     ['job_contact_requires_subscription', true, 'Only members with a plan can apply for film jobs', true],
     ['club_creation_requires_subscription', true, 'Only members with a plan can ask to create a fan club', true],

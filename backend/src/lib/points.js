@@ -49,6 +49,14 @@ export async function award(tx, userId, ruleKey, subject) {
   })
 }
 
+/** One reward a day for opening the app or the website, when an admin has turned that rule on. */
+export async function awardVisit(userId) {
+  if (!(await db.exists('points_rules', { key: 'daily_visit', is_active: true, points: { $gt: 0 } }))) return
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  if (await db.exists('points_ledger', { user_id: userId, reference: `daily_visit:${day}` })) return
+  await transaction((tx) => award(tx, userId, 'daily_visit', day))
+}
+
 /** Settles a referral when the invited user completes the configured qualifying event. */
 export async function qualifyReferral(tx, inviteeId, event) {
   if ((await setting('referral_qualifying_event', tx)) !== event) return

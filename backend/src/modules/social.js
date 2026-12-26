@@ -221,6 +221,7 @@ async function initialStatus(tx, body) {
 /** Work that should only happen once a post is live. Also used when a moderator approves a post. */
 export async function afterPublish(tx, post) {
   await award(tx, post.author_id, 'post_published', post.id)
+  if (post.rating) await award(tx, post.author_id, 'review_written', post.movie_id)
   await qualifyReferral(tx, post.author_id, 'first_post')
   if (post.club_id && post.is_announcement) {
     const club = await tx.one('fan_clubs', { id: post.club_id })
@@ -477,6 +478,7 @@ c.post('/posts/:id/comments', {
     media_id: media?.id ?? null, sticker_id: body.sticker_id ?? null,
   })
   if (status === 'published') {
+    if (post.author_id !== user.id) await award(tx, user.id, 'comment_added', row.id)
     const data = { name: await nameOf(tx, user.id), postId: post.id }
     if (parent && parent.author_id !== user.id) await notify(tx, parent.author_id, 'reply', data, `reply:${row.id}`)
     if (post.author_id !== user.id && post.author_id !== parent?.author_id) await notify(tx, post.author_id, 'comment', data, `comment:${row.id}`)

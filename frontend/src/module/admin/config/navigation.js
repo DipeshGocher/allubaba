@@ -81,6 +81,7 @@ export const SECTIONS = [
   ] },
   { title: 'Settings', icon: Settings, items: [
     { path: 'settings', label: 'Platform settings', permission: 'settings' },
+    { path: 'app-sections', label: 'App sections', permission: 'settings' },
     { path: 'language-strings', label: 'App text', permission: 'settings', resource: true },
     { path: 'legal-pages', label: 'Legal pages', permission: 'settings', resource: true },
   ] },

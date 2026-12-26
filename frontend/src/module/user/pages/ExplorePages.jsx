@@ -1,4 +1,5 @@
 import { ownFirst } from '@app/lib/language'
+import { discoverTiles } from '@app/lib/sections'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, query } from '../api/client'
@@ -33,7 +34,8 @@ function Tile({ tone, icon, title, hint, live, to }) {
 export function DiscoverPage() {
   const { t, settings, banners } = useApp()
   const hasPicture = banners.some((b) => b.placement === 'discover' && b.image_url)
-  const tiles = [
+  // Admins can hide tiles and change their order (Settings, App sections).
+  const tiles = discoverTiles(settings, [
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
     ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['papers', 'newspaper', 'Papers', '/papers'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
     ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'],
@@ -41,7 +43,7 @@ export function DiscoverPage() {
     // Meeting rooms and Fan of the Day have their own tiles (the client's testing sheet, 19 Dec 2026).
     ...(settings.rooms_enabled ? [['rooms', 'mic', 'Rooms', '/rooms']] : []), ['fotd', 'star', 'FanOfTheDay', '/fan-of-the-day'],
     ['membership', 'crown', 'Membership', '/membership'], ['referral', 'gift', 'Referral', '/points'],
-  ]
+  ])
   return (
     <Page className="page-flush">
       {/* Pictures added in the admin panel (Banners, Discover) replace the built-in one. */}

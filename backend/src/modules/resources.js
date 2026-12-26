@@ -246,7 +246,7 @@ const RESOURCES = {
     onDelete: { block: [['fan_of_day_bookings', 'slot_id']] },
   },
   'points-rewards': {
-    collection: 'points_rewards', permission: 'points', title: 'name', noDelete: true,
+    collection: 'points_rewards', permission: 'points', title: 'name', onDelete: { block: [['points_redemptions', 'reward_id']] },
     schema: { name: text(120), name_te: opt(120), description: opt(500), cost: z.number().int().min(1), is_active: bool }, defaults: { name_te: '', description: '', is_active: false },
   },
   banners: {
