@@ -1,3 +1,4 @@
+import { ownFirst } from '@app/lib/language'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, query } from '../api/client'
@@ -6,9 +7,9 @@ import BannerSlider from '../components/BannerSlider'
 import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
 import ChannelGrid from '../components/ChannelGrid'
-import { Art, Avatar, Empty, Icon, Loading, MiniSwitch, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
+import { Art, Avatar, Dropdown, Empty, Icon, Loading, MiniSwitch, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
+import { useAction, useContentLanguage, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
 import { compact, groupName, inLanguage } from '../utils'
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
@@ -66,19 +67,19 @@ export function DiscoverPage() {
 const Logomark = ({ item, size = 46 }) => <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={size} />
 
 /**
- * Live TV, Live News and Live Radio (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then the
+ * Live TV, Live News and Live Radio (the client's sheets of 19 and 26 Dec 2026): a Telugu / Hindi dropdown, then the
  * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket. Matches LiveScreen.
  */
 export function LivePage() {
-  const { t, language: appLanguage } = useApp()
+  const { t } = useApp()
   const { kind } = useParams()
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [language, setLanguage] = useContentLanguage()
   const result = useGet(`/live-links?kind=${kind}`)
   const items = inLanguage(result.data?.items ?? [], language).filter((x) => kind !== 'tv' || !/sport/i.test(x.group ?? ''))
   const groups = [...new Set(items.map((x) => x.group || ''))]
   return (
     <Page result={result}>
-      <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+      <Dropdown label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
       {items.length === 0 && <Empty text={t('live.empty')} />}
       {groups.map((group) => (
         <section key={group} className="live-group">
@@ -106,9 +107,9 @@ export function FilmStories({ items }) {
  * websites, or the latest film stories from the newspapers in that language. Matches MovieNewsScreen in the app.
  */
 export function MovieNewsPage() {
-  const { t, language: appLanguage } = useApp()
+  const { t } = useApp()
   const [tab, setTab] = useState('websites')
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [language, setLanguage] = useContentLanguage()
   const sites = useGet('/live-links?kind=website')
   const news = useGet(`/film-news?language=${language}`, { enabled: tab === 'articles' })
   const items = inLanguage(sites.data?.items ?? [], language)
@@ -170,10 +171,10 @@ export function NewspaperPage() {
 
 /** Book Tickets: popular movies, then the booking apps for your city. Booking happens on their own sites. */
 export function BookTicketsPage() {
-  const { t, pick, user, ready } = useApp()
+  const { t, pick, user, ready, language } = useApp()
   const [city, setCity] = useState(ready && user.city ? user.city : '')
   const cities = useGet('/tickets/cities').data?.items ?? []
-  const movies = useGet(`/tickets${query({ limit: 20, city: city || undefined })}`)
+  const movies = useGet(`/tickets${query({ limit: 50, city: city || undefined })}`)
   const providers = useGet(`/tickets/providers${query({ city: city || undefined })}`).data?.items ?? []
   const allCities = [...new Set([...(user?.city ? [user.city] : []), ...cities])]
   return (
@@ -193,7 +194,7 @@ export function BookTicketsPage() {
           sheet, 19 Dec 2026). Tapping a film opens it on that site. Matches BookTicketsScreen in the app. */}
       {movies.isPending && <Loading />}
       {providers.map((p) => {
-        const films = (movies.data?.items ?? [])
+        const films = ownFirst(movies.data?.items ?? [], language)
           .map((movie) => ({ movie, link: (movie.ticket_links ?? []).find((l) => l.provider === p.name && (!city || !l.city || l.city.toLowerCase() === city.toLowerCase())) }))
           .filter((x) => x.link)
         return (
@@ -223,13 +224,13 @@ export function BookTicketsPage() {
 
 /** The Clubs tab: search, then the categories such as Hero and Movie Lovers. */
 export function ClubCategoriesPage() {
-  const { t, pick, language: appLanguage } = useApp()
+  const { t, pick } = useApp()
   const navigate = useNavigate()
   const planOnly = usePlanOnly('club_creation_requires_subscription')
   const [text, setText] = useState('')
   // Movies or cricket, and for movies Telugu or Hindi (the client's testing sheet, 19 Dec 2026). Matches the app.
   const [field, setField] = useState('movies')
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [language, setLanguage] = useContentLanguage()
   const q = useDelayed(text.trim())
   const categories = useGet(`/club-categories?field=${field}`)
   const found = usePaged('/fan-clubs', { q }, { enabled: q.length >= 2 })

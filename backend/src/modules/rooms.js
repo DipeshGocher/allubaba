@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { config } from '../config.js'
-import { db, isDuplicate, transaction } from '../db/index.js'
+import { db, isDuplicate, lock, transaction } from '../db/index.js'
 import { publicMediaUrl } from '../lib/media.js'
 import { notify } from '../lib/notify.js'
 import { blockedIds, cards } from '../lib/people.js'
@@ -20,6 +20,8 @@ export default r.router
 // One seat: only the host and one fan talk at a time, and fans raise a hand (the client's testing sheet, 19 Dec 2026).
 // Rooms started before that kept 4, 8 or 12 seats.
 export const SEAT_CHOICES = [1, 4, 8, 12]
+// Ten people in a meeting, the host included. The next one can come in when someone leaves (the client's sheet of 26 Dec 2026).
+export const MAX_PEOPLE = 10
 const AWAY = 45_000 // without a sign of life for this long, someone has left
 const HOST_AWAY = 3 * 60_000 // a room closes when its host has been gone this long
 const IN = 'in'
@@ -102,7 +104,7 @@ async function roomState(roomId, userId) {
     .map((c) => [c.id, { id: c.id, display_name: c.display_name, username: c.username, avatar_url: c.avatar_url, verified: c.verified }]))
   return {
     id: room.id, title: room.title, club: { id: club.id, name: club.name }, started_at: room.started_at, host: people.get(room.host_id) ?? null,
-    host_here: rows.some((p) => p.user_id === room.host_id),
+    people: rows.length, max_people: MAX_PEOPLE, host_here: rows.some((p) => p.user_id === room.host_id),
     seats: Array.from({ length: room.seats }, (_, n) => people.get(seated.find((p) => p.seat === n)?.user_id) ?? null),
     listeners: shown.map((p) => people.get(p.user_id)).filter(Boolean), listener_count: listeners.length,
     requests: asking.map((p) => people.get(p.user_id)).filter(Boolean),
@@ -122,7 +124,7 @@ async function shapeRooms(rooms) {
     const count = counts.find((c) => c._id === x.id)
     const host = hosts.find((h) => h.id === x.host_id)
     return {
-      id: x.id, title: x.title, started_at: x.started_at, people: count?.n ?? 0, seats: x.seats, seated: count?.seated ?? 0,
+      id: x.id, title: x.title, started_at: x.started_at, people: count?.n ?? 0, max_people: MAX_PEOPLE, seats: x.seats, seated: count?.seated ?? 0,
       club: { id: club?.id, name: club?.name, photo_url: publicMediaUrl(stars.get(club?.celebrity_id)?.photo_media_id ?? club?.cover_media_id) },
       host: host && { id: host.id, display_name: host.display_name, avatar_url: host.avatar_url },
     }
@@ -187,11 +189,23 @@ r.post('/rooms/:id/enter', { summary: 'Enter a meeting room. Returns the room an
   if ((await blockedIds(user.id)).includes(room.host_id)) throw forbidden('You cannot enter this room.')
   const current = await db.one('club_room_people', { room_id: room.id, user_id: user.id })
   if (current?.status === 'removed') throw forbidden('The host removed you from this room.', 'REMOVED_FROM_ROOM')
-  const now = new Date()
-  if (current) {
-    await db.update('club_room_people', { room_id: room.id, user_id: user.id, status: { $ne: 'removed' } }, { $set: { status: IN, seen_at: now, ...(current.status !== IN && { entered_at: now }) } })
-  } else {
-    await db.insertIfNew('club_room_people', { room_id: room.id, user_id: user.id }, { status: IN, asked_at: null, entered_at: now, seen_at: now })
+  const comeIn = () => transaction(async (tx) => {
+    // One at a time, so two people can't both take the last place.
+    await lock(tx, `room:${room.id}`)
+    const mine = await tx.one('club_room_people', { room_id: room.id, user_id: user.id })
+    if (mine?.status === 'removed') throw forbidden('The host removed you from this room.', 'REMOVED_FROM_ROOM')
+    // A place is always kept for the host.
+    if (mine?.status !== IN && user.id !== room.host_id
+      && await tx.count('club_room_people', { room_id: room.id, status: IN, user_id: { $nin: [user.id, room.host_id] } }) >= MAX_PEOPLE - 1) return false
+    const now = new Date()
+    if (mine) await tx.update('club_room_people', { room_id: room.id, user_id: user.id }, { $set: { status: IN, seen_at: now, ...(mine.status !== IN && { entered_at: now }) } })
+    else await tx.insertIfNew('club_room_people', { room_id: room.id, user_id: user.id }, { status: IN, asked_at: null, entered_at: now, seen_at: now })
+    return true
+  })
+  if (!(await comeIn())) {
+    // Someone may have gone without saying so.
+    await tidyRoom(room.id)
+    if (!(await comeIn())) throw conflict(`This meeting is full (${MAX_PEOPLE} people). You can come in when someone leaves.`, 'ROOM_FULL')
   }
   const state = await roomState(room.id, user.id)
   const { display_name: name } = await db.one('user_profiles', { user_id: user.id })

@@ -4,11 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BrandIcon, GoldCard, Verified } from '../components/brand';
+import { BrandIcon, GoldCard, PersonTick } from '../components/brand';
 import { Pressy } from '../components/motion';
-import { Avatar, Button, Choices, Icon, IconButton, Notice, Toggle, Txt } from '../components/ui';
+import { Avatar, Button, Choices, Icon, IconButton, Notice, Sheet, SheetOption, Toggle, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useErrorText, useGet } from '../hooks';
+import { ownFirst } from '../lib/language';
 import { Alert } from '../lib/alert';
 import { api } from '../lib/api';
 import { colors, glow } from '../theme';
@@ -32,7 +33,7 @@ function Choice({ icon, title, onPress, disabled }) {
 }
 
 export function CreatePostScreen() {
-  const { t, pick, user } = useApp();
+  const { t, pick, user, language } = useApp();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const errorText = useErrorText();
@@ -60,7 +61,7 @@ export function CreatePostScreen() {
   const [movieSearch, setMovieSearch] = useState('');
   const found = useGet(`/movies?limit=6&q=${encodeURIComponent(movieSearch.trim())}`, { enabled: mode === 'review' && movieSearch.trim().length >= 2 }).data?.items ?? [];
   const [saved, setSaved] = useState(false);
-  const movies = useGet('/movies?limit=20').data?.items ?? [];
+  const movies = ownFirst(useGet('/movies?limit=50').data?.items ?? [], language);
   const myClubs = useGet('/fan-clubs?mine=true&limit=50').data?.items?.filter(c => c.membership?.status === 'active') ?? [];
   const clubsHere = myClubs.filter(c => (c.field ?? 'movies') === field);
   const [picked, setPicked] = useState(null);
@@ -215,7 +216,7 @@ export function CreatePostScreen() {
                 <Txt kind="label" color={colors.cream} numberOfLines={1} style={s.shrink}>
                   {user?.display_name}
                 </Txt>
-                {user?.subscription?.verified_badge && <Verified size={16} label={t('post.verified')} />}
+                <PersonTick person={{ verified: user?.subscription?.verified_badge, super_admin: user?.roles?.some(x => x.role === 'super_admin') }} size={16} />
               </View>
               <Txt kind="small" color={colors.muted} numberOfLines={1}>
                 @{user?.username}
@@ -402,30 +403,23 @@ export function CreatePostScreen() {
         {!editing && <Button kind="secondary" icon="save" title={t('create.saveDraft')} disabled={!ready} onPress={saveDraft} style={s.draft} />}
       </ScrollView>
 
-      <Modal transparent animationType="fade" visible={asking} onRequestClose={() => setAsking(false)}>
-        <Pressable style={s.shade} onPress={() => setAsking(false)} accessibilityLabel={t('common.close')}>
-          <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
-            <Txt kind="heading" color={colors.cream}>
-              {t('create.postWhere')}
-            </Txt>
-            <ScrollView style={s.whereList}>
-              {[null, ...clubsHere].map(c => {
-                const on = (club?.id ?? null) === (c?.id ?? null);
-                return (
-                  <Pressy key={c?.id ?? 'everyone'} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setClub(c)} style={[s.where, on && s.whereOn]}>
-                    <Icon name={c ? 'users-round' : 'globe'} size={18} color={on ? colors.accent : colors.cream} />
-                    <Txt color={on ? colors.accent : colors.cream} style={s.flex} numberOfLines={1}>
-                      {c ? c.name : t('create.everyone')}
-                    </Txt>
-                    {on && <Icon name="check" size={18} color={colors.accent} />}
-                  </Pressy>
-                );
-              })}
-            </ScrollView>
-            <Button icon="send" title={t('create.publish')} busy={publish.isPending} onPress={() => { setAsking(false); publish.mutate(); }} />
-          </View>
-        </Pressable>
-      </Modal>
+      {asking && (
+        <Sheet
+          title={t('create.postWhere')}
+          onClose={() => setAsking(false)}
+          footer={<Button icon="send" title={t('create.publish')} busy={publish.isPending} onPress={() => { setAsking(false); publish.mutate(); }} />}
+        >
+          {[null, ...clubsHere].map(c => (
+            <SheetOption
+              key={c?.id ?? 'everyone'}
+              icon={c ? 'users-round' : 'globe'}
+              text={c ? c.name : t('create.everyone')}
+              on={(club?.id ?? null) === (c?.id ?? null)}
+              onPress={() => setClub(c)}
+            />
+          ))}
+        </Sheet>
+      )}
       <Modal transparent animationType="fade" visible={picking} onRequestClose={() => setPicking(false)}>
         <Pressable style={s.shade} onPress={() => setPicking(false)} accessibilityLabel={t('common.close')}>
           <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
@@ -462,9 +456,6 @@ const s = StyleSheet.create({
   linkInput: { flex: 1, minHeight: 48, color: colors.cream, fontSize: 15 },
   filmChosen: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.accent },
   filmOption: { paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
-  whereList: { maxHeight: 320 },
-  where: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 },
-  whereOn: { backgroundColor: colors.accentSoft },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   extra: { padding: 12, gap: 10 },

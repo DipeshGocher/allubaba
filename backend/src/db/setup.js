@@ -35,6 +35,7 @@ const INDEXES = [
   // Club names are unique unless the club was rejected, and each star has at most one official club.
   ['fan_clubs', { name_key: 1 }, { unique: true, partialFilterExpression: has('name_key') }],
   ['fan_clubs', { official_key: 1 }, { unique: true, partialFilterExpression: has('official_key') }],
+  ['fan_clubs', { movie_key: 1 }, { unique: true, partialFilterExpression: has('movie_key') }],
   ['fan_club_members', { club_id: 1, user_id: 1 }, { unique: true }],
   ['fan_club_members', { user_id: 1, status: 1 }],
   ['club_admin_requests', { pending_key: 1 }, { unique: true, partialFilterExpression: has('pending_key') }],
@@ -729,6 +730,15 @@ const ONCE = [
   ['2026-12-25-hide-demo-channels', async () => {
     // The demo data added its example channels after the real ones were in place. They don't play.
     await db.updateMany('live_links', { kind: { $in: ['tv', 'news', 'fm'] }, name: /^Demo /, url: /^https:\/\/example\.com\// }, { $set: { is_active: false } })
+  }],
+  ['2026-12-26-coins', async () => {
+    // From the client's call of 26 Dec 2026: 50 coins each for the friend who joins and the one who invited them, and a
+    // movie ticket for 1000 coins. Values an admin has already changed are kept. Admins can change both in AB coins.
+    await db.update('points_rules', { key: 'referral_rewarded', points: 100 }, { $set: { points: 50 } })
+    const ticket = await db.one('points_rewards', { name: 'Movie ticket voucher' })
+    if (!ticket) {
+      await db.insert('points_rewards', { name: 'Movie ticket voucher', name_te: 'సినిమా టికెట్ వోచర్', description: 'A gift voucher for one movie ticket, sent by our team', cost: 1000, is_active: true })
+    } else if (ticket.cost === 500) await db.update('points_rewards', { id: ticket.id }, { $set: { cost: 1000 } })
   }],
 ]
 

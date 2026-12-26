@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { handleOf } from './ProfileForm';
-import { BrandIcon, GoldCard, Pill, Verified } from '../components/brand';
+import { BrandIcon, GoldCard, Pill, PersonTick } from '../components/brand';
 import { FadeIn, Pressy, Wiggle } from '../components/motion';
 import PagedList from '../components/PagedList';
 import PostCard, { compact } from '../components/PostCard';
@@ -20,10 +20,10 @@ import { colors, glow } from '../theme';
 
 const SITE = 'https://allubaba.vercel.app';
 
-/** Shares a link to a profile. */
+/** Shares a link to someone's portfolio (the client's call of 26 Dec 2026). Without a portfolio, that page goes on to the profile. */
 export function shareProfile(t, profile) {
   Share.share({
-    message: t('me.shareText', { name: profile.display_name, link: `${SITE}/u/${profile.username}` }),
+    message: t('me.shareText', { name: profile.display_name, link: `${SITE}/u/${profile.username}/portfolio` }),
   }).catch(() => {});
 }
 
@@ -49,16 +49,16 @@ function Stat({ icon, value, label, onPress, first }) {
   );
 }
 
-/** An Instagram or YouTube link that opens the page. On your own profile, a missing one leads to Edit profile. */
-function SocialLink({ kind, url, onPress }) {
+/** An Instagram or YouTube link that opens the page. Only shown when the member gave one, on their own profile too (the client's sheet of 26 Dec 2026). */
+function SocialLink({ kind, url }) {
   const { t } = useApp();
   const name = kind === 'instagram' ? 'Instagram' : 'YouTube';
-  const handle = url ? handleOf(url).replace(/^@/, '') : '';
+  const handle = handleOf(url).replace(/^@/, '');
   return (
     <Pressy
-      accessibilityRole={url ? 'link' : 'button'}
-      accessibilityLabel={url ? `${name} ${handle}` : t(kind === 'instagram' ? 'me.addInstagram' : 'me.addYouTube')}
-      onPress={url ? () => openLink(url, t('error.link')) : onPress}
+      accessibilityRole="link"
+      accessibilityLabel={`${name} ${handle}`}
+      onPress={() => openLink(url, t('error.link'))}
       scaleTo={0.97}
       style={s.socialLink}
     >
@@ -67,11 +67,11 @@ function SocialLink({ kind, url, onPress }) {
         <Txt style={s.socialName} color={colors.cream} numberOfLines={1}>
           {name}
         </Txt>
-        <Txt style={s.socialHandle} color={url ? colors.accent : colors.muted} numberOfLines={1}>
-          {url ? (handle ? `@${handle}` : url.replace(/^https:\/\/(www\.)?/, '')) : t('me.addLink')}
+        <Txt style={s.socialHandle} color={colors.accent} numberOfLines={1}>
+          {handle ? `@${handle}` : url.replace(/^https:\/\/(www\.)?/, '')}
         </Txt>
       </View>
-      <Icon name={url ? 'external-link' : 'plus'} size={16} color={colors.accent} />
+      <Icon name="external-link" size={16} color={colors.accent} />
     </Pressy>
   );
 }
@@ -187,8 +187,7 @@ export function ProfileHero({ profile, actions }) {
             <Txt style={s.name} color={colors.cream} numberOfLines={1} accessibilityRole="header">
               {profile.display_name}
             </Txt>
-            {/* Green for premium members, yellow for everyone else (the client's testing sheet, 19 Dec 2026). */}
-            <Verified size={18} off={!profile.verified} label={t(profile.verified ? 'post.verified' : 'me.notVerified')} />
+            <PersonTick person={profile} size={18} always />
           </View>
           <Txt kind="small" color={colors.muted} numberOfLines={1}>
             @{profile.username}
@@ -227,7 +226,7 @@ export function ProfileHero({ profile, actions }) {
       ) : null}
 
       <GoldCard style={s.stats}>
-        <Stat first icon="square-pen" value={compact(profile.posts)} label={t('profile.posts')} />
+        <Stat first icon="square-pen" value={compact(profile.posts)} label={t('profile.posts')} onPress={mine ? () => navigation.navigate('MyPosts') : undefined} />
         <Stat icon="users-round" value={compact(profile.followers)} label={t('profile.followers')} onPress={people('followers')} />
         <Stat icon="user-check" value={compact(profile.following)} label={t('profile.following')} onPress={people('following')} />
         <Stat icon="star" value={allClubs.length} label={t('me.clubs')} onPress={mine ? () => navigation.navigate('Clubs') : undefined} />
@@ -236,18 +235,10 @@ export function ProfileHero({ profile, actions }) {
 
       {mine && <PlanStatus />}
 
-      {(instagram || youtube || mine) && (
+      {(instagram || youtube) && (
         <View style={s.socialRow}>
-          {instagram ? (
-            <SocialLink kind="instagram" url={instagram} />
-          ) : mine ? (
-            <SocialLink kind="instagram" onPress={() => navigation.navigate('EditProfile')} />
-          ) : null}
-          {youtube ? (
-            <SocialLink kind="youtube" url={youtube} />
-          ) : mine ? (
-            <SocialLink kind="youtube" onPress={() => navigation.navigate('EditProfile')} />
-          ) : null}
+          {instagram ? <SocialLink kind="instagram" url={instagram} /> : null}
+          {youtube ? <SocialLink kind="youtube" url={youtube} /> : null}
         </View>
       )}
 

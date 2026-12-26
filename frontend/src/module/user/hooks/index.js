@@ -1,4 +1,5 @@
 import { Alert } from '@app/lib/alert'
+import { contentLanguage } from '@app/lib/language'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -12,7 +13,7 @@ export const useGet = (path, options) => useQuery({ queryKey: ['get', path], que
 export function useChatCount() {
   const { ready } = useApp()
   const counts = useGet('/chats/unread', { enabled: ready, refetchInterval: 30_000 }).data
-  return ready && counts ? counts.chats : 0
+  return ready && counts ? counts.chats + counts.requests : 0
 }
 
 /**
@@ -156,6 +157,17 @@ export function useCountdown() {
     return () => clearTimeout(timer)
   }, [seconds])
   return [seconds, setSeconds]
+}
+
+/**
+ * The language of films, clubs or channels on a page with a language switch: [language, setLanguage]. It starts with the
+ * app's language, and follows it when the member changes the app's language later.
+ */
+export function useContentLanguage(withEnglish) {
+  const { language: app } = useApp()
+  const [choice, setChoice] = useState(null)
+  const setLanguage = (language) => setChoice({ app, language })
+  return [choice?.app === app ? choice.language : contentLanguage(app, withEnglish), setLanguage]
 }
 
 export function useFormat() {

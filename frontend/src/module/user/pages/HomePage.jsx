@@ -8,7 +8,7 @@ import { LiveScores, SportsChannels } from './CricketPage'
 import { LiveRooms } from './RoomPages'
 import { Avatar, Icon, MenuItem, MiniSwitch, Press, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useChatCount, useGet, useMemberOnly, usePaged } from '../hooks'
+import { useAction, useContentLanguage, useChatCount, useGet, useMemberOnly, usePaged } from '../hooks'
 
 // The home page the client sent on 2 Dec 2026. Matches mobile/src/screens/HomeScreen.js, so change both together.
 
@@ -138,10 +138,10 @@ function useAutoScroll(count, step) {
  * Hidden when there is no cricket today.
  */
 function ClubStrip({ field = 'movies' }) {
-  const { t, ready, language: appLanguage } = useApp()
+  const { t, ready } = useApp()
   const memberOnly = useMemberOnly()
   // Telugu or Hindi clubs (the client's testing sheet). Starts with the app's language.
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [language, setLanguage] = useContentLanguage()
   const clubs = useGet(`/fan-clubs?limit=15&field=${field}${field === 'movies' ? `&language=${language}` : ''}`).data?.items ?? []
   const [busy, setBusy] = useState(null)
   const strip = useAutoScroll(clubs.length, 100)

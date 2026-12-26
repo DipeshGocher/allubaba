@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import { GoldCard } from '../components/brand'
 import { Avatar, Button, Empty, Icon, MiniSwitch, Page, Press, Section, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useFormat, useGet } from '../hooks'
+import { useAction, useContentLanguage, useFormat, useGet } from '../hooks'
 import { liveTarget } from '../utils'
 
 // The Cricket section (the client's request of 14 Dec 2026), on free sources: live scores and news from ESPNcricinfo,
@@ -58,9 +58,8 @@ function CricketAlerts() {
 }
 
 export function CricketPage() {
-  const { language: appLanguage } = useApp()
   // Highlights in Telugu, Hindi or English (the client's testing sheet, 19 Dec 2026).
-  const [language, setLanguage] = useState(appLanguage === 'te' || appLanguage === 'hi' ? appLanguage : 'en')
+  const [language, setLanguage] = useContentLanguage(true)
   // Scores refresh every minute while this page is open.
   const result = useGet(`/cricket?language=${language}`, { refetchInterval: 60_000, placeholderData: (keep) => keep })
   return <Page result={result} className="cricket-page">{result.data && <CricketBody data={result.data} language={language} onLanguage={setLanguage} />}</Page>
@@ -70,11 +69,16 @@ export function CricketPage() {
 /** The live scores. Used by the Cricket page and by Home in cricket mode. Matches LiveScores in the app. */
 export function LiveScores({ data }) {
   const { t } = useApp()
-  const live = data.matches.filter((m) => m.live)
-  const others = data.matches.filter((m) => !m.live)
+  // One or the other (the client's sheet of 26 Dec 2026). Starts on IPL when only the IPL is playing.
+  const [chosen, setKind] = useState(null)
+  const kind = chosen ?? (data.matches.length && data.matches.every((m) => m.kind === 'ipl') ? 'ipl' : 'international')
+  const matches = data.matches.filter((m) => (m.kind ?? 'international') === kind)
+  const live = matches.filter((m) => m.live)
+  const others = matches.filter((m) => !m.live)
   return (
     <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
-      {data.matches.length === 0 ? <Empty text={t('cricket.noMatches')} /> : (
+      <MiniSwitch label={t('switch.matches')} options={[['international', t('cricket.international')], ['ipl', t('cricket.ipl')]]} value={kind} onChange={setKind} />
+      {matches.length === 0 ? <Empty text={t('cricket.noMatches')} /> : (
         <div className="cricket-row">{[...live, ...others].slice(0, 20).map((match) => <MatchCard key={match.id} match={match} />)}</div>
       )}
     </Section>
@@ -99,27 +103,13 @@ export function CricketBody({ data, language, onLanguage }) {
   const { t } = useApp()
   const { ago } = useFormat()
   const navigate = useNavigate()
-  const live = data.matches.filter((m) => m.live)
-  const others = data.matches.filter((m) => !m.live)
   return (
         <>
-          <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
-            {data.matches.length === 0 ? <Empty text={t('cricket.noMatches')} /> : (
-              <div className="cricket-row">{[...live, ...others].slice(0, 20).map((match) => <MatchCard key={match.id} match={match} />)}</div>
-            )}
-          </Section>
+          <LiveScores data={data} />
 
           <CricketAlerts />
 
-          {data.channels.map((channel) => (
-            <Press key={channel.id} {...liveTarget(channel)} className="cricket-channel-link">
-              <GoldCard className="cricket-channel">
-                <Avatar person={{ display_name: channel.name, avatar_url: channel.logo_url }} size={48} />
-                <span className="flex"><Txt kind="label" color="cream">{t('cricket.watch', { name: channel.name })}</Txt><Txt kind="small" color="muted">{t('cricket.watchHint')}</Txt></span>
-                <span className="cricket-play"><Icon name="play" size={22} color="onAccent" /></span>
-              </GoldCard>
-            </Press>
-          ))}
+          <SportsChannels data={data} />
 
           {onLanguage && (
             <div className="highlight-head">

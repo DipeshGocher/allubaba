@@ -5,7 +5,7 @@ import { GoldCard } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
 import { Avatar, Button, Empty, Icon, Page, Section, Toggle, Txt, MiniSwitch } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { useAction, useFormat, useGet } from '../hooks';
+import { useAction, useContentLanguage, useFormat, useGet } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
 import { useOpenLive } from '../lib/live';
@@ -102,9 +102,8 @@ export function useCricket(enabled = true, language = 'en') {
 }
 
 export function CricketScreen() {
-  const { language: appLanguage } = useApp();
   // Highlights in Telugu, Hindi or English (the client's testing sheet, 19 Dec 2026).
-  const [language, setLanguage] = useState(appLanguage === 'te' || appLanguage === 'hi' ? appLanguage : 'en');
+  const [language, setLanguage] = useContentLanguage(true);
   const result = useCricket(true, language);
   return (
     <Page result={result} style={s.page}>
@@ -116,11 +115,21 @@ export function CricketScreen() {
 /** The live scores, as a row of cards. Used by the Cricket screen and by Home in cricket mode. */
 export function LiveScores({ data }) {
   const { t } = useApp();
-  const live = data.matches.filter(m => m.live);
-  const others = data.matches.filter(m => !m.live);
+  // One or the other (the client's sheet of 26 Dec 2026). Starts on IPL when only the IPL is playing.
+  const [chosen, setKind] = useState(null);
+  const kind = chosen ?? (data.matches.length && data.matches.every(m => m.kind === 'ipl') ? 'ipl' : 'international');
+  const matches = data.matches.filter(m => (m.kind ?? 'international') === kind);
+  const live = matches.filter(m => m.live);
+  const others = matches.filter(m => !m.live);
   return (
     <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
-      {data.matches.length === 0 ? (
+      <MiniSwitch
+        label={t('switch.matches')}
+        options={[['international', t('cricket.international')], ['ipl', t('cricket.ipl')]]}
+        value={kind}
+        onChange={setKind}
+      />
+      {matches.length === 0 ? (
         <Empty text={t('cricket.noMatches')} />
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
@@ -165,23 +174,9 @@ export function CricketBody({ data, language, onLanguage }) {
   const { ago } = useFormat();
   const navigation = useNavigation();
   const openLive = useOpenLive();
-  const live = data.matches.filter(m => m.live);
-  const others = data.matches.filter(m => !m.live);
   return (
         <>
-          <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
-            {data.matches.length === 0 ? (
-              <Empty text={t('cricket.noMatches')} />
-            ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
-                {[...live, ...others].slice(0, 20).map((match, i) => (
-                  <FadeIn key={match.id} index={i}>
-                    <MatchCard match={match} />
-                  </FadeIn>
-                ))}
-              </ScrollView>
-            )}
-          </Section>
+          <LiveScores data={data} />
 
           <CricketAlerts />
 

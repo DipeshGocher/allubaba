@@ -13,7 +13,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
-import { Verified } from '../components/brand';
+import { PersonTick } from '../components/brand';
 import { Pressy } from '../components/motion';
 import {
   Avatar,
@@ -240,7 +240,7 @@ function Comment({ comment, postId, onReply, isReply }) {
             <Txt kind="small" style={s.bold} numberOfLines={1}>
               {comment.author.display_name}
             </Txt>
-            {comment.author.verified && <Verified size={14} label={t('post.verified')} />}
+            <PersonTick person={comment.author} size={14} />
             <Txt kind="small" color={colors.muted}>
               {ago(comment.created_at)}
             </Txt>

@@ -173,7 +173,7 @@ async function seed() {
     await db.update('points_rules', { key }, { $set: { is_active: true, points } })
   }
   await db.insert('points_rewards', { name: 'Demo poster', name_te: 'డెమో పోస్టర్', description: 'Example reward', cost: 100, is_active: true })
-  await db.insert('points_rewards', { name: 'Movie ticket voucher', name_te: 'సినిమా టికెట్ వోచర్', description: 'A gift voucher for one movie ticket, sent by our team', cost: 500, is_active: true })
+  await db.insertIfNew('points_rewards', { name: 'Movie ticket voucher' }, { name_te: 'సినిమా టికెట్ వోచర్', description: 'A gift voucher for one movie ticket, sent by our team', cost: 1000, is_active: true })
   await db.updateMany('app_settings', { key: { $in: ['subscriptions_enabled', 'fotd_enabled'] } }, { $set: { value: true } })
   await db.update('app_settings', { key: 'fotd_rules' }, {
     $set: {

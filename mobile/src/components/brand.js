@@ -63,18 +63,25 @@ export const Script = ({ children, size = 20, style }) => (
   </Text>
 );
 
-/** The gold seal next to the names of verified fans. */
-/** The verified tick: green for members with a premium plan, yellow (off) for a profile that isn't verified yet. */
-export function Verified({ size = 16, label, off }) {
+/** The tick: blue for verified fans, green for super admins, white (off) for a profile that isn't verified yet (the client's sheet of 26 Dec 2026). */
+export function Verified({ size = 16, label, off, superAdmin }) {
   return (
     <View
       accessible
       accessibilityLabel={label}
-      style={[s.seal, off && s.sealOff, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[s.seal, off && s.sealOff, superAdmin && s.sealSuper, { width: size, height: size, borderRadius: size / 2 }]}
     >
-      <Icon name="check" size={size * 0.68} color={colors.onAccent} />
+      <Icon name="check" size={size * 0.68} color={off && !superAdmin ? '#5F6B7A' : '#fff'} />
     </View>
   );
+}
+
+/** The tick next to someone's name. Shows nothing for a fan who isn't verified, except where always is set. */
+export function PersonTick({ person, size, always }) {
+  const { t } = useApp();
+  if (person?.super_admin) return <Verified superAdmin size={size} label={t('post.superAdmin')} />;
+  if (person?.verified) return <Verified size={size} label={t('post.verified')} />;
+  return always ? <Verified off size={size} label={t('me.notVerified')} /> : null;
 }
 
 /** A small rounded button, such as Follow, Join or Following. on fills it with gold. */
@@ -135,9 +142,10 @@ const s = StyleSheet.create({
   seal: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.good,
+    backgroundColor: '#1D8FE8',
   },
-  sealOff: { backgroundColor: colors.accent },
+  sealOff: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#9AA5B1' },
+  sealSuper: { backgroundColor: '#1F9D55', borderWidth: 0 },
   pill: {
     minHeight: 30,
     paddingHorizontal: 14,

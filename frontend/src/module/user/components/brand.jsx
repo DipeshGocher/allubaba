@@ -33,13 +33,20 @@ export const Script = ({ children, size = 20, className = '' }) => (
   <span className={`script ${className}`} style={{ fontSize: size, lineHeight: `${size * 1.3}px` }}>{children}</span>
 )
 
-/** The gold seal next to the names of verified fans. */
-/** The verified tick: green for members with a premium plan, yellow (off) for a profile that isn't verified yet. */
-export const Verified = ({ size = 16, label, off }) => (
-  <span className={off ? 'seal seal-off' : 'seal'} role="img" aria-label={label} style={{ width: size, height: size }}>
-    <Icon name="check" size={size * 0.68} color="onAccent" />
+/** The tick: blue for verified fans, green for super admins, white (off) for a profile that isn't verified yet (the client's sheet of 26 Dec 2026). */
+export const Verified = ({ size = 16, label, off, superAdmin }) => (
+  <span className={superAdmin ? 'seal seal-super' : off ? 'seal seal-off' : 'seal'} role="img" aria-label={label} style={{ width: size, height: size }}>
+    <Icon name="check" size={size * 0.68} />
   </span>
 )
+
+/** The tick next to someone's name. Shows nothing for a fan who isn't verified, except where always is set. */
+export function PersonTick({ person, size, always }) {
+  const { t } = useApp()
+  if (person?.super_admin) return <Verified superAdmin size={size} label={t('post.superAdmin')} />
+  if (person?.verified) return <Verified size={size} label={t('post.verified')} />
+  return always ? <Verified off size={size} label={t('me.notVerified')} /> : null
+}
 
 /** A small rounded button, such as Follow, Join or Following. on fills it with gold. */
 export function Pill({ title, icon, on, busy, label, small, className = '', ...props }) {

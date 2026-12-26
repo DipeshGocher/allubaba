@@ -1,7 +1,7 @@
 // Changes agreed in the client meeting on 30 Nov 2026.
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { addCelebrity, as, db, gatewayEvent, guest, key, member, nextPhone, reason, set, setup, signIn, staff, star, teardown } from './helpers.js'
+import { addCelebrity, as, db, gatewayEvent, guest, key, member, nextPhone, reason, set, setup, signIn, staff, star, teardown, required } from './helpers.js'
 
 let admin
 before(async () => {
@@ -21,8 +21,13 @@ async function subscribe(user, planKey) {
 describe('Signing up', () => {
   test('asks for gender and a star, checks social links, and joins the star\'s club', async () => {
     const api = as((await signIn(nextPhone())).body.accessToken)
-    const base = { display_name: 'New Fan', preferred_language: 'en', accept_terms: true }
+    const base = { ...required(), display_name: 'New Fan', preferred_language: 'en', accept_terms: true }
     await api.post('/users/me/onboarding', base, 400)
+    // A display name, a designation and a real pincode are required (asked for on 26 Dec 2026).
+    for (const missing of [{ username: undefined }, { username: '' }, { designation_id: undefined }, { designation_id: null }, { pincode: undefined }, { pincode: '' }, { pincode: '999999' }]) {
+      const res = await api.post('/users/me/onboarding', { ...base, gender: 'female', fan_of_celebrity_id: star.id, ...missing }, 400)
+      assert.equal(res.body.error.details[0].field, Object.keys(missing)[0])
+    }
     await api.post('/users/me/onboarding', { ...base, gender: 'female', fan_of_celebrity_id: star.id, instagram_url: 'https://evil.com/me' }, 400)
     const loner = await addCelebrity('No Club Star')
     assert.equal((await api.post('/users/me/onboarding', { ...base, gender: 'female', fan_of_celebrity_id: loner.id }, 400)).body.error.code, 'NO_FAN_CLUB')

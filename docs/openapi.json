@@ -12617,7 +12617,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Apply for a job with your name and age, and say whether the amount and timing suit you. Applying again updates it.",
+        "summary": "Apply for a job with your name and age, and say whether the amount and timing suit you, with a voice note if you like. Applying again updates it.",
         "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
         "security": [
           {
@@ -12658,6 +12658,12 @@
                   },
                   "timing_ok": {
                     "type": "boolean"
+                  },
+                  "voice_media_id": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": [
@@ -25142,7 +25148,7 @@
         "tags": [
           "users"
         ],
-        "summary": "Save My Portfolio: up to 12 photos in order, and a PDF resume. Upload them first with purpose portfolio or resume.",
+        "summary": "Save My Portfolio: up to 5 photos in order, and a PDF resume. Upload them first with purpose portfolio or resume.",
         "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
         "security": [
           {
@@ -25326,7 +25332,7 @@
                   },
                   "pincode": {
                     "type": "string",
-                    "pattern": "^([1-9]\\d{5})?$"
+                    "pattern": "^[1-9]\\d{5}$"
                   },
                   "gender": {
                     "type": "string",
@@ -25369,7 +25375,6 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "designation_id": {
-                    "nullable": true,
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
@@ -25453,9 +25458,12 @@
                 },
                 "required": [
                   "display_name",
+                  "username",
+                  "pincode",
                   "gender",
                   "preferred_language",
                   "fan_of_celebrity_id",
+                  "designation_id",
                   "accept_terms"
                 ]
               }
@@ -25502,7 +25510,7 @@
         "tags": [
           "users"
         ],
-        "summary": "Follow an actor, director or movie",
+        "summary": "Follow an actor, director or movie. Following a movie also joins its fan club, which starts with its first follower.",
         "description": "Requires a user who has finished onboarding. Limit: 60 requests a minute.",
         "security": [
           {

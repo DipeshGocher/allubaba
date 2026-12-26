@@ -35,7 +35,7 @@ export const card = (p, followStatus = null, badges = {}) => ({
   // Members without a photo show a male or female avatar (the client's testing sheet, 19 Dec 2026).
   gender: ['male', 'female'].includes(p.gender) ? p.gender : null,
   is_private: p.is_private, city: p.show_city ? p.city : '', follow_status: followStatus ?? null,
-  designation: badges.designation ?? null, verified: Boolean(badges.verified),
+  designation: badges.designation ?? null, verified: Boolean(badges.verified), super_admin: Boolean(badges.super_admin),
 })
 
 const shapeDesignation = (d) => ({ id: d.id, name: d.name, name_te: d.name_te ?? '', name_hi: d.name_hi ?? '' })
@@ -47,20 +47,21 @@ export async function designationOf(designationId, tx = db) {
 }
 
 /**
- * For the given profiles, returns profile => { designation, verified }. Verified fans have an active plan
- * that includes the verified fan tag.
+ * For the given profiles, returns profile => { designation, verified, super_admin }. Verified fans have an active plan
+ * that includes the verified fan tag. Super admins get their own green tick (the client's sheet of 26 Dec 2026).
  */
 export async function badgesOf(profiles, tx = db) {
   const userIds = profiles.map((p) => p.user_id)
   const now = new Date()
-  const [designations, subscriptions] = await Promise.all([
+  const [designations, subscriptions, superAdmins] = await Promise.all([
     tx.find('designations', { id: { $in: [...new Set(profiles.map((p) => p.designation_id).filter(Boolean))] } }),
     tx.find('subscriptions', { user_id: { $in: userIds }, status: 'active', starts_at: { $lte: now }, expires_at: { $gt: now } }),
+    tx.distinct('user_roles', 'user_id', { role: 'super_admin', user_id: { $in: userIds } }),
   ])
   const badgePlans = new Set(await tx.distinct('subscription_plans', 'id', { id: { $in: subscriptions.map((x) => x.plan_id) }, verified_badge: true }))
   const verified = new Set(subscriptions.filter((x) => badgePlans.has(x.plan_id)).map((x) => x.user_id))
   const designationOfId = new Map(designations.map((d) => [d.id, shapeDesignation(d)]))
-  return (p) => ({ designation: designationOfId.get(p.designation_id) ?? null, verified: verified.has(p.user_id) })
+  return (p) => ({ designation: designationOfId.get(p.designation_id) ?? null, verified: verified.has(p.user_id), super_admin: superAdmins.includes(p.user_id) })
 }
 
 /** Follower and following counts. */

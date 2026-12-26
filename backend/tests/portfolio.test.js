@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import sharp from 'sharp'
-import { app, base, guest, member, request, setup, teardown } from './helpers.js'
+import { app, base, db, guest, member, request, setup, teardown } from './helpers.js'
 
 before(setup)
 after(teardown)
@@ -28,6 +28,14 @@ describe('My Portfolio', () => {
     await fan.put('/users/me/portfolio', { image_ids: [photo.id], resume_media_id: resume.id }, 200) // saving again keeps them
     await fan.put('/users/me/portfolio', { image_ids: [], resume_media_id: null }, 200)
     assert.deepEqual((await guest.get(`/profiles/${fan.id}/portfolio`, 200)).body, { images: [], resume: null })
+    // Five photos at most (the client's sheet of 26 Dec 2026).
+    const photos = []
+    for (let i = 0; i < 6; i += 1) photos.push((await upload(fan, 'portfolio', await png(), `${i}.png`)).body.id)
+    assert.equal((await fan.put('/users/me/portfolio', { image_ids: photos, resume_media_id: null }, 400)).body.error.code, 'PORTFOLIO_FULL')
+    await fan.put('/users/me/portfolio', { image_ids: photos.slice(0, 5), resume_media_id: null }, 200)
+    // Someone who had more from before can still remove one at a time.
+    await db.update('user_profiles', { user_id: fan.id }, { $set: { portfolio_image_ids: [...photos, 'old'] } })
+    await fan.put('/users/me/portfolio', { image_ids: photos, resume_media_id: null }, 200)
     const other = await member('Someone Else')
     await other.put('/users/me/portfolio', { image_ids: [photo.id], resume_media_id: null }, 400) // not their upload
   })

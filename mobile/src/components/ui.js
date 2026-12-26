@@ -5,6 +5,7 @@ import {
   Animated,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -244,6 +245,129 @@ export function MiniSwitch({ options, value, onChange, label, style }) {
     </View>
   );
 }
+
+/**
+ * A dropdown: shows the choice, and opens a list to pick another (the client's sheet of 26 Dec 2026).
+ * options: [[id, label], …]. label is read out, and also shown above when wide is set, as for a form field.
+ */
+export function Dropdown({ options, value, onChange, label, placeholder, wide }) {
+  const { t } = useApp();
+  const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  const chosen = options.find(([id]) => id === value)?.[1];
+  const choose = id => {
+    setOpen(false);
+    onChange(id);
+  };
+  return (
+    <View style={wide && s.field}>
+      {wide && <Txt kind="label">{label}</Txt>}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${chosen ?? placeholder ?? ''}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(true)}
+        style={[s.dropdown, wide && s.dropdownWide]}
+      >
+        <Txt kind="label" color={chosen ? colors.ink : colors.muted} style={wide && s.flex} numberOfLines={1}>
+          {chosen ?? placeholder}
+        </Txt>
+        <Icon name="chevron-down" size={18} color={colors.accent} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={s.dropdownBack} accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => setOpen(false)}>
+          <View style={[s.dropdownSheet, { marginBottom: insets.bottom + 16 }]}>
+            <Txt kind="heading" style={s.dropdownTitle}>
+              {label}
+            </Txt>
+            <ScrollView>
+              {options.map(([id, text]) => (
+                <Pressable
+                  key={id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: id === value }}
+                  onPress={() => choose(id)}
+                  style={({ pressed }) => [s.dropdownOption, pressed && s.pressed]}
+                >
+                  <Txt color={id === value ? colors.accent : colors.ink} style={s.flex}>
+                    {text}
+                  </Txt>
+                  {id === value && <Icon name="check" size={18} color={colors.accent} />}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+/** A card that rises from the bottom, with a title and a close button. The list scrolls inside it. */
+export function Sheet({ title, onClose, footer, children }) {
+  const { t } = useApp();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose} visible>
+      <Pressable style={s.sheetShade} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
+      <View style={[s.sheet, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={s.sheetHandle} />
+        <View style={s.row}>
+          <Txt kind="heading" color={colors.cream} style={s.flex}>
+            {title}
+          </Txt>
+          <View style={s.sheetClose}>
+            <IconButton icon="x" size={20} color={colors.muted} label={t('common.close')} onPress={onClose} />
+          </View>
+        </View>
+        <ScrollView style={s.sheetList} contentContainerStyle={s.sheetOptions}>
+          {children}
+        </ScrollView>
+        {footer}
+      </View>
+    </Modal>
+  );
+}
+
+/** One choice in a Sheet. many shows a tick box instead of a round mark. lockedText marks a choice that needs a plan. */
+export function SheetOption({ icon, text, on, many, lockedText, onPress }) {
+  return (
+    <Pressy
+      accessibilityRole={many ? 'checkbox' : 'radio'}
+      accessibilityState={many ? { checked: on } : { selected: on }}
+      onPress={onPress}
+      scaleTo={0.98}
+      style={[s.option, on && s.optionOn, lockedText && s.optionLocked]}
+    >
+      {icon && <Icon name={icon} size={18} color={on ? colors.accent : colors.cream} />}
+      <Txt color={lockedText ? colors.muted : icon && on ? colors.accent : colors.cream} style={[s.flex, on && s.strong]} numberOfLines={icon ? 1 : undefined}>
+        {text}
+      </Txt>
+      {lockedText ? (
+        <View style={s.planOnly}>
+          <Icon name="crown" size={13} color={colors.accent} />
+          <Txt color={colors.accent} style={s.planOnlyText}>
+            {lockedText}
+          </Txt>
+        </View>
+      ) : (
+        <View style={[s.optionMark, many && s.optionMarkMany, on && s.optionMarkOn]}>
+          {on && <Icon name="check" size={14} color={colors.onAccent} />}
+        </View>
+      )}
+    </Pressy>
+  );
+}
+
+/** The name of a group of choices in a Sheet, with a line after it. */
+export const SheetSection = ({ children }) => (
+  <View style={s.sheetSection}>
+    <Txt color={colors.accent} style={s.sheetSectionText}>
+      {children}
+    </Txt>
+    <View style={s.sheetSectionLine} />
+  </View>
+);
 
 /** Large text tabs with a marigold underline, such as the feed choices. */
 export function TextTabs({ options, value, onChange }) {
@@ -704,7 +828,10 @@ export const Empty = ({ text, children }) => (
   </View>
 );
 
-/** A scrolling page that handles loading, errors, pull to refresh and the keyboard. */
+/**
+ * A scrolling page that handles loading, errors, pull to refresh and the keyboard. The space for the keyboard already
+ * counts the header above the page, so it needs no extra offset: one hid the button below the last field.
+ */
 export function Page({ result, children, style, scrollRef }) {
   const insets = useSafeAreaInsets();
   if (result?.isPending) return <Loading />;
@@ -713,7 +840,6 @@ export function Page({ result, children, style, scrollRef }) {
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      keyboardVerticalOffset={insets.top + 64}
       style={s.page}
     >
       <FadeIn style={s.flex}>
@@ -777,6 +903,38 @@ export const Section = ({ title, children }) => (
 const s = StyleSheet.create({
   mini: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.border, borderRadius: 999, padding: 3, gap: 2 },
   miniOption: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  dropdown: {
+    flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16,
+    borderWidth: 1, borderColor: colors.border, borderRadius: 22, backgroundColor: colors.surface,
+  },
+  dropdownWide: { alignSelf: 'stretch', minHeight: 50, borderRadius: 12 },
+  dropdownBack: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 12, backgroundColor: colors.shade },
+  dropdownSheet: { maxHeight: '70%', paddingVertical: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 18, backgroundColor: colors.surface },
+  dropdownTitle: { paddingHorizontal: 18, paddingBottom: 8 },
+  dropdownOption: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 18 },
+  sheetShade: { flex: 1, backgroundColor: colors.shade },
+  sheet: {
+    maxHeight: '70%', paddingHorizontal: 16, paddingTop: 10, gap: 10, borderTopWidth: 1, borderColor: colors.border,
+    borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: colors.surface,
+  },
+  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
+  sheetClose: { borderRadius: 22, backgroundColor: colors.raised },
+  sheetList: { flexGrow: 0 },
+  sheetOptions: { gap: 8, paddingBottom: 4 },
+  sheetSection: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginBottom: 2 },
+  sheetSectionText: { flexShrink: 1, fontSize: 12, lineHeight: 18, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
+  sheetSectionLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  option: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8,
+    borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.raised,
+  },
+  optionOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  optionLocked: { borderStyle: 'dashed', borderColor: colors.border, backgroundColor: 'transparent' },
+  optionMark: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.muted, borderRadius: 11 },
+  optionMarkMany: { borderRadius: 7 },
+  optionMarkOn: { borderColor: colors.accent, backgroundColor: colors.accent },
+  planOnly: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: colors.accentSoft },
+  planOnlyText: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
   miniOn: { borderColor: colors.accent },
   miniText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
   flex: { flex: 1 },
@@ -857,7 +1015,7 @@ const s = StyleSheet.create({
   underline: { height: 4, marginTop: 6, borderRadius: 2 },
   underlineOn: { backgroundColor: colors.accent },
   toggle: { minHeight: 52 },
-  bareToggle: { alignSelf: 'flex-end' },
+  bareToggle: { alignSelf: 'center' },
   track: {
     width: 50,
     height: 30,

@@ -128,10 +128,13 @@ j.get('/jobs/applied', { summary: 'Jobs you applied for, newest first', auth: 'm
     { $sort: { applied_at: -1, id: 1 } },
   ], query, { map: async (rows) => (await withCategory(rows)).map((job) => ({ ...publicJob(job), applied_at: job.applied_at })) }))
 
-const shapeApplication = (a) => ({ name: a.name, age: a.age, amount_ok: a.amount_ok, timing_ok: a.timing_ok, applied_at: a.created_at })
+const shapeApplication = (a) => ({
+  name: a.name, age: a.age, amount_ok: a.amount_ok, timing_ok: a.timing_ok, applied_at: a.created_at,
+  voice_media_id: a.voice_media_id ?? null, voice_url: publicMediaUrl(a.voice_media_id),
+})
 j.post('/jobs/:id/apply', {
-  summary: 'Apply for a job with your name and age, and say whether the amount and timing suit you. Applying again updates it.', auth: 'member', params: idParams,
-  body: z.object({ name: text(80, 2), age: z.number().int().min(14).max(90), amount_ok: z.boolean(), timing_ok: z.boolean() }),
+  summary: 'Apply for a job with your name and age, and say whether the amount and timing suit you, with a voice note if you like. Applying again updates it.', auth: 'member', params: idParams,
+  body: z.object({ name: text(80, 2), age: z.number().int().min(14).max(90), amount_ok: z.boolean(), timing_ok: z.boolean(), voice_media_id: id.nullable().optional() }),
 }, ({ user, params, body }) => transaction(async (tx) => {
   const job = await tx.one('jobs', { id: params.id, ...await liveJobs() })
   if (!job) throw notFound('Job')
@@ -139,7 +142,12 @@ j.post('/jobs/:id/apply', {
   if (await setting('job_contact_requires_subscription', tx) && !(await currentSubscription(user.id, tx))) {
     throw forbidden('Become a member to apply for film jobs.', 'SUBSCRIPTION_REQUIRED')
   }
-  const fields = { name: body.name, age: body.age, amount_ok: body.amount_ok, timing_ok: body.timing_ok }
+  const before = await tx.one('job_applications', { user_id: user.id, job_id: job.id })
+  const fields = {
+    name: body.name, age: body.age, amount_ok: body.amount_ok, timing_ok: body.timing_ok,
+    // Older versions of the app don't send this, and must not remove a saved note.
+    voice_media_id: body.voice_media_id === undefined ? before?.voice_media_id ?? null : await voiceNote(tx, user.id, body.voice_media_id, before?.voice_media_id ?? null),
+  }
   const row = await tx.insertIfNew('job_applications', { user_id: user.id, job_id: job.id }, fields)
     ?? await tx.change('job_applications', { user_id: user.id, job_id: job.id }, { $set: fields })
   await notify(tx, job.submitted_by, 'job_applied', { name: body.name, no: String(job.job_no ?? ''), job: job.title, jobId: job.id }, `job_applied:${job.id}:${user.id}`)

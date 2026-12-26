@@ -1,9 +1,10 @@
 import { useNavigation } from '@react-navigation/native';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Alert } from '../lib/alert';
 import { api, query } from '../lib/api';
+import { contentLanguage } from '../lib/language';
 
 export const useGet = (path, options) =>
   useQuery({ queryKey: ['get', path], queryFn: () => api.get(path), ...options });
@@ -111,6 +112,17 @@ export function useUpdatePost() {
     },
     [queryClient],
   );
+}
+
+/**
+ * The language of films, clubs or channels on a page with a language switch: [language, setLanguage]. It starts with the
+ * app's language, and follows it when the member changes the app's language later.
+ */
+export function useContentLanguage(withEnglish) {
+  const { language: app } = useApp();
+  const [choice, setChoice] = useState(null);
+  const setLanguage = language => setChoice({ app, language });
+  return [choice?.app === app ? choice.language : contentLanguage(app, withEnglish), setLanguage];
 }
 
 export function useFormat() {

@@ -1,8 +1,9 @@
 import { Alert } from '@app/lib/alert'
+import { ownFirst } from '@app/lib/language'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { BrandIcon, GoldCard, Verified } from '../components/brand'
+import { BrandIcon, GoldCard, PersonTick } from '../components/brand'
 import { Stars } from '../components/PostCard'
 import { Avatar, Button, Choices, Icon, IconButton, Loading, Notice, Press, Problem, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
@@ -28,7 +29,7 @@ function Choice({ icon, title, onClick, disabled }) {
 }
 
 function CreatePost({ startClub, startMovie, editing, field }) {
-  const { t, pick, user } = useApp()
+  const { t, pick, user, language } = useApp()
   const goBack = useGoBack()
   const errorText = useErrorText()
   const fromDraft = !startClub && !startMovie && !editing ? readDraft() : null
@@ -49,7 +50,7 @@ function CreatePost({ startClub, startMovie, editing, field }) {
   const [asking, setAsking] = useState(false)
   const [movieSearch, setMovieSearch] = useState('')
   const [picked, setPicked] = useState(null)
-  const movies = useGet('/movies?limit=20').data?.items ?? []
+  const movies = ownFirst(useGet('/movies?limit=50').data?.items ?? [], language)
   const myClubs = (useGet('/fan-clubs?mine=true&limit=50').data?.items ?? []).filter((c) => c.membership?.status === 'active')
   const clubsHere = myClubs.filter((c) => (c.field ?? 'movies') === field)
   const found = useGet(`/movies?limit=6&q=${encodeURIComponent(movieSearch.trim())}`, { enabled: mode === 'review' && movieSearch.trim().length >= 2 }).data?.items ?? []
@@ -136,7 +137,7 @@ function CreatePost({ startClub, startMovie, editing, field }) {
         <div className="create-author">
           <span className="avatar-ring"><Avatar person={user} size={40} /></span>
           <span className="flex">
-            <span className="create-name"><Txt kind="label" color="cream" lines={1}>{user?.display_name}</Txt>{user?.subscription?.verified_badge && <Verified size={16} label={t('post.verified')} />}</span>
+            <span className="create-name"><Txt kind="label" color="cream" lines={1}>{user?.display_name}</Txt><PersonTick person={{ verified: user?.subscription?.verified_badge, super_admin: user?.roles?.some((x) => x.role === 'super_admin') }} size={16} /></span>
             <Txt kind="small" color="muted" lines={1}>@{user?.username}{user?.designation ? <span className="hashtag">{'  ·  '}{pick(user.designation, 'name')}</span> : null}</Txt>
           </span>
         </div>
@@ -226,15 +227,19 @@ function CreatePost({ startClub, startMovie, editing, field }) {
         <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={t('create.postWhere')}>
           <button type="button" className="sheet-shade" aria-label={t('common.close')} onClick={() => setAsking(false)} />
           <div className="sheet">
-            <Txt kind="heading" color="cream" as="h2">{t('create.postWhere')}</Txt>
-            <div className="where-list" role="radiogroup">
+            <span className="sheet-handle" />
+            <div className="sheet-head">
+              <Txt kind="heading" color="cream" as="h2" className="flex">{t('create.postWhere')}</Txt>
+              <IconButton icon="x" size={20} color="muted" label={t('common.close')} onClick={() => setAsking(false)} className="sheet-close" />
+            </div>
+            <div className="sheet-list" role="radiogroup">
               {[null, ...clubsHere].map((c) => {
                 const on = (club?.id ?? null) === (c?.id ?? null)
                 return (
-                  <Press key={c?.id ?? 'everyone'} role="radio" aria-checked={on} onClick={() => setClub(c)} className={on ? 'where where-on' : 'where'}>
+                  <Press key={c?.id ?? 'everyone'} role="radio" aria-checked={on} onClick={() => setClub(c)} className={on ? 'option option-on' : 'option'}>
                     <Icon name={c ? 'users-round' : 'globe'} size={18} color={on ? 'accent' : 'cream'} />
                     <Txt color={on ? 'accent' : 'cream'} className="flex" lines={1}>{c ? c.name : t('create.everyone')}</Txt>
-                    {on && <Icon name="check" size={18} color="accent" />}
+                    <span className="option-mark">{on && <Icon name="check" size={14} color="onAccent" />}</span>
                   </Press>
                 )
               })}

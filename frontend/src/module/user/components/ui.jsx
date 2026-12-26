@@ -116,7 +116,24 @@ export function Choices({ label, options, value, onChange, scroll, optional }) {
   )
 }
 
-/** Text tabs with a marigold underline, such as the feed choices. */
+/**
+ * A dropdown (the client's sheet of 26 Dec 2026). Matches Dropdown in the app.
+ * options: [[id, label], …]. wide shows the label above it, as for a form field.
+ */
+export function Dropdown({ options, value, onChange, label, placeholder, wide }) {
+  const id = useId()
+  const box = (
+    <span className={join('dropdown', wide && 'dropdown-wide')}>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-label={wide ? undefined : label}>
+        {placeholder && <option value="" disabled>{placeholder}</option>}
+        {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+      </select>
+      <Icon name="chevron-down" size={18} color="accent" />
+    </span>
+  )
+  return wide ? <div className="field"><Txt kind="label" as="label" htmlFor={id}>{label}</Txt>{box}</div> : box
+}
+
 /**
  * A small switch between two choices, such as Movies / Cricket or Telugu / Hindi. Matches MiniSwitch in the app.
  * options: [[id, label], [id, label]].
@@ -133,6 +150,7 @@ export function MiniSwitch({ options, value, onChange, label, className }) {
   )
 }
 
+/** Text tabs with a marigold underline, such as the feed choices. */
 export function TextTabs({ options, value, onChange }) {
   return (
     <div className="text-tabs" role="tablist">

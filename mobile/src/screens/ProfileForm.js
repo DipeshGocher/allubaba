@@ -4,10 +4,9 @@ import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
-  Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
+  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -23,6 +22,9 @@ import {
   IconButton,
   MiniSwitch,
   Notice,
+  Sheet,
+  SheetOption,
+  SheetSection,
   Toggle,
   Txt,
 } from '../components/ui';
@@ -65,8 +67,12 @@ const GENDERS = [
   ['other', 'user-round'],
 ];
 
+/** Marks a field that must be filled in. */
+const Star = () => <Text style={s.required}> *</Text>;
+
 /** One line of the form: an icon, a label, and the value on the right. */
-function FormRow({ icon, badge, label, hint, children, onPress, style }) {
+/** required adds a star to the label. problem says what is still missing, and turns the row red. */
+function FormRow({ icon, badge, label, required, problem, children, onPress, style }) {
   const Box = onPress ? Pressy : View;
   return (
     <Box
@@ -76,7 +82,7 @@ function FormRow({ icon, badge, label, hint, children, onPress, style }) {
         onPress,
         scaleTo: 0.98,
       })}
-      style={[s.row, style]}
+      style={[s.row, problem && s.rowBad, style]}
     >
       <View style={s.rowIcon}>
         {badge ?? <Icon name={icon} size={19} color={colors.accent} />}
@@ -84,10 +90,11 @@ function FormRow({ icon, badge, label, hint, children, onPress, style }) {
       <View style={s.rowLabel}>
         <Txt kind="small" color={colors.ink} numberOfLines={2}>
           {label}
+          {required && <Star />}
         </Txt>
-        {hint ? (
-          <Txt style={s.rowHint} color={colors.muted} numberOfLines={3}>
-            {hint}
+        {problem ? (
+          <Txt style={s.rowHint} color={colors.bad} numberOfLines={3} accessibilityLiveRegion="polite">
+            {problem}
           </Txt>
         ) : null}
       </View>
@@ -109,11 +116,11 @@ function RowInput(props) {
 }
 
 /** The value of a dropdown row, with its arrow. */
-function Chosen({ text }) {
+function Chosen({ text, placeholder }) {
   return (
     <View style={s.chosen}>
       <Txt color={text ? colors.cream : colors.muted} numberOfLines={1} style={s.flex}>
-        {text}
+        {text || placeholder}
       </Txt>
       <Icon name="chevron-down" size={18} color={colors.accent} />
     </View>
@@ -123,64 +130,35 @@ function Chosen({ text }) {
 /** A list that rises from the bottom, for one choice or several. Locked options lead to the membership plans. */
 function ChoiceSheet({ title, options, value, onChange, onClose, onLocked }) {
   const { t } = useApp();
-  const insets = useSafeAreaInsets();
   const many = Array.isArray(value);
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose} visible>
-      <Pressable style={s.sheetShade} onPress={onClose} accessibilityLabel={t('common.close')} />
-      <View style={[s.sheet, { paddingBottom: insets.bottom + 12 }]}>
-        <View style={s.sheetHandle} />
-        <Txt kind="heading" style={s.sheetTitle}>
-          {title}
-        </Txt>
-        <ScrollView style={s.sheetList}>
-          {options.map((option, index) => {
-            const on = many ? value.includes(option.id) : value === option.id;
-            // Options can come in sections, such as the designations for Free, Premium and Super Premium members.
-            const section = option.section && option.section !== options[index - 1]?.section ? option.section : null;
-            const press = () => {
-              if (option.locked) return onLocked();
-              if (!many) {
-                onChange(option.id);
-                return onClose();
-              }
-              return onChange(on ? value.filter(v => v !== option.id) : [...value, option.id]);
-            };
-            return (
-              <React.Fragment key={option.id}>
-                {section ? (
-                  <Txt kind="small" color={colors.accent} style={s.sheetSection}>
-                    {section}
-                  </Txt>
-                ) : null}
-                <Pressy
-                  accessibilityRole={many ? 'checkbox' : 'radio'}
-                  accessibilityState={many ? { checked: on } : { selected: on }}
-                  onPress={press}
-                  scaleTo={0.98}
-                  style={[s.option, on && s.optionOn]}
-                >
-                  <Txt color={option.locked ? colors.muted : colors.cream} style={s.flex}>
-                    {option.name}
-                  </Txt>
-                  {option.locked ? (
-                    <View style={s.planOnly}>
-                      <Icon name="crown" size={14} color={colors.accent} />
-                      <Txt kind="small" color={colors.accent}>
-                        {option.lockedText ?? t('reg.planOnly')}
-                      </Txt>
-                    </View>
-                  ) : (
-                    on && <Icon name="check" size={20} color={colors.accent} />
-                  )}
-                </Pressy>
-              </React.Fragment>
-            );
-          })}
-        </ScrollView>
-        {many && <Button title={t('common.save')} onPress={onClose} />}
-      </View>
-    </Modal>
+    <Sheet title={title} onClose={onClose} footer={many && <Button title={t('common.save')} onPress={onClose} />}>
+      {options.map((option, index) => {
+        const on = many ? value.includes(option.id) : value === option.id;
+        // Options can come in sections, such as the designations for Free, Premium and Super Premium members.
+        const section = option.section && option.section !== options[index - 1]?.section ? option.section : null;
+        const press = () => {
+          if (option.locked) return onLocked();
+          if (!many) {
+            onChange(option.id);
+            return onClose();
+          }
+          return onChange(on ? value.filter(v => v !== option.id) : [...value, option.id]);
+        };
+        return (
+          <React.Fragment key={option.id}>
+            {section && <SheetSection>{section}</SheetSection>}
+            <SheetOption
+              text={option.name}
+              on={on}
+              many={many}
+              lockedText={option.locked ? option.lockedText ?? t('reg.planOnly') : null}
+              onPress={press}
+            />
+          </React.Fragment>
+        );
+      })}
+    </Sheet>
   );
 }
 
@@ -247,7 +225,7 @@ const PLAN_RANK = { regular: 1, super: 2 };
 
 export function ProfileForm({ mode }) {
   const register = mode === 'register';
-  const { t, user, language, setLanguage, languages, setUser, signOut, pick } = useApp();
+  const { t, user, language, setLanguage, languages, setUser, signOut, pick, settings } = useApp();
   const navigation = useNavigation();
   const errorText = useErrorText();
   const { money } = useFormat();
@@ -259,6 +237,8 @@ export function ProfileForm({ mode }) {
   const named = (list, field = 'name') => list.map(item => ({ id: item.id, name: pick(item, field) }));
   const ids = list => (list ?? []).map(item => item.id);
   const subscribed = Boolean(user.subscription);
+  // An admin can open job alerts to everyone in Platform settings.
+  const jobsOpen = subscribed || settings.job_alerts_require_subscription === false;
   const [sheet, setSheet] = useState(null);
   // Whose biggest fan: a movie star or a cricketer (the client's testing sheet, 19 Dec 2026).
   const [field, setField] = useState(user.fan_of?.profession === 'cricketer' ? 'cricket' : 'movies');
@@ -304,9 +284,7 @@ export function ProfileForm({ mode }) {
     }));
   }, [found]);
 
-  // New members start as a Fan.
-  const designationId =
-    form.designation_id || (register ? designations.find(d => !d.subscribers_only)?.id ?? '' : '');
+  const designationId = form.designation_id;
 
   const upload = useAction(asset => api.upload(asset, 'avatar'), {
     onSuccess: media => {
@@ -373,14 +351,23 @@ export function ProfileForm({ mode }) {
     },
   );
   const leave = useAction(() => signOut());
-  const complete =
-    form.display_name.trim().length >= 2 && form.username.trim().length >= 3 && form.gender && form.fan_of_celebrity_id;
-
-  // New members give their pincode. Members from before can leave it empty.
+  // New members choose a designation and give their pincode, which is their address. Members from before can leave them empty.
+  const username = form.username.trim();
+  const complete = form.display_name.trim().length >= 2 && username.length >= 3 && (!register || designationId) && form.gender && form.fan_of_celebrity_id;
   const pincodeOk = /^[1-9]\d{5}$/.test(form.pincode) || (!register && !form.pincode);
+  const pincodeUnknown = place.error?.status === 404;
+  // After the first try, the rows that still need something say so.
+  const [tried, setTried] = useState(false);
+  const problems = {
+    username: tried && username.length < 3 && t(username ? 'reg.displayNameShort' : 'reg.required'),
+    designation: tried && register && !designationId && t('reg.required'),
+    pincode: pincodeUnknown ? t('reg.pincodeUnknown') : tried && !pincodeOk && t(form.pincode ? 'reg.pincodeHint' : 'reg.required'),
+  };
   const submit = () => {
+    setTried(true);
     if (!complete) Alert.alert(t('reg.missing'));
     else if (!pincodeOk) Alert.alert(t('reg.missingPincode'));
+    else if (register && pincodeUnknown) Alert.alert(t('reg.pincodeUnknown'));
     else save.mutate();
   };
 
@@ -465,6 +452,7 @@ export function ProfileForm({ mode }) {
             <View style={s.mini}>
               <Txt style={s.miniLabel} color={colors.muted}>
                 {t('reg.name')}
+                <Star />
               </Txt>
               <TextInput
                 value={form.display_name}
@@ -494,7 +482,7 @@ export function ProfileForm({ mode }) {
             </View>
           </View>
         </View>
-        <FormRow icon="star" label={t('reg.displayName')}>
+        <FormRow icon="star" label={t('reg.displayName')} required problem={problems.username}>
           <RowInput
             value={form.username}
             onChangeText={v => set('username')(v.replace(/\s/g, ''))}
@@ -505,7 +493,7 @@ export function ProfileForm({ mode }) {
             accessibilityLabel={t('reg.displayName')}
           />
         </FormRow>
-        <FormRow icon="briefcase-business" label={t('reg.designation')} onPress={() => setSheet('designation')}>
+        <FormRow icon="briefcase-business" label={t('reg.designation')} required={register} problem={problems.designation} onPress={() => setSheet('designation')}>
           <Chosen text={designation ? pick(designation, 'name') : t('reg.choose')} />
         </FormRow>
         {/* The default address (the client's request of 16 Dec 2026). The pincode comes first, because it fills in the rest. */}
@@ -513,9 +501,10 @@ export function ProfileForm({ mode }) {
           <Icon name="house" size={17} color={colors.accent} />
           <Txt kind="label" color={colors.cream}>
             {t('reg.address')}
+            {register && <Star />}
           </Txt>
         </View>
-        <FormRow icon="map-pin" label={t('reg.pincode')} hint={place.error?.status === 404 ? t('reg.pincodeUnknown') : undefined}>
+        <FormRow icon="map-pin" label={t('reg.pincode')} required={register} problem={problems.pincode}>
           <RowInput
             value={form.pincode}
             onChangeText={v => set('pincode')(v.replace(/\D/g, ''))}
@@ -556,7 +545,7 @@ export function ProfileForm({ mode }) {
         <FormRow icon="globe" label={t('reg.language')} onPress={() => setSheet('language')}>
           <Chosen text={languageName} />
         </FormRow>
-        <FormRow icon="venus-and-mars" label={t('reg.gender')} style={s.genderRow}>
+        <FormRow icon="venus-and-mars" label={t('reg.gender')} required style={s.genderRow}>
           <View style={s.genders}>
             {GENDERS.map(([id, icon]) => {
               const on = form.gender === id;
@@ -584,6 +573,7 @@ export function ProfileForm({ mode }) {
           <Icon name="star" size={17} color={colors.accent} />
           <Txt kind="label" color={colors.cream} style={s.flex}>
             {t('reg.fanOf')}
+            <Star />
           </Txt>
           <MiniSwitch
             label={t('switch.field')}
@@ -603,20 +593,25 @@ export function ProfileForm({ mode }) {
         <FormRow
           icon="bell"
           label={t('reg.jobsShort')}
-          onPress={() => (subscribed ? setSheet('jobs') : Alert.alert(t('reg.planOnly'), t('reg.jobsLocked')))}
+          onPress={() => (jobsOpen ? setSheet('jobs') : Alert.alert(t('reg.planOnly'), t('reg.jobsLocked')))}
         >
-          {subscribed ? (
+          {/* Always optional (asked for on 26 Dec 2026). */}
+          {jobsOpen ? (
             <Chosen
+              placeholder={t('common.optional')}
               text={
                 jobNames.length > 1
                   ? t('reg.chosen', { first: jobNames[0], n: jobNames.length - 1 })
-                  : jobNames[0] ?? t('reg.choose')
+                  : jobNames[0]
               }
             />
           ) : (
             <View style={s.chosen}>
-              <Icon name="crown" size={16} color={colors.accent} />
-              <Txt kind="small" color={colors.accent} style={s.flex}>
+              <Txt color={colors.muted} style={s.flex} numberOfLines={1}>
+                {t('common.optional')}
+              </Txt>
+              <Icon name="crown" size={14} color={colors.accent} />
+              <Txt kind="small" color={colors.accent}>
                 {t('reg.planOnly')}
               </Txt>
               <Icon name="lock" size={16} color={colors.muted} />
@@ -799,6 +794,8 @@ const s = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.surface,
   },
+  rowBad: { borderColor: colors.bad },
+  required: { color: colors.bad },
   rowIcon: { width: 26, alignItems: 'center' },
   rowLabel: { width: 104 },
   rowHint: { fontSize: 11, lineHeight: 14 },
@@ -889,21 +886,6 @@ const s = StyleSheet.create({
   recommendedText: { fontSize: 10, lineHeight: 16, fontWeight: '800' },
   submit: { marginTop: 10, minHeight: 56, borderRadius: 16 },
   agree: { textAlign: 'center' },
-  sheetShade: { flex: 1, backgroundColor: colors.shade },
-  sheet: {
-    maxHeight: '70%',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    gap: 10,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
-  sheetTitle: { marginBottom: 2 },
-  sheetSection: { marginTop: 10, marginBottom: 2, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   mini: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -925,15 +907,4 @@ const s = StyleSheet.create({
   },
   switchCell: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: 4, minHeight: 52 },
   switchLine: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  sheetList: { flexGrow: 0 },
-  option: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  optionOn: { backgroundColor: colors.accentSoft },
-  planOnly: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

@@ -1,7 +1,7 @@
 // The Cricket section's free feeds: reading scores, news and highlights, and the endpoint the apps use.
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { clearCricketCache, parseNews, parseScores, parseVideos } from '../src/lib/cricket.js'
+import { clearCricketCache, matchKind, parseNews, parseScores, parseVideos } from '../src/lib/cricket.js'
 import { guest, setup, teardown } from './helpers.js'
 
 const scores = `<rss><channel><title>Cricinfo Live Scores</title>
@@ -31,6 +31,12 @@ describe('Cricket', () => {
     assert.deepEqual([matches[3].live, matches[3].started], [false, false])
   })
 
+  test('a match is international, IPL or neither', () => {
+    const kind = (...names) => matchKind({ teams: names.map((name) => ({ name })) })
+    assert.deepEqual([kind('India', 'Australia'), kind('Mumbai Indians', 'Chennai Super Kings'), kind('Andhra', 'Hyderabad'), kind('India', 'Mumbai Indians')],
+      ['international', 'ipl', null, null])
+  })
+
   test('news and highlights are read with their pictures and links', () => {
     assert.deepEqual(parseNews(news)[0], {
       id: 'https://www.cricinfo.com/ci/content/story/1.html', title: 'India seal the series', summary: 'A dominant win',
@@ -56,6 +62,7 @@ describe('Cricket', () => {
       assert.equal(body.matches[0].teams[0].name, 'India')
       // Only international and IPL matches (the client's testing sheet, 19 Dec 2026): no state or under-19 teams.
       assert.deepEqual(body.matches.map((m) => m.teams[0].name), ['India', 'Nepal'])
+      assert.deepEqual(body.matches.map((m) => m.kind), ['international', 'international'])
       assert.deepEqual([body.news.length, body.videos.length, body.credit.name], [1, 1, 'ESPNcricinfo'])
       assert.ok(body.channels.some((c) => c.name === 'DD Sports' && c.stream_type === 'hls'))
       // If the sources are down and nothing is saved yet, the section still loads, just empty.

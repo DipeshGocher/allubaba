@@ -132,7 +132,9 @@ c.get('/movies/:id', { summary: 'Movie details, cast, genres, ticket links and O
     db.find('genres', { id: { $in: genreIds } }, { sort: { name: 1 } }), db.find('celebrities', { id: { $in: castIds }, is_active: true }, { sort: { name: 1 } }),
   ])
   const platformOf = new Map(platforms.map((p) => [p.id, p]))
+  const club = await db.one('fan_clubs', { movie_key: m.id, status: 'approved' })
   return {
+    club: club ? { id: club.id, name: club.name } : null,
     ...toMovie(m, { synopsis: m.synopsis, locations: m.locations, following: following.has(m.id), followers }),
     genres: genres.map((g) => ({ id: g.id, name: g.name, name_te: g.name_te })),
     cast_members: cast.map((x) => ({ id: x.id, name: x.name, name_te: x.name_te, profession: x.profession })),

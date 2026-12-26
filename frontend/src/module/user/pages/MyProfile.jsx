@@ -1,7 +1,7 @@
 import { Alert } from '@app/lib/alert'
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
-import { BrandIcon, GoldCard, Pill, Verified } from '../components/brand'
+import { BrandIcon, GoldCard, PersonTick, Pill } from '../components/brand'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { MiniSwitch, Art, Avatar, Button, Icon, Page, Press, Spinner, Txt } from '../components/ui'
@@ -26,19 +26,18 @@ function Stat({ icon, value, label, to }) {
   return to ? <Press to={to} className="stat">{inner}</Press> : <div className="stat">{inner}</div>
 }
 
-/** An Instagram or YouTube link that opens the page. On your own profile, a missing one leads to Edit profile. */
+/** An Instagram or YouTube link that opens the page. Only shown when the member gave one, on their own profile too (the client's sheet of 26 Dec 2026). */
 function SocialLink({ kind, url }) {
-  const { t } = useApp()
   const name = kind === 'instagram' ? 'Instagram' : 'YouTube'
-  const handle = url ? handleOf(url).replace(/^@/, '') : ''
+  const handle = handleOf(url).replace(/^@/, '')
   return (
-    <Press {...(url ? { href: url, label: `${name} ${handle}` } : { to: '/me/edit', label: t(kind === 'instagram' ? 'me.addInstagram' : 'me.addYouTube') })} className="profile-social-link">
+    <Press href={url} label={`${name} ${handle}`} className="profile-social-link">
       {kind === 'instagram' ? <Instagram /> : <YouTube />}
       <span className="flex">
         <Txt className="profile-social-name" color="cream" lines={1}>{name}</Txt>
-        <Txt className="profile-social-handle" color={url ? 'accent' : 'muted'} lines={1}>{url ? (handle ? `@${handle}` : url.replace(/^https:\/\/(www\.)?/, '')) : t('me.addLink')}</Txt>
+        <Txt className="profile-social-handle" color="accent" lines={1}>{handle ? `@${handle}` : url.replace(/^https:\/\/(www\.)?/, '')}</Txt>
       </span>
-      <Icon name={url ? 'external-link' : 'plus'} size={16} color="accent" />
+      <Icon name="external-link" size={16} color="accent" />
     </Press>
   )
 }
@@ -115,8 +114,7 @@ export function ProfileHero({ profile, actions }) {
         <div className="profile-right">
           <div className="profile-name-row">
             <h1 className="profile-name txt">{profile.display_name}</h1>
-            {/* Green for premium members, yellow for everyone else (the client's testing sheet, 19 Dec 2026). */}
-            <Verified size={18} off={!profile.verified} label={t(profile.verified ? 'post.verified' : 'me.notVerified')} />
+            <PersonTick person={profile} size={18} always />
           </div>
           <Txt kind="small" color="muted" lines={1}>@{profile.username}</Txt>
           <div className="profile-place-row">
@@ -130,7 +128,7 @@ export function ProfileHero({ profile, actions }) {
       {profile.bio ? <Txt className="profile-quote" color="cream" lines={3}>“{profile.bio}”</Txt> : null}
 
       <GoldCard className="profile-stats">
-        <Stat icon="square-pen" value={compact(profile.posts)} label={t('profile.posts')} />
+        <Stat icon="square-pen" value={compact(profile.posts)} label={t('profile.posts')} to={mine ? '/me/posts' : undefined} />
         <Stat icon="users-round" value={compact(profile.followers)} label={t('profile.followers')} to={people('followers')} />
         <Stat icon="user-check" value={compact(profile.following)} label={t('profile.following')} to={people('following')} />
         <Stat icon="star" value={allClubs.length} label={t('me.clubs')} to={mine ? '/clubs' : undefined} />
@@ -139,10 +137,10 @@ export function ProfileHero({ profile, actions }) {
 
       {mine && <PlanStatus />}
 
-      {(instagram || youtube || mine) && (
+      {(instagram || youtube) && (
         <div className="profile-social-row">
-          {instagram ? <SocialLink kind="instagram" url={instagram} /> : mine ? <SocialLink kind="instagram" /> : null}
-          {youtube ? <SocialLink kind="youtube" url={youtube} /> : mine ? <SocialLink kind="youtube" /> : null}
+          {instagram ? <SocialLink kind="instagram" url={instagram} /> : null}
+          {youtube ? <SocialLink kind="youtube" url={youtube} /> : null}
         </div>
       )}
 

@@ -39,7 +39,8 @@ const ASSOCIATES = ['Nepal', 'Netherlands', 'Scotland', 'Namibia', 'United State
   'Kuwait', 'Saudi Arabia', 'Tanzania', 'Rwanda', 'Thailand', 'Japan', 'Denmark', 'Austria', 'Spain', 'France', 'Vanuatu', 'Samoa', 'Fiji', 'Nigeria']
 const national = (name) => /^India$/.test(name.replace(/ Women$/, '')) || [...MAJOR, ...ASSOCIATES].includes(name.replace(/ Women$/, ''))
 /** International matches (national teams) and IPL matches only, as the client asked (testing sheet, 19 Dec 2026). */
-export const isMajorMatch = (m) => m.teams.every((t) => national(t.name)) || m.teams.every((t) => IPL.some((n) => t.name.startsWith(n)))
+export const matchKind = (m) => (m.teams.every((t) => national(t.name)) ? 'international' : m.teams.every((t) => IPL.some((n) => t.name.startsWith(n))) ? 'ipl' : null)
+export const isMajorMatch = (m) => matchKind(m) !== null
 
 const rank = (name) => (/^India( Women)?$/i.test(name) ? 0 : MAJOR.some((t) => name === t || name === `${t} Women`) ? 1
   : IPL.some((t) => name.startsWith(t)) || HOME_STATES.includes(name) ? 2 : STATES.includes(name) ? 3 : 4)
@@ -108,7 +109,7 @@ export const cricketScores = () => feed('scores')
 export const cricketFeeds = async (channelIds = []) => {
   const [matches, news, ...lists] = await Promise.all([feed('scores'), feed('news'), ...channelIds.map((id) => feed(`videos:${id}`))])
   const videos = lists.flat().sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '')).slice(0, 12)
-  return { matches: matches.filter(isMajorMatch), news, videos }
+  return { matches: matches.map((m) => ({ ...m, kind: matchKind(m) })).filter((m) => m.kind), news, videos }
 }
 
 /** For tests: forget the cached copies. */

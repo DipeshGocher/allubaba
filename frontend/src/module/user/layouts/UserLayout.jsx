@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router-dom'
 import { query } from '../api/client'
 import DialogHost from '../components/DialogHost'
@@ -7,7 +6,7 @@ import { Avatar, Button, Icon, IconButton, Loading, Press, Problem, Row, Section
 import { useApp } from '../context/appContext'
 import { useChatCount, useGet, useGoBack, useMemberOnly, usePaged } from '../hooks'
 import { OnboardingPage } from '../pages/ProfileForm'
-import { displayClass, shareProfile, video } from '../utils'
+import { displayClass, shareProfile } from '../utils'
 
 // Create is the big button in the middle. It opens the post editor.
 const TABS = [['/', 'Home', 'house'], ['/clubs', 'Clubs', 'users-round'], [null, 'Create', 'plus'], ['/tickets', 'Tickets', 'ticket'], ['/discover', 'Discover', 'compass']]
@@ -140,7 +139,6 @@ export default function UserLayout() {
   const alerts = usePaged('/notifications', {}, { enabled: ready, refetchInterval: 120_000 })
   const unread = (ready && alerts.data?.pages[0]?.unread) || 0
 
-  useEffect(() => { video.play(null) }, [pathname]) // stops a video when leaving its page
 
   if (status === 'loading') return <div className="full"><Loading /></div>
   if (status === 'error') return <div className="full"><Problem error={{ status: 0 }} onRetry={retry} /></div>

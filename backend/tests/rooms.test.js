@@ -113,6 +113,31 @@ describe('Fan meeting rooms', () => {
     assert.equal(await db.count('club_room_people', { room_id: room, seat: { $exists: true } }), 4)
   })
 
+  test('ten people fit in a meeting, the host included; the next one waits until someone leaves', async () => {
+    const room = await open(1)
+    const fans = []
+    for (let i = 0; i < 11; i += 1) fans.push(await member(`Guest ${i}`))
+    for (const fan of fans.slice(0, 8)) await fan.post(`/rooms/${room}/enter`, {}, 200)
+    // Two people want the last place at the same moment.
+    const last = await Promise.all(fans.slice(8, 10).map((fan) => fan.post(`/rooms/${room}/enter`, {})))
+    assert.deepEqual(last.map((x) => x.status).sort(), [200, 409])
+    assert.equal((await fans[10].post(`/rooms/${room}/enter`, {}, 409)).body.error.code, 'ROOM_FULL')
+    const [listed] = (await guest.get('/rooms', 200)).body.items
+    assert.deepEqual([listed.people, listed.max_people], [10, 10])
+    await fans[0].post(`/rooms/${room}/enter`, {}, 200) // someone inside can reconnect
+    // The host's place is kept while they are away.
+    await host.post(`/rooms/${room}/leave`, {}, 204)
+    await fans[10].post(`/rooms/${room}/enter`, {}, 409)
+    await host.post(`/rooms/${room}/enter`, {}, 200)
+    await fans[0].post(`/rooms/${room}/leave`, {}, 204)
+    await fans[10].post(`/rooms/${room}/enter`, {}, 200)
+    await fans[0].post(`/rooms/${room}/enter`, {}, 409)
+    // Someone whose phone is gone makes room without leaving.
+    await db.update('club_room_people', { user_id: fans[1].id }, { $set: { seen_at: ago(MINUTE) } })
+    connected = [host.id]
+    await fans[0].post(`/rooms/${room}/enter`, {}, 200)
+  })
+
   test('the host can take a seat back, and remove someone who then cannot come back', async () => {
     const room = await open()
     const fan = await member('Rude')

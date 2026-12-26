@@ -29,7 +29,7 @@ import { MatchCard, useCricket } from './CricketScreen';
 import { FilmStories } from './ExploreScreens';
 import { useApp } from '../context/AppContext';
 import {
-  useAction,
+  useAction, useContentLanguage,
   useFormat,
   useGet,
   useMemberOnly,
@@ -334,16 +334,16 @@ function MatchesList() {
  * then Coming soon, Released or OTT. No search, and only films that have a picture. Cricket shows live matches, scheduled ones and results.
  */
 export function MoviesScreen() {
-  const { t, language: appLanguage } = useApp();
+  const { t } = useApp();
   const [field, setField] = useState('movies');
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [language, setLanguage] = useContentLanguage(true);
   const [show, setShow] = useState('coming');
   const switches = (
     <View style={s.movieHead}>
       <View style={s.switches}>
         <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
         {field === 'movies' && (
-          <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+          <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')], ['en', t('switch.english')]]} value={language} onChange={setLanguage} />
         )}
       </View>
       {field === 'movies' && (
@@ -363,13 +363,16 @@ export function MoviesScreen() {
   return <PagedList result={result} empty={t('movies.empty')} header={switches} renderItem={renderMovie} />;
 }
 
+// Following a film also joins its fan club, which starts with its first follower (the client's sheet of 26 Dec 2026).
+const MOVIE_REFRESH = ['/movies', '/profiles', '/posts', '/fan-clubs', '/club-categories'];
+
 /** Follow, post about, or read and write comments on a film from the list (the client's testing sheet, 19 Dec 2026). */
 function MovieActions({ movie }) {
   const { t } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
   const path = `/users/me/favourites/movie/${movie.id}`;
-  const follow = useAction(() => (movie.following ? api.del(path) : api.put(path)), { refresh: ['/movies', '/profiles', '/posts'] });
+  const follow = useAction(() => (movie.following ? api.del(path) : api.put(path)), { refresh: MOVIE_REFRESH });
   return (
     <ToolBar
       tools={[
@@ -556,8 +559,9 @@ export function MovieScreen() {
           <FollowButton
             type="movie"
             item={movie}
-            refresh={['/movies', '/profiles', '/posts']}
+            refresh={MOVIE_REFRESH}
           />
+          {movie.club && <Button kind="secondary" icon="users-round" title={t('movies.fanClub')} onPress={() => navigation.navigate('Club', { id: movie.club.id })} />}
           {youtubeId(movie.trailer_url) ? (
             <Pressy
               accessibilityRole="button"
@@ -911,10 +915,10 @@ export function OttReleaseScreen() {
 
 /** Cinema News: the ALLU BABA team's own stories, then film stories from the newspapers, in Telugu or Hindi. */
 export function NewsScreen() {
-  const { t, pick, language: appLanguage } = useApp();
+  const { t, pick } = useApp();
   const { ago } = useFormat();
   const navigation = useNavigation();
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [language, setLanguage] = useContentLanguage();
   const ours = usePaged('/news', {});
   const papers = useGet(`/film-news?language=${language}`);
   const stories = papers.data?.items ?? [];
@@ -1002,10 +1006,10 @@ const tileIcon = title => TILE_ICONS.find(([re]) => re.test(title))?.[1] ?? 'cir
  * then tiles that open YouTube on each topic. Live TV, free OTT and radio have their own places, so they're not here.
  */
 export function WatchScreen() {
-  const { t, pick, language: appLanguage } = useApp();
+  const { t, pick } = useApp();
   const navigation = useNavigation();
   const [field, setField] = useState('movies');
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [language, setLanguage] = useContentLanguage();
   const shortcuts = useGet(`/youtube/shortcuts?language=${language}&field=${field}`);
   const videos = (useGet(`/youtube/videos?limit=10&language=${language}`, { enabled: field === 'movies' }).data?.items ?? []).filter(v => youtubeId(v.url));
   return (

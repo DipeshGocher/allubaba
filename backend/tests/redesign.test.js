@@ -30,7 +30,7 @@ describe('Registration', () => {
     const fan = await designation('Fan')
     const api = as((await signIn(nextPhone())).body.accessToken)
     const me = (await api.post('/users/me/onboarding', {
-      display_name: 'Shaik', username: 'Shaik123', designation_id: fan.id, city: 'Visakhapatnam', show_city: true, is_private: true,
+      display_name: 'Shaik', username: 'Shaik123', designation_id: fan.id, pincode: '530001', city: 'Visakhapatnam', show_city: true, is_private: true,
       preferred_language: 'hi', gender: 'male', fan_of_celebrity_id: star.id, instagram_url: 'https://www.instagram.com/shaik', youtube_url: '',
       celebrity_ids: [director.id], movie_ids: [movie.id], genre_ids: [genre.id], job_category_ids: [category.id], interests: ['Dubbing', 'Editing'], accept_terms: true,
     }, 200)).body

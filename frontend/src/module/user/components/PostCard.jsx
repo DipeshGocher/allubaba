@@ -1,13 +1,14 @@
 import { Alert } from '@app/lib/alert'
-import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useApp } from '../context/appContext'
 import { useAction, useFormat, useGoBack, useMemberOnly, useUpdatePost } from '../hooks'
 import { isInstagram, translateUrl, youtubeId, youtubeThumb } from '@app/lib/video'
-import { ANIMATED, compact, EMOJI, shareText, video } from '../utils'
+import { ANIMATED, compact, EMOJI, shareText } from '../utils'
+import MediaViewer from './MediaViewer'
 import { Pop } from './motion'
-import { BrandIcon, Pill, Verified } from './brand'
+import { BrandIcon, PersonTick, Pill } from './brand'
 import { Avatar, Icon, IconButton, Poster, Press, Row, Status, Txt } from './ui'
 
 // Matches mobile/src/components/PostCard.js, so change both together.
@@ -17,53 +18,37 @@ export const AnimatedEmoji = ({ type, size = 26 }) => (
   <span className={`emoji${type in ANIMATED ? ' emoji-animated' : ''}`} style={{ fontSize: size, lineHeight: `${size * 1.3}px` }} aria-hidden="true">{EMOJI[type]}</span>
 )
 
-function PostVideo({ media }) {
+/** A video in a post. It opens full screen, and scrolling goes on to the next videos. Nothing downloads before that. */
+function PostVideo({ post }) {
   const { t } = useApp()
-  const active = useSyncExternalStore(video.subscribe, () => video.current() === media.id)
-  const [failed, setFailed] = useState(false)
-  if (failed) return <div className="video video-center"><Txt>{t('post.videoError')}</Txt></div>
-  // Nothing downloads until the member presses play, which saves mobile data.
-  if (!active) {
-    return (
-      <Press className="video video-center" label={t('post.play')} onClick={() => video.play(media.id)}>
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Press className="video video-center" label={t('post.play')} onClick={() => setOpen(true)}>
         <span className="play"><Icon name="play" size={34} color="onAccent" /></span>
       </Press>
-    )
-  }
-  return <video className="video" src={media.url} controls autoPlay playsInline onEnded={() => video.play(null)} onError={() => setFailed(true)} />
-}
-
-function PhotoViewer({ photo, onClose }) {
-  const { t } = useApp()
-  const ref = useRef(null)
-  useEffect(() => {
-    const element = ref.current
-    if (!element.open) element.showModal()
-    return () => element.close()
-  }, [])
-  return (
-    <dialog ref={ref} className="viewer" aria-label={t('common.close')} onCancel={(e) => { e.preventDefault(); onClose() }}>
-      <Press className="viewer-press" label={t('common.close')} onClick={onClose}><img src={photo.url} alt="" /></Press>
-    </dialog>
+      {open && <MediaViewer post={post} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
-function Photos({ media }) {
+function Photos({ post }) {
   const { t } = useApp()
+  const { media } = post
   const [open, setOpen] = useState(null)
   const first = media[0]
-  // Very tall photos are cropped in the feed. Open one to see all of it.
+  // Very tall photos are cropped in the feed. Open one to see all of it, then scroll on to more photos.
   const aspectRatio = Math.max(0.8, (first.width || 4) / (first.height || 3))
   return (
     <>
       <div className={`photos${media.length > 1 ? ' photos-many' : ''}`}>
         {media.map((photo, index) => (
-          <Press key={photo.id} className="photo" style={{ aspectRatio }} label={t('post.photo', { n: index + 1, total: media.length })} onClick={() => setOpen(photo)}>
+          <Press key={photo.id} className="photo" style={{ aspectRatio }} label={t('post.photo', { n: index + 1, total: media.length })} onClick={() => setOpen(index)}>
             <img src={photo.url} alt="" loading="lazy" />
           </Press>
         ))}
       </div>
-      {open && <PhotoViewer photo={open} onClose={() => setOpen(null)} />}
+      {open !== null && <MediaViewer post={post} start={open} onClose={() => setOpen(null)} />}
     </>
   )
 }
@@ -223,7 +208,7 @@ function PostCard({ post, detail, club }) {
           <span className="flex">
             <Row className="name-row">
               <Txt kind="label" color="cream" lines={1} className="shrink">{author.display_name}</Txt>
-              {author.verified && <Verified size={16} label={t('post.verified')} />}
+              <PersonTick person={author} size={16} />
             </Row>
             <Txt kind="small" color="muted" lines={1}>@{author.username} · {ago(post.created_at)}{post.edited_at ? ` · ${t('post.edited')}` : ''}</Txt>
             {designation ? <Txt kind="small" color="accent" lines={1}>{designation}</Txt> : null}
@@ -260,8 +245,8 @@ function PostCard({ post, detail, club }) {
       ) : null}
       {post.poll && <Poll post={post} />}
       {post.link_url && <LinkPreview url={post.link_url} />}
-      {post.kind === 'video' && post.media[0] && <PostVideo media={post.media[0]} />}
-      {post.kind === 'photo' && post.media.length > 0 && <Photos media={post.media} />}
+      {post.kind === 'video' && post.media[0] && <PostVideo post={post} />}
+      {post.kind === 'photo' && post.media.length > 0 && <Photos post={post} />}
       {post.movie && (
         <Press to={`/movies/${post.movie.id}`} className="card-movie">
           <Poster url={post.movie.poster_url} title={pick(post.movie, 'title')} seed={post.movie.id} width={40} />

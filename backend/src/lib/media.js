@@ -32,7 +32,9 @@ const VOICE = {
 
 /** Checks the real file content, not its name or the declared type, then stores a cleaned copy. */
 export async function saveUpload(ownerId, purpose, buffer) {
-  const type = await fileTypeFromBuffer(buffer)
+  const found = await fileTypeFromBuffer(buffer)
+  // Firefox records Ogg, which is reported as "audio/ogg; codecs=opus".
+  const type = found && { ...found, mime: found.mime.split(';')[0] }
   let output = buffer, kind, mime, ext, width = null, height = null
   const animated = purpose === 'catalogue'
   if (type && !['resume', 'voice'].includes(purpose) && (animated ? ADMIN_IMAGE : IMAGE).has(type.mime)) {

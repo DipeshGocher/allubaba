@@ -151,7 +151,9 @@ describe('Addresses and fans near you', () => {
     assert.equal(items[0].within_km, 5)
     assert.ok([10, 25].includes(items[1].within_km))
     assert.equal(items[0].fan_of.name, 'Signup Star')
+    // New members must give a pincode, but members from before may not have one.
     const none = await member('No address')
+    await none.patch('/users/me', { pincode: '' }, 200)
     assert.equal((await none.get('/profiles/nearby', 400)).body.error.code, 'ADDRESS_NEEDED')
     await guest.get('/profiles/nearby', 401)
     // Clearing the pincode takes someone off the list.

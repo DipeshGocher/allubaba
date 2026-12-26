@@ -22,8 +22,9 @@ describe('Friends', () => {
     assert.equal((await a.put(`/friends/${b.id}`, {}, 200)).body.friend_status, 'asked')
     assert.equal((await b.get(`/profiles/${a.id}`, 200)).body.friend_status, 'asking')
     assert.deepEqual((await b.get('/friends/requests', 200)).body.items.map((x) => x.id), [a.id])
-    // Friend requests are no longer shown in the app (the client's testing sheet, 19 Dec 2026), so they don't count.
-    assert.equal((await b.get('/chats/unread', 200)).body.requests, 0)
+    // Requests are shown in the app again (the client's sheet of 26 Dec 2026), so they count for the one who was asked.
+    assert.equal((await b.get('/chats/unread', 200)).body.requests, 1)
+    assert.equal((await a.get('/chats/unread', 200)).body.requests, 0)
     assert.ok(await db.exists('notifications', { user_id: b.id, type: 'friend_request' }))
     await a.post(`/friends/requests/${b.id}`, { accept: true }, 404) // nobody accepts their own request
     await b.post(`/friends/requests/${a.id}`, { accept: true }, 200)

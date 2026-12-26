@@ -10,7 +10,6 @@ import {
   AccessibilityInfo,
   Animated,
   Image,
-  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -18,7 +17,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Video from 'react-native-video';
 import { useApp } from '../context/AppContext';
 import { useAction, useFormat, useMemberOnly, useUpdatePost } from '../hooks';
 import { Alert } from '../lib/alert';
@@ -26,7 +24,7 @@ import { api } from '../lib/api';
 import { openLink } from '../lib/links';
 import { isInstagram, translateUrl, youtubeId, youtubeThumb } from '../lib/video';
 import { colors, glow } from '../theme';
-import { BrandIcon, Pill, Verified } from './brand';
+import { BrandIcon, PersonTick, Pill } from './brand';
 import { FadeIn, Pop, PopIn, Pressy } from './motion';
 import { Avatar, Icon, IconButton, Poster, Row, Status, Txt } from './ui';
 import { YouTubeFrame } from './YouTubeFrame';
@@ -95,59 +93,32 @@ export function AnimatedEmoji({ type, size = 26 }) {
   );
 }
 
-function PostVideo({ media }) {
+/** A video in a post. It opens full screen, and swiping up goes on to the next videos. Nothing downloads before that. */
+function PostVideo({ post }) {
   const { t } = useApp();
-  const focused = useIsFocused();
-  const active = useSyncExternalStore(subscribe, () => playing === media.id);
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <View style={[s.video, s.centered]}>
-        <Txt>{t('post.videoError')}</Txt>
-      </View>
-    );
-  }
-  // Nothing downloads until the member taps play, which saves mobile data.
-  if (!active) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('post.play')}
-        onPress={() => setPlaying(media.id)}
-        style={[s.video, s.centered]}
-      >
-        <View style={s.play}>
-          <Icon name="play" size={34} color={colors.onAccent} />
-        </View>
-      </Pressable>
-    );
-  }
+  const navigation = useNavigation();
   return (
-    <Video
-      source={{ uri: media.url }}
-      style={s.video}
-      controls
-      paused={!focused}
-      resizeMode="contain"
-      onEnd={() => setPlaying(null)}
-      onError={() => setFailed(true)}
-    />
+    <Pressable accessibilityRole="button" accessibilityLabel={t('post.play')} onPress={() => navigation.navigate('Media', { post })} style={[s.video, s.centered]}>
+      <View style={s.play}>
+        <Icon name="play" size={34} color={colors.onAccent} />
+      </View>
+    </Pressable>
   );
 }
 
-function Photos({ media }) {
+function Photos({ post }) {
   const { t } = useApp();
+  const { media } = post;
+  const navigation = useNavigation();
   const { width } = useWindowDimensions();
-  const [open, setOpen] = useState(null);
   const size = media.length === 1 ? width - 32 : (width - 32) * 0.8;
   const first = media[0];
-  // Very tall photos are cropped in the feed. Tap one to see all of it.
+  // Very tall photos are cropped in the feed. Tap one to see all of it, then swipe up for more photos.
   const height = Math.min(
     size * 1.25,
     size * ((first.height || 3) / (first.width || 4)),
   );
   return (
-    <>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -162,7 +133,7 @@ function Photos({ media }) {
               n: index + 1,
               total: media.length,
             })}
-            onPress={() => setOpen(photo)}
+            onPress={() => navigation.navigate('Media', { post, start: index })}
           >
             <Image
               source={{ uri: photo.url }}
@@ -172,28 +143,6 @@ function Photos({ media }) {
           </Pressable>
         ))}
       </ScrollView>
-      <Modal
-        visible={Boolean(open)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOpen(null)}
-      >
-        <Pressable
-          style={s.viewer}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-          onPress={() => setOpen(null)}
-        >
-          {open && (
-            <Image
-              source={{ uri: open.url }}
-              style={s.full}
-              resizeMode="contain"
-            />
-          )}
-        </Pressable>
-      </Modal>
-    </>
   );
 }
 
@@ -469,7 +418,7 @@ function PostCard({ post, detail, club }) {
               <Txt kind="label" color={colors.cream} numberOfLines={1} style={s.shrink}>
                 {author.display_name}
               </Txt>
-              {author.verified && <Verified size={16} label={t('post.verified')} />}
+              <PersonTick person={author} size={16} />
             </Row>
             <Txt kind="small" color={colors.muted} numberOfLines={1}>
               @{author.username} · {ago(post.created_at)}
@@ -558,10 +507,10 @@ function PostCard({ post, detail, club }) {
       {post.poll && <Poll post={post} />}
       {post.link_url && <LinkPreview url={post.link_url} postId={post.id} />}
       {post.kind === 'video' && post.media[0] && (
-        <PostVideo media={post.media[0]} />
+        <PostVideo post={post} />
       )}
       {post.kind === 'photo' && post.media.length > 0 && (
-        <Photos media={post.media} />
+        <Photos post={post} />
       )}
       {post.movie && (
         <Pressy
@@ -793,8 +742,6 @@ const s = StyleSheet.create({
   },
   photos: { gap: 8, paddingHorizontal: 12, paddingBottom: 10 },
   photo: { backgroundColor: colors.raised, borderRadius: 14 },
-  viewer: { flex: 1, backgroundColor: '#000' },
-  full: { flex: 1 },
   video: {
     width: '100%',
     aspectRatio: 16 / 10,

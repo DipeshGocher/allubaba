@@ -7,6 +7,7 @@ import {
   Avatar,
   Button,
   Choices,
+  Dropdown,
   Field,
   Icon,
   IconButton,
@@ -196,6 +197,7 @@ function Applicants({ job }) {
               <Answer ok={a.amount_ok} label={t('jobs.amountOk')} />
               <Answer ok={a.timing_ok} label={t('jobs.timingOk')} />
             </Row>
+            {a.voice_url ? <VoicePlayer url={a.voice_url} /> : null}
           </View>
           {a.user && (
             <IconButton icon="message-circle" label={t('chat.message')} onPress={() => startChat(a.user)} />
@@ -206,7 +208,12 @@ function Applicants({ job }) {
   );
 }
 
-/** The apply form: name, age, and whether the amount and timing suit you. */
+/** Uploads a new voice note. Returns its media id, or the id of the note that was already saved. */
+const voiceId = async voice =>
+  voice?.uri ? (await api.upload({ uri: voice.uri, type: 'audio/mp4', fileName: 'voice-note.m4a' }, 'voice')).id : voice?.media_id ?? null;
+const savedVoice = from => (from?.voice_url ? { media_id: from.voice_media_id, url: from.voice_url } : null);
+
+/** The apply form: name, age, whether the amount and timing suit you, and a voice note if you like. */
 function ApplyForm({ job }) {
   const { t, user } = useApp();
   const planOnly = usePlanOnly('job_contact_requires_subscription');
@@ -217,10 +224,18 @@ function ApplyForm({ job }) {
     amount_ok: job.applied?.amount_ok ?? false,
     timing_ok: job.applied?.timing_ok ?? false,
   });
+  // A voice note is optional (the client's call of 26 Dec 2026).
+  const [voice, setVoice] = useState(savedVoice(job.applied));
   const set = key => value => setForm(current => ({ ...current, [key]: value }));
   const apply = useAction(
-    () => api.post(`/jobs/${job.id}/apply`, { ...form, name: form.name.trim(), age: Number(form.age) }),
-    { refresh: [`/jobs/${job.id}`, '/jobs/applied'], onSuccess: () => setEditing(false) },
+    async () => api.post(`/jobs/${job.id}/apply`, { ...form, name: form.name.trim(), age: Number(form.age), voice_media_id: await voiceId(voice) }),
+    {
+      refresh: [`/jobs/${job.id}`, '/jobs/applied'],
+      onSuccess: saved => {
+        setVoice(savedVoice(saved));
+        setEditing(false);
+      },
+    },
   );
   const age = Number(form.age);
   const complete = form.name.trim().length >= 2 && Number.isInteger(age) && age >= 14 && age <= 90;
@@ -240,6 +255,7 @@ function ApplyForm({ job }) {
           <Answer ok={job.applied.amount_ok} label={t('jobs.amountOk')} />
           <Answer ok={job.applied.timing_ok} label={t('jobs.timingOk')} />
         </Row>
+        {job.applied.voice_url ? <VoicePlayer url={job.applied.voice_url} /> : null}
         <Txt kind="small" color={colors.muted}>
           {t('jobs.appliedHint')}
         </Txt>
@@ -264,6 +280,8 @@ function ApplyForm({ job }) {
         value={form.timing_ok}
         onChange={set('timing_ok')}
       />
+      <Txt kind="label">{`${t('jobs.voice')} (${t('common.optional')})`}</Txt>
+      <VoiceRecorder value={voice} onChange={setVoice} />
       <Button
         icon="send"
         title={t('jobs.applyNow')}
@@ -384,15 +402,11 @@ export function JobFormScreen() {
     drop_time: job?.drop_time ?? '',
     description: job?.description ?? '',
   });
-  const [voice, setVoice] = useState(job?.voice_url ? { media_id: job.voice_media_id, url: job.voice_url } : null);
+  const [voice, setVoice] = useState(savedVoice(job));
   const set = key => value => setForm(current => ({ ...current, [key]: value }));
   const save = useAction(
     async () => {
-      let voice_media_id = voice?.media_id ?? null;
-      if (voice?.uri) {
-        voice_media_id = (await api.upload({ uri: voice.uri, type: 'audio/mp4', fileName: 'voice-note.m4a' }, 'voice')).id;
-      }
-      const body = { ...form, voice_media_id };
+      const body = { ...form, voice_media_id: await voiceId(voice) };
       return job ? api.put(`/jobs/${job.id}`, body) : api.post('/jobs', body);
     },
     {
@@ -420,7 +434,7 @@ export function JobFormScreen() {
   return (
     <Page>
       <Txt color={colors.muted}>{t('jobs.formHint')}</Txt>
-      <Choices label={t('jobs.category')} options={categories} value={form.category_id} onChange={set('category_id')} />
+      <Dropdown wide label={t('jobs.category')} placeholder={t('jobs.chooseCategory')} options={categories.map(c => [c.id, c.name])} value={form.category_id} onChange={set('category_id')} />
       <Field label={t('jobs.movie')} value={form.movie} onChangeText={set('movie')} maxLength={120} />
       <Field label={t('jobs.agent')} value={form.agent} onChangeText={set('agent')} maxLength={80} />
       <Field label={t('jobs.amount')} value={form.amount} onChangeText={set('amount')} maxLength={60} placeholder={t('jobs.amountHint')} />

@@ -15,27 +15,32 @@ import { handleOf, shrinkPhoto, socialUrl } from '../utils'
 
 const GENDERS = [['male', 'mars'], ['female', 'venus'], ['other', 'user-round']]
 
+/** Marks a field that must be filled in. */
+const Star = () => <span className="form-required" aria-hidden="true"> *</span>
+
 /** One line of the form: an icon, a label, and the value on the right. */
-function FormRow({ icon, badge, label, hint, children, onClick, className = '' }) {
+/** required adds a star to the label. problem says what is still missing, and turns the row red. */
+function FormRow({ icon, badge, label, required, problem, children, onClick, className = '' }) {
+  const classes = `form-row${problem ? ' form-row-bad' : ''} ${className}`
   const inner = (
     <>
       <span className="form-icon">{badge ?? <Icon name={icon} size={19} color="accent" />}</span>
       <span className="form-label">
-        <Txt kind="small" lines={2}>{label}</Txt>
-        {hint ? <Txt className="form-hint" color="muted" lines={3}>{hint}</Txt> : null}
+        <Txt kind="small" lines={2}>{label}{required && <Star />}</Txt>
+        {problem ? <Txt className="form-hint" color="bad" lines={3} role="alert">{problem}</Txt> : null}
       </span>
       <span className="form-value">{children}</span>
     </>
   )
   return onClick
-    ? <Press onClick={onClick} label={label} className={`form-row ${className}`}>{inner}</Press>
-    : <div className={`form-row ${className}`}>{inner}</div>
+    ? <Press onClick={onClick} label={label} className={classes}>{inner}</Press>
+    : <div className={classes}>{inner}</div>
 }
 
 const RowInput = ({ onChange, ...props }) => <input className="form-input" onChange={(e) => onChange(e.target.value)} {...props} />
 
-const Chosen = ({ text }) => (
-  <span className="chosen"><Txt color={text ? 'cream' : 'muted'} lines={1} className="flex">{text}</Txt><Icon name="chevron-down" size={18} color="accent" /></span>
+const Chosen = ({ text, placeholder }) => (
+  <span className="chosen"><Txt color={text ? 'cream' : 'muted'} lines={1} className="flex">{text || placeholder}</Txt><Icon name="chevron-down" size={18} color="accent" /></span>
 )
 
 /** A list that rises from the bottom, for one choice or several. Locked options lead to the membership plans. */
@@ -52,7 +57,10 @@ function ChoiceSheet({ title, options, value, onChange, onClose, onLocked }) {
       <button type="button" className="sheet-shade" aria-label={t('common.close')} onClick={onClose} />
       <div className="sheet">
         <span className="sheet-handle" />
-        <Txt kind="heading">{title}</Txt>
+        <div className="sheet-head">
+          <Txt kind="heading" as="h2" className="flex">{title}</Txt>
+          <IconButton icon="x" size={20} color="muted" label={t('common.close')} onClick={onClose} className="sheet-close" />
+        </div>
         <div className="sheet-list">
           {options.map((option, index) => {
             const on = many ? value.includes(option.id) : value === option.id
@@ -66,11 +74,11 @@ function ChoiceSheet({ title, options, value, onChange, onClose, onLocked }) {
             return (
               <Fragment key={option.id}>
                 {section && <Txt kind="small" color="accent" className="sheet-section">{section}</Txt>}
-                <Press role={many ? 'checkbox' : 'radio'} aria-checked={on} onClick={press} className={`option${on ? ' option-on' : ''}`}>
+                <Press role={many ? 'checkbox' : 'radio'} aria-checked={on} onClick={press} className={`option${on ? ' option-on' : ''}${option.locked ? ' option-locked' : ''}`}>
                   <Txt color={option.locked ? 'muted' : 'cream'} className="flex">{option.name}</Txt>
                   {option.locked
-                    ? <span className="plan-only"><Icon name="crown" size={14} color="accent" /><Txt kind="small" color="accent">{option.lockedText ?? t('reg.planOnly')}</Txt></span>
-                    : on && <Icon name="check" size={20} color="accent" />}
+                    ? <span className="plan-only"><Icon name="crown" size={13} color="accent" /><Txt className="plan-only-text" color="accent">{option.lockedText ?? t('reg.planOnly')}</Txt></span>
+                    : <span className={many ? 'option-mark option-mark-many' : 'option-mark'}>{on && <Icon name="check" size={14} color="onAccent" />}</span>}
                 </Press>
               </Fragment>
             )
@@ -128,7 +136,7 @@ const PLAN_RANK = { regular: 1, super: 2 }
 
 export function ProfileForm({ mode }) {
   const register = mode === 'register'
-  const { t, user, language, setLanguage, languages, setUser, signOut, pick } = useApp()
+  const { t, user, language, setLanguage, languages, setUser, signOut, pick, settings } = useApp()
   const navigate = useNavigate()
   const goBack = useGoBack()
   const errorText = useErrorText()
@@ -140,6 +148,8 @@ export function ProfileForm({ mode }) {
   const named = (list, field = 'name') => list.map((item) => ({ id: item.id, name: pick(item, field) }))
   const ids = (list) => (list ?? []).map((item) => item.id)
   const subscribed = Boolean(user.subscription)
+  // An admin can open job alerts to everyone in Platform settings.
+  const jobsOpen = subscribed || settings.job_alerts_require_subscription === false
   const gallery = useRef(null)
   const [sheet, setSheet] = useState(null)
   // Whose biggest fan: a movie star or a cricketer (the client's testing sheet, 19 Dec 2026).
@@ -170,8 +180,7 @@ export function ProfileForm({ mode }) {
     }))
   }, [found])
 
-  // New members start as a Fan.
-  const designationId = form.designation_id || (register ? designations.find((d) => !d.subscribers_only)?.id ?? '' : '')
+  const designationId = form.designation_id
 
   const upload = useAction(async (file) => api.upload(await shrinkPhoto(file, 1024), 'avatar'), {
     onSuccess: (media) => { set('avatar_media_id')(media.id); setPhoto(media.url) },
@@ -202,13 +211,23 @@ export function ProfileForm({ mode }) {
     },
   })
   const leave = useAction(() => signOut())
-  const complete = form.display_name.trim().length >= 2 && form.username.trim().length >= 3 && form.gender && form.fan_of_celebrity_id
-
-  // New members give their pincode. Members from before can leave it empty.
+  // New members choose a designation and give their pincode, which is their address. Members from before can leave them empty.
+  const username = form.username.trim()
+  const complete = form.display_name.trim().length >= 2 && username.length >= 3 && (!register || designationId) && form.gender && form.fan_of_celebrity_id
   const pincodeOk = /^[1-9]\d{5}$/.test(form.pincode) || (!register && !form.pincode)
+  const pincodeUnknown = place.error?.status === 404
+  // After the first try, the rows that still need something say so.
+  const [tried, setTried] = useState(false)
+  const problems = {
+    username: tried && username.length < 3 && t(username ? 'reg.displayNameShort' : 'reg.required'),
+    designation: tried && register && !designationId && t('reg.required'),
+    pincode: pincodeUnknown ? t('reg.pincodeUnknown') : tried && !pincodeOk && t(form.pincode ? 'reg.pincodeHint' : 'reg.required'),
+  }
   const submit = () => {
+    setTried(true)
     if (!complete) Alert.alert(t('reg.missing'))
     else if (!pincodeOk) Alert.alert(t('reg.missingPincode'))
+    else if (register && pincodeUnknown) Alert.alert(t('reg.pincodeUnknown'))
     else save.mutate()
   }
 
@@ -252,7 +271,7 @@ export function ProfileForm({ mode }) {
           {/* Name and phone sit next to the photo, so the space beside it is used. */}
           <div className="photo-side">
             <label className="mini-field">
-              <Txt className="mini-label" color="muted" as="span">{t('reg.name')}</Txt>
+              <Txt className="mini-label" color="muted" as="span">{t('reg.name')}<Star /></Txt>
               <input className="mini-input" value={form.display_name} onChange={(e) => set('display_name')(e.target.value)} maxLength={60} autoComplete="name" placeholder={t('reg.namePlaceholder')} />
             </label>
             <div className="mini-field">
@@ -262,17 +281,17 @@ export function ProfileForm({ mode }) {
           </div>
           <PhotoInput inputRef={gallery} onFile={(f) => upload.mutate(f)} />
         </div>
-        <FormRow icon="star" label={t('reg.displayName')}>
+        <FormRow icon="star" label={t('reg.displayName')} required problem={problems.username}>
           <RowInput value={form.username} onChange={(v) => set('username')(v.replace(/\s/g, ''))} maxLength={30} autoCapitalize="none" autoCorrect="off"
-            spellCheck={false} placeholder={t('reg.displayNameHint')} aria-label={t('reg.displayName')} />
+            spellCheck={false} placeholder={t('reg.displayNameHint')} aria-label={t('reg.displayName')} aria-required aria-invalid={Boolean(problems.username)} />
         </FormRow>
-        <FormRow icon="briefcase-business" label={t('reg.designation')} onClick={() => setSheet('designation')}>
+        <FormRow icon="briefcase-business" label={t('reg.designation')} required={register} problem={problems.designation} onClick={() => setSheet('designation')}>
           <Chosen text={designation ? pick(designation, 'name') : t('reg.choose')} />
         </FormRow>
         {/* The default address (the client's request of 16 Dec 2026). The pincode comes first, because it fills in the rest. */}
-        <div className="fan-title"><Icon name="house" size={17} color="accent" /><Txt kind="label" color="cream">{t('reg.address')}</Txt></div>
-        <FormRow icon="map-pin" label={t('reg.pincode')} hint={place.error?.status === 404 ? t('reg.pincodeUnknown') : undefined}>
-          <RowInput value={form.pincode} onChange={(v) => set('pincode')(v.replace(/\D/g, ''))} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder={t('reg.pincodeHint')} aria-label={t('reg.pincode')} />
+        <div className="fan-title"><Icon name="house" size={17} color="accent" /><Txt kind="label" color="cream">{t('reg.address')}{register && <Star />}</Txt></div>
+        <FormRow icon="map-pin" label={t('reg.pincode')} required={register} problem={problems.pincode}>
+          <RowInput value={form.pincode} onChange={(v) => set('pincode')(v.replace(/\D/g, ''))} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder={t('reg.pincodeHint')} aria-label={t('reg.pincode')} aria-required={register} aria-invalid={Boolean(problems.pincode)} />
         </FormRow>
         {/* Only the pincode: the city and state come from it (the client's testing sheet, 19 Dec 2026). */}
         {form.city ? <Txt kind="small" color="cream" className="form-place">{[form.city, form.state].filter(Boolean).join(', ')}</Txt> : null}
@@ -286,7 +305,7 @@ export function ProfileForm({ mode }) {
         <FormRow icon="globe" label={t('reg.language')} onClick={() => setSheet('language')}>
           <Chosen text={languageName} />
         </FormRow>
-        <FormRow icon="venus-and-mars" label={t('reg.gender')} className="form-row-gender">
+        <FormRow icon="venus-and-mars" label={t('reg.gender')} required className="form-row-gender">
           <span className="genders" role="radiogroup" aria-label={t('reg.gender')}>
             {GENDERS.map(([id, icon]) => (
               <Press key={id} role="radio" aria-checked={form.gender === id} onClick={() => set('gender')(id)} className={`gender${form.gender === id ? ' gender-on' : ''}`}>
@@ -297,7 +316,7 @@ export function ProfileForm({ mode }) {
           </span>
         </FormRow>
 
-        <div className="fan-title"><Icon name="star" size={17} color="accent" /><Txt kind="label" color="cream" className="flex">{t('reg.fanOf')}</Txt>
+        <div className="fan-title"><Icon name="star" size={17} color="accent" /><Txt kind="label" color="cream" className="flex">{t('reg.fanOf')}<Star /></Txt>
           <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
         </div>
         <StarStrip field={field} value={form.fan_of_celebrity_id} onChange={set('fan_of_celebrity_id')} />
@@ -308,10 +327,11 @@ export function ProfileForm({ mode }) {
         <FormRow badge={<YouTube />} label={t('reg.youtube')}>
           <RowInput value={form.youtube} onChange={set('youtube')} autoCapitalize="none" spellCheck={false} placeholder="@channel" aria-label={t('reg.youtube')} />
         </FormRow>
-        <FormRow icon="bell" label={t('reg.jobsShort')} onClick={() => (subscribed ? setSheet('jobs') : Alert.alert(t('reg.planOnly'), t('reg.jobsLocked')))}>
-          {subscribed
-            ? <Chosen text={jobNames.length > 1 ? t('reg.chosen', { first: jobNames[0], n: jobNames.length - 1 }) : jobNames[0] ?? t('reg.choose')} />
-            : <span className="chosen"><Icon name="crown" size={16} color="accent" /><Txt kind="small" color="accent" className="flex">{t('reg.planOnly')}</Txt><Icon name="lock" size={16} color="muted" /></span>}
+        <FormRow icon="bell" label={t('reg.jobsShort')} onClick={() => (jobsOpen ? setSheet('jobs') : Alert.alert(t('reg.planOnly'), t('reg.jobsLocked')))}>
+          {/* Always optional (asked for on 26 Dec 2026). */}
+          {jobsOpen
+            ? <Chosen placeholder={t('common.optional')} text={jobNames.length > 1 ? t('reg.chosen', { first: jobNames[0], n: jobNames.length - 1 }) : jobNames[0]} />
+            : <span className="chosen"><Txt color="muted" className="flex" lines={1}>{t('common.optional')}</Txt><span className="plan-only"><Icon name="crown" size={13} color="accent" /><Txt className="plan-only-text" color="accent">{t('reg.planOnly')}</Txt></span><Icon name="lock" size={16} color="muted" /></span>}
         </FormRow>
         {register ? (
           <FormRow icon="gift" label={t('reg.referral')}>

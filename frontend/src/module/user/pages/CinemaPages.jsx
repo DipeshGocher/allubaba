@@ -14,7 +14,7 @@ import { MatchCard } from './CricketPage'
 import { FilmStories } from './ExplorePages'
 import { ListingRow, MarketTools } from './MarketPages'
 import { useApp } from '../context/appContext'
-import { useAction, useDelayed, useFormat, useGet, useMarketSides, useMemberOnly, usePaged } from '../hooks'
+import { useAction, useContentLanguage, useDelayed, useFormat, useGet, useMarketSides, useMemberOnly, usePaged } from '../hooks'
 
 // Matches mobile/src/screens/CinemaScreens.js, so change both together.
 
@@ -146,9 +146,9 @@ export function TicketsPage() {
  * then Coming soon, Released or OTT. No search, and only films that have a picture. Cricket shows the upcoming matches.
  */
 export function MoviesPage() {
-  const { t, language: appLanguage } = useApp()
+  const { t } = useApp()
   const [field, setField] = useState('movies')
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [language, setLanguage] = useContentLanguage(true)
   const [show, setShow] = useState('coming')
   const result = usePaged('/movies', { language, show, with_poster: 'true' }, { enabled: field === 'movies' })
   const cricket = useGet('/cricket', { enabled: field === 'cricket' })
@@ -156,7 +156,7 @@ export function MoviesPage() {
     <div className="movie-head">
       <div className="club-switches">
         <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
-        {field === 'movies' && <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />}
+        {field === 'movies' && <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')], ['en', t('switch.english')]]} value={language} onChange={setLanguage} />}
       </div>
       {field === 'movies' && <Choices options={['coming', 'released', 'ott'].map((id) => ({ id, name: t(`movies.show.${id}`) }))} value={show} onChange={setShow} />}
     </div>
@@ -178,13 +178,16 @@ export function MoviesPage() {
   return <PagedList grid result={result} empty={t('movies.empty')} renderItem={(movie) => <MovieRow movie={movie}><MovieActions movie={movie} /></MovieRow>} header={switches} />
 }
 
+// Following a film also joins its fan club, which starts with its first follower (the client's sheet of 26 Dec 2026).
+const MOVIE_REFRESH = ['/movies', '/profiles', '/posts', '/fan-clubs', '/club-categories']
+
 /** Follow, post about, or read and write comments on a film from the list (the client's testing sheet, 19 Dec 2026). */
 function MovieActions({ movie }) {
   const { t } = useApp()
   const navigate = useNavigate()
   const memberOnly = useMemberOnly()
   const path = `/users/me/favourites/movie/${movie.id}`
-  const follow = useAction(() => (movie.following ? api.del(path) : api.put(path)), { refresh: ['/movies', '/profiles', '/posts'] })
+  const follow = useAction(() => (movie.following ? api.del(path) : api.put(path)), { refresh: MOVIE_REFRESH })
   return (
     <ToolBar tools={[
       { icon: movie.following ? 'check' : 'plus', label: t(movie.following ? 'profile.unfollow' : 'profile.follow'), on: movie.following, busy: follow.isPending, onClick: () => memberOnly(() => follow.mutate()) },
@@ -277,7 +280,8 @@ export function MoviePage() {
                 ].filter(Boolean).join(' · ')}</Txt>
               </Row>
             ) : null}
-            <FollowButton type="movie" item={movie} refresh={['/movies', '/profiles', '/posts']} />
+            <FollowButton type="movie" item={movie} refresh={MOVIE_REFRESH} />
+            {movie.club && <Button kind="secondary" icon="users-round" title={t('movies.fanClub')} to={`/clubs/${movie.club.id}`} />}
             {trailer ? (
               <Press onClick={() => navigate(`/play/${trailer}`, { state: { title: pick(movie, 'title'), movieId: movie.id } })} className="trailer">
                 <BrandIcon name="youtube" size={28} /><Txt kind="label" className="flex">{t('movies.trailer')}</Txt><Icon name="play" size={18} color="accent" />
@@ -491,9 +495,9 @@ export function OttReleasePage() {
 
 /** Cinema News: the ALLU BABA team's own stories, then film stories from the newspapers, in Telugu or Hindi. */
 export function NewsPage() {
-  const { t, pick, language: appLanguage } = useApp()
+  const { t, pick } = useApp()
   const { ago } = useFormat()
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [language, setLanguage] = useContentLanguage()
   const ours = usePaged('/news', {})
   const papers = useGet(`/film-news?language=${language}`)
   const stories = papers.data?.items ?? []
@@ -551,10 +555,10 @@ const tileIcon = (title) => TILE_ICONS.find(([re]) => re.test(title))?.[1] ?? 'c
  * then tiles that open YouTube on each topic. Matches WatchScreen in the app.
  */
 export function WatchPage() {
-  const { t, pick, language: appLanguage } = useApp()
+  const { t, pick } = useApp()
   const navigate = useNavigate()
   const [field, setField] = useState('movies')
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [language, setLanguage] = useContentLanguage()
   const shortcuts = useGet(`/youtube/shortcuts?language=${language}&field=${field}`)
   const videos = (useGet(`/youtube/videos?limit=10&language=${language}`, { enabled: field === 'movies' }).data?.items ?? []).filter((v) => youtubeId(v.url))
   return (

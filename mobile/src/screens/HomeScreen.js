@@ -21,7 +21,7 @@ import { RoomCard } from './RoomScreens';
 import { Avatar, Fade, GoldFill, Icon, MenuItem, MiniSwitch, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAction, useGet, useMemberOnly, usePaged } from '../hooks';
+import { useAction, useContentLanguage, useGet, useMemberOnly, usePaged } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
 import { colors, glow } from '../theme';
@@ -260,11 +260,11 @@ function useAutoScroll(count, step) {
 
 /** Every approved club, biggest first, with Join or Following under each. Moves along by itself. */
 function ClubStrip({ field = 'movies' }) {
-  const { t, ready, language: appLanguage } = useApp();
+  const { t, ready } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
   // Telugu or Hindi clubs (the client's testing sheet). Starts with the app's language.
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [language, setLanguage] = useContentLanguage();
   const clubs = useGet(`/fan-clubs?limit=15&field=${field}${field === 'movies' ? `&language=${language}` : ''}`).data?.items ?? [];
   const [busy, setBusy] = useState(null);
   const scroller = useAutoScroll(clubs.length, 100);

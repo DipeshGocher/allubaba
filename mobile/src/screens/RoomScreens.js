@@ -2,7 +2,7 @@ import { useNavigation, usePreventRemove, useRoute } from '@react-navigation/nat
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GoldCard, Verified } from '../components/brand';
+import { GoldCard, PersonTick } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
 import { Avatar, Button, Empty, Field, Icon, Loading, Page, Row, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
@@ -46,7 +46,7 @@ export function RoomCard({ room }) {
             {room.title}
           </Txt>
           <Txt kind="small" color={colors.muted} numberOfLines={1}>
-            {t('room.inside', { n: room.people, host: room.host?.display_name ?? '' })}
+            {t('room.inside', { n: room.max_people ? `${room.people}/${room.max_people}` : room.people, host: room.host?.display_name ?? '' })}
           </Txt>
         </View>
         <View style={s.cardGo}>
@@ -296,6 +296,7 @@ export function RoomScreen() {
     return (
       <Empty text={over.code === 'ROOM_ENDED' ? t('room.ended') : errorText(over)}>
         {clubId ? <Button icon="user-plus" title={t('room.join')} busy={join.isPending} onPress={() => join.mutate()} /> : null}
+        {over.code === 'ROOM_FULL' ? <Button icon="refresh-cw" title={t('common.retry')} onPress={reconnect} /> : null}
         {removed ? null : <Button kind="secondary" title={t('room.more')} onPress={() => navigation.replace('Rooms')} />}
       </Empty>
     );
@@ -346,6 +347,11 @@ export function RoomScreen() {
               {room.club.name}
             </Txt>
           </Pressable>
+          {room.max_people ? (
+            <Txt kind="small" color={colors.muted}>
+              {t('room.count', { n: room.people, max: room.max_people })}
+            </Txt>
+          ) : null}
         </Row>
 
         {voice.status !== 'connected' && (
@@ -371,7 +377,7 @@ export function RoomScreen() {
               <Txt kind="label" color={colors.cream} numberOfLines={1}>
                 {room.host.id === user.id ? t('room.you') : room.host.display_name}
               </Txt>
-              {room.host.verified && <Verified size={16} />}
+              <PersonTick person={room.host} size={16} />
             </Row>
             <Txt kind="small" color={colors.accent}>
               {t(room.host_here ? 'room.host' : 'room.hostAway')}

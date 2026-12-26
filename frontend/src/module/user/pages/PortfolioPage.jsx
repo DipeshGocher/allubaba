@@ -1,16 +1,16 @@
 import { Alert } from '@app/lib/alert'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { Button, Empty, FileButton, Icon, IconButton, Page, Row, Section, Txt } from '../components/ui'
+import { Button, FileButton, Icon, IconButton, Page, Row, Section, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useErrorText, useGet } from '../hooks'
 
 // My Portfolio (the client's testing sheet, 19 Dec 2026): photos of the member's work and a PDF resume.
 // Optional, shown on their profile and shareable. Matches mobile/src/screens/PortfolioScreen.js.
 
-const MAX_PHOTOS = 12
+const MAX_PHOTOS = 5 // the client's sheet of 26 Dec 2026
 
 export function PortfolioPage() {
   const { t, user } = useApp()
@@ -87,23 +87,25 @@ export function PortfolioPage() {
   )
 }
 
-/** Someone's portfolio on its own page, for the link they share. */
+/** Someone's portfolio on its own page, for the link they share. Goes on to their profile when there is nothing to show here. */
 export function PublicPortfolioPage() {
   const { t } = useApp()
   const { id } = useParams()
   const profile = useGet(`/profiles/${id}`)
   const result = useGet(`/profiles/${id}/portfolio`)
   const data = result.data
+  const hidden = [403, 404].includes(result.error?.status)
+  if (hidden || (data && !data.images.length && !data.resume)) return <Navigate to={`/u/${id}`} replace />
   return (
     <Page result={result}>
       {profile.data && <Txt kind="title" as="h1">{profile.data.display_name}</Txt>}
-      {data && !data.images.length && !data.resume && <Empty text={t('portfolio.empty')} />}
       {data?.images.length > 0 && (
         <div className="portfolio-grid">
           {data.images.map((img) => <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer" className="portfolio-cell"><img src={img.url} alt="" /></a>)}
         </div>
       )}
       {data?.resume && <Button icon="file-text" title={t('portfolio.openResume')} href={data.resume.url} />}
+      <Button kind="secondary" icon="user-round" title={t('portfolio.seeProfile')} to={`/u/${id}`} />
     </Page>
   )
 }

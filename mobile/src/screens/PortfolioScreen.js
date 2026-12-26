@@ -14,7 +14,7 @@ import { colors } from '../theme';
 // Optional, shown on their profile and shareable. Matches module/user/pages/PortfolioPage.jsx on the website.
 
 const SITE = 'https://allubaba.vercel.app';
-const MAX_PHOTOS = 12;
+const MAX_PHOTOS = 5; // the client's sheet of 26 Dec 2026
 
 /** The portfolio on someone's profile: a row of photos and the resume. Shows nothing when it is empty. */
 export function PortfolioStrip({ id }) {

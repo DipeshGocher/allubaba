@@ -7,7 +7,7 @@ import { api } from '../lib/route.js'
 import { badRequest, byId, conflict, forbidden, id, idParams, notFound, pageQuery, paginate, text } from '../lib/util.js'
 
 // Friends and private chat (the client's request of 16 Dec 2026). Since the testing sheet of 19 Dec 2026, fans can also
-// write to anyone they follow or who follows them, without a friend request. Friends from before can still write.
+// write to anyone they follow or who follows them, without a friend request. Friend requests stay as well (26 Dec 2026).
 
 const r = api('friends')
 export default r.router
@@ -154,8 +154,9 @@ c.get('/chats', { summary: 'Your chats, newest first, with the last message and 
 c.get('/chats/unread', { summary: 'Counts for the chat button: chats with unread messages, and friend requests', auth: 'member' }, async ({ user }) => {
   const blocked = await blockedIds(user.id)
   const chats = await db.count('chats', { user_ids: user.id, [`unread.${user.id}`]: { $gt: 0 }, ...(blocked.length && { $nor: [{ user_ids: { $in: blocked } }] }) })
-  // Friend requests are no longer shown (the client's testing sheet), so they don't count.
-  return { chats, requests: 0 }
+  // Friend requests are shown again (the client's sheet of 26 Dec 2026), so they count.
+  const requests = await db.count('friendships', { user_ids: user.id, status: 'pending', asked_by: { $ne: user.id } })
+  return { chats, requests }
 })
 
 c.get('/chats/with/:userId', { summary: 'One chat: the person, whether you can write, and up to when they have read', auth: 'member', params: person }, async ({ user, params }) => {

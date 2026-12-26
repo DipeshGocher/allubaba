@@ -8,9 +8,10 @@ import BannerSlider from '../components/BannerSlider';
 import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
 import { compact } from '../components/PostCard';
-import { Art, Avatar, Empty, Icon, Loading, MiniSwitch, Page, Problem, TextTabs, Txt } from '../components/ui';
+import { Art, Avatar, Dropdown, Empty, Icon, Loading, MiniSwitch, Page, Problem, TextTabs, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { useAction, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks';
+import { useAction, useContentLanguage, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks';
+import { ownFirst } from '../lib/language';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
 import { colors, glow, gradients } from '../theme';
@@ -134,19 +135,19 @@ function Logomark({ item, size = 46 }) {
 
 
 /**
- * Live TV, Live News and Live Radio (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then the
+ * Live TV, Live News and Live Radio (the client's sheets of 19 and 26 Dec 2026): a Telugu / Hindi dropdown, then the
  * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket.
  */
 export function LiveScreen() {
-  const { t, language: appLanguage } = useApp();
+  const { t } = useApp();
   const { kind } = useRoute().params;
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [language, setLanguage] = useContentLanguage();
   const result = useGet(`/live-links?kind=${kind}`);
   const items = inLanguage(result.data?.items ?? [], language).filter(x => kind !== 'tv' || !/sport/i.test(x.group ?? ''));
   const groups = [...new Set(items.map(x => x.group || ''))];
   return (
     <Page result={result}>
-      <MiniSwitch
+      <Dropdown
         label={t('switch.language')}
         options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
         value={language}
@@ -189,10 +190,10 @@ export function FilmStories({ items }) {
  * Everything opens inside the app.
  */
 export function MovieNewsScreen() {
-  const { t, language: appLanguage } = useApp();
+  const { t } = useApp();
   const navigation = useNavigation();
   const [tab, setTab] = useState('websites');
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [language, setLanguage] = useContentLanguage();
   const sites = useGet('/live-links?kind=website');
   const news = useGet(`/film-news?language=${language}`, { enabled: tab === 'articles' });
   const items = inLanguage(sites.data?.items ?? [], language);
@@ -282,10 +283,10 @@ export function NewspaperScreen() {
 
 /** Book Tickets: BookMyShow and District, each with the films the team added for it. Booking happens on their own sites. */
 export function BookTicketsScreen() {
-  const { t, pick, user, ready } = useApp();
+  const { t, pick, user, ready, language } = useApp();
   const [city, setCity] = useState(ready && user.city ? user.city : '');
   const cities = useGet('/tickets/cities').data?.items ?? [];
-  const movies = useGet(`/tickets?limit=20${city ? `&city=${encodeURIComponent(city)}` : ''}`);
+  const movies = useGet(`/tickets?limit=50${city ? `&city=${encodeURIComponent(city)}` : ''}`);
   const providers = useGet(`/tickets/providers${city ? `?city=${encodeURIComponent(city)}` : ''}`).data?.items ?? [];
   const allCities = [...new Set([...(user?.city ? [user.city] : []), ...cities])];
   return (
@@ -309,7 +310,7 @@ export function BookTicketsScreen() {
           sheet, 19 Dec 2026). Tapping a film opens it on that site. */}
       {movies.isPending && <Loading />}
       {providers.map(p => {
-        const films = (movies.data?.items ?? [])
+        const films = ownFirst(movies.data?.items ?? [], language)
           .map(movie => ({ movie, link: (movie.ticket_links ?? []).find(l => l.provider === p.name && (!city || !l.city || l.city.toLowerCase() === city.toLowerCase())) }))
           .filter(x => x.link);
         return (
@@ -362,12 +363,12 @@ export function BookTicketsScreen() {
  * as Hero or Batsmen (the client's testing sheet, 19 Dec 2026). No sliding pictures, so the groups come first.
  */
 export function ClubCategoriesScreen() {
-  const { t, pick, language: appLanguage } = useApp();
+  const { t, pick } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
   const [text, setText] = useState('');
   const [field, setField] = useState('movies');
-  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [language, setLanguage] = useContentLanguage();
   const q = useDelayed(text.trim());
   const categories = useGet(`/club-categories?field=${field}`);
   const insets = useSafeAreaInsets();

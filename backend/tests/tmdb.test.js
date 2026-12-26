@@ -49,6 +49,8 @@ describe('Films from TMDB', () => {
     config.TMDB_API_KEY = 'test-key'
     assert.deepEqual(await syncTmdb(), { added: 1, updated: 0, failed: 0 })
     assert.ok(calls.every((u) => u.searchParams.get('api_key') === 'test-key'))
+    // Telugu, Hindi and English films, for the three languages of the app.
+    assert.deepEqual([...new Set(calls.map((u) => u.searchParams.get('with_original_language')).filter(Boolean))], ['te', 'hi', 'en'])
     const listed = (await guest.get('/movies?q=Pushpa', 200)).body.items
     assert.equal(listed.length, 1)
     const movie = (await guest.get(`/movies/${listed[0].id}`, 200)).body

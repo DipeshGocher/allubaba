@@ -5,7 +5,7 @@ import sharp from 'sharp'
 import { expirePoints } from '../src/lib/points.js'
 import { runTasks } from '../src/scheduler.js'
 import { mockPayments } from '../src/providers/payment.js'
-import { addCelebrity, ago, app, as, base, book, db, MINUTE, olderCodes, gatewayEvent, guest, key, makeSlot, member, nextPhone, reason, request, set, setup, signIn, staff, star, teardown } from './helpers.js'
+import { addCelebrity, ago, app, as, base, book, db, MINUTE, olderCodes, gatewayEvent, guest, key, makeSlot, member, nextPhone, reason, request, set, setup, signIn, staff, star, teardown, required } from './helpers.js'
 
 let admin
 before(async () => { await setup(); admin = await staff('super_admin') })
@@ -80,7 +80,7 @@ describe('AC 2: profiles and favourites', () => {
     const api = as((await signIn(nextPhone())).body.accessToken)
     await api.post('/posts', { body: 'too early' }, 403)
     await api.post('/users/me/onboarding', { display_name: 'Ravi', preferred_language: 'te' }, 400)
-    await api.post('/users/me/onboarding', { display_name: 'Ravi', preferred_language: 'te', accept_terms: true, gender: 'male', fan_of_celebrity_id: star.id }, 200)
+    await api.post('/users/me/onboarding', { ...required(), display_name: 'Ravi', preferred_language: 'te', accept_terms: true, gender: 'male', fan_of_celebrity_id: star.id }, 200)
     const another = await addCelebrity('Test Star')
     const me = (await api.patch('/users/me', { city: 'Hyderabad', username: 'ravi.fan', celebrity_ids: [another.id] }, 200)).body
     // The star they're the biggest fan of stays a favourite.
@@ -455,7 +455,7 @@ describe('AC 10: points and referrals', () => {
   })
   const referred = async (inviter, deviceId) => {
     const api = as((await signIn(nextPhone(), 'android', { deviceId })).body.accessToken)
-    const me = (await api.post('/users/me/onboarding', { display_name: 'Friend', preferred_language: 'en', accept_terms: true, gender: 'male', fan_of_celebrity_id: star.id, referral_code: inviter.me.referral_code }, 200)).body
+    const me = (await api.post('/users/me/onboarding', { ...required(), display_name: 'Friend', preferred_language: 'en', accept_terms: true, gender: 'male', fan_of_celebrity_id: star.id, referral_code: inviter.me.referral_code }, 200)).body
     return db.one('referrals', { invitee_id: me.id })
   }
   test('the ledger is append-only, idempotent and cannot be overspent', async () => {
@@ -494,7 +494,7 @@ describe('AC 10: points and referrals', () => {
   test('clean referrals are rewarded once, and suspicious ones wait for review', async () => {
     const inviter = await member('Inviter', {}, { deviceId: 'inviter-phone' })
     const own = await as((await signIn(nextPhone())).body.accessToken)
-    await own.post('/users/me/onboarding', { display_name: 'XX', preferred_language: 'en', accept_terms: true, referral_code: 'NOPE' }, 400)
+    await own.post('/users/me/onboarding', { ...required(), display_name: 'XX', preferred_language: 'en', accept_terms: true, referral_code: 'NOPE' }, 400)
     // Every test request comes from one IP address, so clear the hash to get a clean referral.
     await db.updateMany('user_sessions', { user_id: inviter.id }, { $set: { ip_hash: null } })
     const clean = await referred(inviter, 'friend-phone')

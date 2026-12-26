@@ -94,7 +94,7 @@ async function saveMovie(tmdbId) {
  * Imports the latest films in the given languages: released in the last 60 days or coming in the next 6 months in India,
  * most popular first, plus every film already imported (so ratings, reviews and posters stay fresh).
  */
-export async function syncTmdb({ languages = ['te', 'hi'], pages = 2 } = {}) {
+export async function syncTmdb({ languages = ['te', 'hi', 'en'], pages = 2 } = {}) {
   if (!tmdbEnabled()) throw new Error('TMDB is not set up. Add TMDB_API_KEY to the server settings.')
   const today = Date.parse(todayIST())
   const ids = new Set()

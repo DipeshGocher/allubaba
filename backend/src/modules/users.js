@@ -47,12 +47,38 @@ const favourites = {
 }
 const updateBody = z.object({ ...profileFields, ...favourites }).partial()
 
+const MAX_PORTFOLIO_PHOTOS = 5
+
 /** A favourite is stored with a target such as "movie:<id>", so each one is unique per member. */
 export const addFavourite = (tx, userId, type, targetId) =>
   tx.insertIfNew('user_favourites', { user_id: userId, target: `${type}:${targetId}` }, { [`${type}_id`]: targetId })
 
 /** The official club of a star, if it is approved. */
 export const officialClub = (tx, celebrityId) => tx.one('fan_clubs', { celebrity_id: celebrityId, is_official: true, status: 'approved' })
+
+/**
+ * Following a film joins its fan club. The first follower makes the club start (the client's sheet of 26 Dec 2026).
+ * movie_key is unique, so each film has one such club. A club an admin has closed is not opened again.
+ */
+async function joinMovieClub(tx, userId, movie) {
+  let club = await tx.one('fan_clubs', { movie_key: movie.id })
+  if (!club) {
+    const year = movie.release_date ? new Date(movie.release_date).getUTCFullYear() : null
+    const names = [`${movie.title} Fans`, year && `${movie.title} (${year}) Fans`, `${movie.title} Fans ${movie.id.slice(0, 8)}`].filter(Boolean)
+    let name
+    for (const n of names) if (!name && !(await tx.exists('fan_clubs', { name_key: n.toLowerCase() }))) name = n
+    const category = await tx.one('club_categories', { key: 'movie_lovers' })
+    club = await tx.insert('fan_clubs', {
+      name, name_key: name.toLowerCase(), movie_key: movie.id, description: `For everyone who follows ${movie.title} on ALLU BABA.`,
+      rules: 'Be respectful. Celebrate, don’t attack other fans.', category: 'film', category_id: category?.id ?? null, celebrity_id: null, movie_id: movie.id,
+      cover_media_id: movie.poster_media_id ?? null, field: 'movies', language: ['te', 'hi'].includes(movie.language) ? movie.language : null,
+      visibility: 'public', status: 'approved', is_official: false, review_reason: null, reviewed_by: null, reviewed_at: new Date(), created_by: null,
+    })
+  }
+  if (club.status !== 'approved') return null
+  await tx.insertIfNew('fan_club_members', { club_id: club.id, user_id: userId }, { role: 'member', status: 'active', permissions: [] })
+  return club
+}
 
 /** Joins the official club of the member's star. Banned members stay banned. */
 async function joinFanClub(tx, userId, celebrityId) {
@@ -163,12 +189,14 @@ async function me(userId) {
 
 r.get('/users/me', { summary: 'Your account, profile and counts', auth: 'user' }, async ({ user }) => ({ ...(await me(user.id)), permissions: [...user.permissions] }))
 r.put('/users/me/portfolio', {
-  summary: 'Save My Portfolio: up to 12 photos in order, and a PDF resume. Upload them first with purpose portfolio or resume.', auth: 'member',
+  summary: 'Save My Portfolio: up to 5 photos in order, and a PDF resume. Upload them first with purpose portfolio or resume.', auth: 'member',
   body: z.object({ image_ids: z.array(id).max(12), resume_media_id: id.nullable(), resume_name: text(120, 0).default('') }),
 }, ({ user, body }) => transaction(async (tx) => {
   const profile = await tx.one('user_profiles', { user_id: user.id })
   const before = profile.portfolio_image_ids ?? []
   const images = [...new Set(body.image_ids)]
+  // Five photos at most (the client's sheet of 26 Dec 2026). Portfolios that already had more keep them, but can't add.
+  if (images.length > MAX_PORTFOLIO_PHOTOS && images.some((x) => !before.includes(x))) throw badRequest(`You can add up to ${MAX_PORTFOLIO_PHOTOS} photos.`, 'PORTFOLIO_FULL')
   for (const m of images.filter((x) => !before.includes(x))) await attachMedia(tx, user.id, m, 'portfolio')
   for (const m of before.filter((x) => !images.includes(x))) await releaseMedia(tx, m)
   let resume = profile.resume_media_id ?? null
@@ -205,6 +233,9 @@ r.post('/users/me/onboarding', {
   summary: "Finish signing up. Members join their star's official fan club. An optional referral code can only be used here.", auth: 'user',
   body: updateBody.extend({
     display_name: profileFields.display_name, preferred_language: profileFields.preferred_language,
+    // A display name, a designation and an address are required to register. The address is the pincode, which gives the city.
+    username: profileFields.username, designation_id: z.uuid('Choose a designation'),
+    pincode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit pincode').refine((v) => findPincode(v), 'We don’t know this pincode. Please check it.'),
     gender: z.enum(['female', 'male', 'other', 'undisclosed'], 'Choose an option'), fan_of_celebrity_id: z.uuid('Choose the star you are the biggest fan of'),
     accept_terms: z.literal(true, 'Accept the terms to continue'), referral_code: z.string().trim().max(20).optional(),
   }),
@@ -234,15 +265,28 @@ r.patch('/users/me', { summary: 'Update your profile, privacy and cinema favouri
 })
 
 r.put('/users/me/favourites/:type/:id', {
-  summary: 'Follow an actor, director or movie', auth: 'member', params: z.object({ type: z.enum(['celebrity', 'movie']), id }),
+  summary: 'Follow an actor, director or movie. Following a movie also joins its fan club, which starts with its first follower.',
+  auth: 'member', params: z.object({ type: z.enum(['celebrity', 'movie']), id }),
 }, async ({ user, params }) => {
-  await addFavourite(db, user.id, params.type, params.id)
+  const follow = () => transaction(async (tx) => {
+    const movie = params.type === 'movie' ? await tx.one('movies', { id: params.id, is_active: true }) : null
+    if (params.type === 'movie' && !movie) throw notFound('Movie')
+    await addFavourite(tx, user.id, params.type, params.id)
+    const club = movie && await joinMovieClub(tx, user.id, movie)
+    return { club: club ? { id: club.id, name: club.name } : null }
+  })
+  // Two first followers at the same moment: one starts the club, and the other tries again and joins it.
+  try { return await follow() } catch (e) { if (!isDuplicate(e)) throw e }
+  return follow()
 })
 r.del('/users/me/favourites/:type/:id', {
   summary: 'Unfollow an actor, director or movie', auth: 'member', params: z.object({ type: z.enum(['celebrity', 'movie']), id }),
-}, async ({ user, params }) => {
-  await db.remove('user_favourites', { user_id: user.id, target: `${params.type}:${params.id}` })
-})
+}, ({ user, params }) => transaction(async (tx) => {
+  await tx.remove('user_favourites', { user_id: user.id, target: `${params.type}:${params.id}` })
+  // Leaves the film's club too. Club admins stay, and bans stay on record.
+  const club = params.type === 'movie' && await tx.one('fan_clubs', { movie_key: params.id })
+  if (club) await tx.remove('fan_club_members', { club_id: club.id, user_id: user.id, role: 'member', status: { $in: ['active', 'pending'] } })
+}))
 
 // ── Account deletion ──
 r.post('/users/me/deletion/otp', { summary: 'Send a code by SMS to confirm account deletion', auth: 'user', limit: 'strict' }, async ({ req, user }) => {

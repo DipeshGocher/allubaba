@@ -7,7 +7,7 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '../lib/api';
 import { AppHeader, AppTabBar } from '../components/bars';
@@ -26,6 +26,7 @@ import * as Fotd from '../screens/FanOfTheDayScreens';
 import * as Feed from '../screens/FeedScreens';
 import * as Jobs from '../screens/JobScreens';
 import * as Market from '../screens/MarketScreens';
+import { MediaScreen } from '../screens/MediaScreen';
 import PortfolioScreen from '../screens/PortfolioScreen';
 import * as Explore from '../screens/ExploreScreens';
 import * as Me from '../screens/MyProfile';
@@ -72,6 +73,7 @@ const SCREENS = [
   ['AppliedJobs', Jobs.AppliedJobsScreen, 'about.applied'],
   ['Post', Feed.PostScreen, 'screen.post'],
   ['Player', PlayerScreen, 'player.title'],
+  ['Media', MediaScreen, 'screen.post'],
   ['LivePlayer', LivePlayerScreen, 'discover.LiveTv'],
   ['CreatePost', Feed.CreatePostScreen, 'create.title'],
   ['Search', Feed.SearchScreen, 'screen.search'],
@@ -198,6 +200,11 @@ export default function Navigation() {
   const { t, status, user, retry } = useApp();
   const queryClient = useQueryClient();
   const onboarding = status === 'signed_in' && !user.onboarded_at;
+  // Signing out, or a session that ends, starts again at Home. Screens for members can't be shown without a member.
+  const [seen, setSeen] = useState({ status, signOuts: 0 });
+  if (seen.status !== status) {
+    setSeen({ status, signOuts: seen.signOuts + (seen.status === 'signed_in' && status === 'guest' ? 1 : 0) });
+  }
   // Holds a tapped notification until the app is ready to open it.
   const pending = useRef(null);
 
@@ -262,6 +269,7 @@ export default function Navigation() {
 
   return (
     <NavigationContainer
+      key={seen.signOuts}
       ref={navigationRef}
       theme={theme}
       onReady={openPending}
@@ -306,6 +314,7 @@ export default function Navigation() {
                 component={component}
                 options={({ route }) => ({
                   title: name === 'Live' ? t(LIVE_TITLES[route.params?.kind] ?? title) : t(title),
+                  ...(name === 'Media' && { headerShown: false }),
                   ...(name === 'AboutMe' && { headerRight: crown }),
                   ...(name === 'Me' && { titleIcon: crown, headerRight: meActions }),
                   ...(RISE.includes(name) &&

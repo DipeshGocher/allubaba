@@ -3,7 +3,7 @@ import { connectVoice, micRefused, NO_VOICE } from '@app/lib/roomVoice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { GoldCard, Verified } from '../components/brand'
+import { GoldCard, PersonTick } from '../components/brand'
 import { Avatar, Button, Empty, Field, Icon, Loading, Page, Press, Row, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useErrorText, useGet, useMemberOnly } from '../hooks'
@@ -27,7 +27,7 @@ export function RoomCard({ room }) {
         <span className="flex">
           <span className="room-card-top"><LiveBadge /><Txt kind="small" color="muted" lines={1} className="flex">{room.club.name}</Txt></span>
           <Txt kind="label" color="cream" lines={1}>{room.title}</Txt>
-          <Txt kind="small" color="muted" lines={1}>{t('room.inside', { n: room.people, host: room.host?.display_name ?? '' })}</Txt>
+          <Txt kind="small" color="muted" lines={1}>{t('room.inside', { n: room.max_people ? `${room.people}/${room.max_people}` : room.people, host: room.host?.display_name ?? '' })}</Txt>
         </span>
         <span className="room-card-go"><Icon name="headphones" size={20} color="onAccent" /></span>
       </GoldCard>
@@ -203,6 +203,7 @@ export function RoomPage() {
     return (
       <Empty text={over.code === 'ROOM_ENDED' ? t('room.ended') : errorText(over)}>
         {clubId ? <Button icon="user-plus" title={t('room.join')} busy={join.isPending} onClick={() => join.mutate()} /> : null}
+        {over.code === 'ROOM_FULL' ? <Button icon="refresh-cw" title={t('common.retry')} onClick={reconnect} /> : null}
         {over.code === 'REMOVED_FROM_ROOM' ? null : <Button kind="secondary" title={t('room.more')} to="/rooms" />}
       </Empty>
     )
@@ -246,7 +247,7 @@ export function RoomPage() {
   return (
     <div className="room-page">
       <div className="room-content">
-        <Row className="room-head"><LiveBadge /><Txt kind="small" color="accent" lines={1} className="flex">{room.club.name}</Txt></Row>
+        <Row className="room-head"><LiveBadge /><Txt kind="small" color="accent" lines={1} className="flex">{room.club.name}</Txt>{room.max_people ? <Txt kind="small" color="muted">{t('room.count', { n: room.people, max: room.max_people })}</Txt> : null}</Row>
         <Txt kind="title" as="h1">{room.title}</Txt>
         {voice.status !== 'connected' && (
           <div className="room-status" role="status">
@@ -260,7 +261,7 @@ export function RoomPage() {
               <Avatar person={room.host} size={84} />
               {isMuted(room.host) ? <span className="room-muted"><Icon name="mic-off" size={13} /></span> : null}
             </span>
-            <span className="room-host-name"><Txt kind="label" color="cream" lines={1}>{room.host.id === user.id ? t('room.you') : room.host.display_name}</Txt>{room.host.verified && <Verified size={16} />}</span>
+            <span className="room-host-name"><Txt kind="label" color="cream" lines={1}>{room.host.id === user.id ? t('room.you') : room.host.display_name}</Txt><PersonTick person={room.host} size={16} /></span>
             <Txt kind="small" color="accent">{t(room.host_here ? 'room.host' : 'room.hostAway')}</Txt>
           </Press>
         )}

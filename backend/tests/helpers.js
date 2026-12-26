@@ -32,6 +32,7 @@ export async function setup() {
     celebrity_id: star.id, movie_id: null, cover_media_id: null, visibility: 'public', status: 'approved', is_official: true,
     review_reason: null, reviewed_by: null, reviewed_at: null, created_by: creator.id,
   })).id
+  star.designation = (await db.one('designations', { name: 'Fan', is_active: true })).id
   // Older tests post in clubs without a plan. The subscription rule has its own tests.
   await set('club_posting_requires_subscription', false)
   await set('club_creation_requires_subscription', false)
@@ -44,6 +45,9 @@ export const teardown = () => close()
 let counter = 10_000_000
 export const nextPhone = () => `+9198${String(counter++)}`
 export const key = () => randomToken()
+
+/** What everyone must give to register, besides a name, a gender and a star. */
+export const required = () => ({ username: `fan.${counter++}`, designation_id: star.designation, pincode: '500081' })
 
 export function as(token, client = 'android') {
   const call = (method) => async (path, body, status) => {
@@ -68,7 +72,7 @@ export async function member(name = 'Fan', profile = {}, device = {}) {
   const phone = nextPhone()
   const { body } = await signIn(phone, 'android', device)
   const api = as(body.accessToken)
-  const me = (await api.post('/users/me/onboarding', { display_name: name, preferred_language: 'en', gender: 'undisclosed', fan_of_celebrity_id: star.id, accept_terms: true, ...profile }, 200)).body
+  const me = (await api.post('/users/me/onboarding', { ...required(), display_name: name, preferred_language: 'en', gender: 'undisclosed', fan_of_celebrity_id: star.id, accept_terms: true, ...profile }, 200)).body
   return { ...api, id: me.id, me, phone, token: body.accessToken, refreshToken: body.refreshToken }
 }
 

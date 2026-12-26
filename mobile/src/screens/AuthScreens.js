@@ -1,6 +1,6 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image, Keyboard, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { GoldCard, Logo } from '../components/brand';
 import { PopIn, Pressy, reduceMotion } from '../components/motion';
 import {
@@ -115,6 +115,19 @@ export function LoginScreen() {
   const route = useRoute();
   const errorText = useErrorText();
   const phoneInput = useRef(null);
+  const page = useRef(null);
+  // When the keyboard opens, the page moves up far enough to show the button below the number or the code.
+  useEffect(() => {
+    let timer;
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => page.current?.scrollToEnd({ animated: true }), 150); // after the page made room
+    });
+    return () => {
+      clearTimeout(timer);
+      shown.remove();
+    };
+  }, []);
   const [phone, setPhone] = useState('');
   // Create Account opens the Registration screen (the client's testing sheet, 19 Dec 2026). It checks the number with a
   // code, then a new number goes straight on to the registration form.
@@ -123,6 +136,12 @@ export function LoginScreen() {
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
   const [wait, setWait] = useCountdown();
+  // Going on to the code, the keyboard can stay open, so it doesn't announce itself again.
+  useEffect(() => {
+    if (!challenge) return undefined;
+    const timer = setTimeout(() => Keyboard.isVisible() && page.current?.scrollToEnd({ animated: true }), 500);
+    return () => clearTimeout(timer);
+  }, [challenge]);
 
   const send = useAction(() => api.post('/auth/otp/request', { phone }), {
     quiet: true,
@@ -147,7 +166,7 @@ export function LoginScreen() {
   const error = send.error ?? verify.error;
 
   return (
-    <Page style={s.loginPage}>
+    <Page style={s.loginPage} scrollRef={page}>
       {creating ? null : <LoginBanners />}
       <View style={s.brand}>
         <Logo size={40} />

@@ -70,21 +70,6 @@ export function notificationTarget(data = {}) {
   return null
 }
 
-// Only one video plays at a time.
-let playing = null
-const listeners = new Set()
-export const video = {
-  current: () => playing,
-  play(id) {
-    playing = id
-    listeners.forEach((listener) => listener())
-  },
-  subscribe(listener) {
-    listeners.add(listener)
-    return () => listeners.delete(listener)
-  },
-}
-
 export const REACTIONS = { like: '👍', love: '❤️', whistle: '😙', fire: '🔥' }
 // Members-only reactions. They bounce, unless the browser asks for less motion.
 export const ANIMATED = { blockbuster: '💥', clap: '👏', starstruck: '🤩' }
@@ -123,9 +108,9 @@ export function compact(n = 0) {
   return `${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`
 }
 
-/** Shares a link to a profile, or copies it. Returns true when it was copied. Matches mobile/src/screens/MyProfile.js. */
+/** Shares a link to someone's portfolio (the client's call of 26 Dec 2026), or copies it. Without a portfolio, that page goes on to the profile. Returns true when it was copied. Matches mobile/src/screens/MyProfile.js. */
 export function shareProfile(t, profile) {
-  return shareText(t('me.shareText', { name: profile.display_name, link: `${window.location.origin}/u/${profile.username}` })).catch(() => false)
+  return shareText(t('me.shareText', { name: profile.display_name, link: `${window.location.origin}/u/${profile.username}/portfolio` })).catch(() => false)
 }
 
 /** Where a live channel goes: the site's own player when it has a stream, otherwise the channel's website. */

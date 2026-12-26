@@ -213,8 +213,15 @@
   .photos { flex-direction: row; gap: 8px; padding: 0 16px 10px; overflow: hidden; }
   .photos-many { overflow-x: auto; scrollbar-width: none; > .photo { width: 80%; } }
   .photo { width: 100%; border-radius: 12px; background: var(--raised); overflow: hidden; cursor: zoom-in; > img { position: absolute; inset: 0; width: 100%; height: 100%; } &:focus-visible { outline-offset: -3px; } }
-  .viewer { padding: 0; background: #000; }
-  .viewer-press { width: 100%; height: 100%; cursor: zoom-out; > img { width: 100%; height: 100%; object-fit: contain; } }
+  .viewer { padding: 0; background: #000; overflow: hidden; }
+  .viewer-list { display: block; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; &::-webkit-scrollbar { display: none; } }
+  .viewer-slide { display: flex; flex-direction: column; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .viewer-stage { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; color: #fff;
+    > img, > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    > iframe { width: 100%; max-width: calc((100dvh - 80px) * 16 / 9); aspect-ratio: 16 / 9; border: 0; } }
+  .viewer-about { flex: none; flex-direction: row; align-items: center; gap: 10px; min-height: 64px; padding: 10px 16px; text-align: left; .txt { color: #fff; } .viewer-soft { color: #D8D8D8; } }
+  .viewer-name { display: flex; align-items: center; gap: 5px; }
+  .viewer-buttons { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 8px; .icon-button { border-radius: 24px; background: rgb(0 0 0 / .5); color: #fff; } }
   .video { width: 100%; aspect-ratio: 16 / 10; margin-bottom: 10px; background: var(--raised); object-fit: contain; }
   .video-center { align-items: center; justify-content: center; }
   .play { display: flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 34px; background: var(--accent); }
@@ -579,7 +586,7 @@
   .chip { border-color: var(--border); }
   .chip-on { border-color: var(--accentLight); background: var(--gold); }
   .track-on .thumb { background: var(--onImage); }
-  .bare-toggle { align-self: flex-end; }
+  .bare-toggle { align-self: center; }
 
   /* brand.js */
   .script { font-family: KaushanScript, cursive; color: var(--accent); text-shadow: 0 0 10px rgba(245, 184, 58, .55); white-space: pre-line; }
@@ -587,8 +594,9 @@
   .logo-picture { display: block; height: auto; }
   .logo-image { object-fit: contain; object-position: left center; display: block; }
   .logo-tagline { margin: 2px 0 0; color: var(--accentLight); text-shadow: none; }
-  .seal { display: flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: var(--good); }
-  .seal-off { background: var(--accent); }
+  .seal { display: flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: #1D8FE8; color: #fff; }
+  .seal-off { border: 1px solid #9AA5B1; background: #fff; color: #5F6B7A; }
+  .seal-super { background: #1F9D55; }
   .pill-button {
     flex-direction: row; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 0 14px; overflow: hidden;
     border: 1.5px solid var(--accent); border-radius: 16px; color: var(--cream);
@@ -717,12 +725,15 @@
   .mini-input { min-height: 28px; padding: 2px 0; border: 0; outline: 0; background: transparent; color: var(--cream); font: inherit; font-size: 16px; }
   .mini-value { display: flex; flex-direction: row; align-items: center; gap: 6px; min-height: 28px; }
   .form-switches { flex-direction: row; align-items: center; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-  .form-switch { flex: 1 1 0; flex-direction: row; align-items: center; gap: 6px; min-width: 0; min-height: 52px; padding: 0 4px 0 10px; }
+  .form-switch { flex: 1 1 0; flex-direction: row; align-items: center; gap: 6px; min-width: 0; min-height: 52px; padding: 0 10px; }
   .form-switch-line { display: block; align-self: stretch; width: 1px; background: var(--border); }
-  .sheet-section { margin: 10px 0 2px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .sheet-section { display: flex; flex-direction: row; align-items: center; gap: 10px; margin: 12px 0 2px; font-size: 12px; line-height: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px;
+    &:first-child { margin-top: 0; } &::after { content: ''; flex: 1 1 0; height: 1px; background: var(--border); } }
   .photo-pair { flex-direction: row; gap: 8px; }
   .photo-choice { flex: 1 1 0; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
   .form-row { flex-direction: row; align-items: center; gap: 8px; min-height: 48px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); text-align: left; }
+  .form-row-bad { border-color: var(--bad); }
+  .form-required { color: var(--bad); }
   .form-row-gender { padding-top: 6px; padding-bottom: 6px; }
   .form-icon { display: flex; flex: none; justify-content: center; width: 26px; }
   .form-label { display: flex; flex: none; flex-direction: column; width: 104px; }
@@ -757,10 +768,25 @@
     border-radius: 22px 22px 0 0; background: var(--surface); animation: user-rise .25s ease-out both;
   }
   .sheet-handle { display: block; align-self: center; width: 44px; height: 5px; border-radius: 3px; background: var(--border); }
-  .sheet-list { overflow-y: auto; }
-  .option { flex-direction: row; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; border-radius: 12px; text-align: left; }
-  .option-on { background: var(--accentSoft); }
-  .plan-only { display: flex; flex-direction: row; align-items: center; gap: 4px; }
+  /* The list shrinks to fit the sheet and scrolls inside it. */
+  .sheet-list { gap: 8px; flex-shrink: 1; min-height: 0; padding: 2px 2px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .sheet-head { flex-direction: row; align-items: center; gap: 10px; }
+  .sheet-close { border-radius: 22px; background: var(--raised); }
+  .option { flex-direction: row; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); text-align: left; transition: border-color .15s, background .15s; &:focus-visible { outline-offset: -3px; } }
+  .option-on { border-color: var(--accent); background: var(--accentSoft); .txt { font-weight: 600; } }
+  .option-locked { border-style: dashed; border-color: var(--border); background: transparent; }
+  .option-mark { display: flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 22px; border: 2px solid var(--muted); border-radius: 11px; }
+  .option-mark-many { border-radius: 7px; }
+  .option-on .option-mark { border-color: var(--accent); background: var(--accent); }
+  .plan-only { display: flex; flex: none; flex-direction: row; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 12px; background: var(--accentSoft); }
+  .plan-only-text { font-size: 12px; line-height: 18px; font-weight: 600; }
+  @media (hover: hover) { .option:hover { border-color: var(--accent); } }
+  /* On wider screens the sheet is a card in the middle. */
+  @media (min-width: 700px) {
+    .sheet-wrap { align-items: center; justify-content: center; padding: 24px; }
+    .sheet { width: 100%; max-width: 480px; max-height: min(80%, 680px); gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 24px 64px rgb(0 0 0 / .5); }
+    .sheet-handle { display: none; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .wiggle, .side-menu, .sheet { animation: none; }
@@ -843,6 +869,9 @@
     .appbar-crown-end { display: none; }
   }
 }
+
+/* The page behind an open sheet stays still. The scrollbar keeps its space, so nothing shifts sideways. */
+html:has(.web .sheet-wrap) { overflow: hidden; scrollbar-gutter: stable; }
 
 /* ── Screens from the client's Excel sheet (3 Dec 2026). Sizes match ExploreScreens.js, CreatePost.js and AuthScreens.js in mobile/src. ── */
 .web {
@@ -1195,6 +1224,13 @@
 .mini-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; align-self: flex-start; }
 .mini-option { border: 0; border-radius: 999px; padding: 5px 12px; background: transparent; color: var(--ink); font-family: inherit; font-weight: 700; font-size: 13px; line-height: 18px; cursor: pointer; }
 .mini-option.mini-on { background: var(--gold); color: var(--onAccent); }
+/* A dropdown, such as the language of Live TV (the client's sheet of 26 Dec 2026). */
+.dropdown { position: relative; display: inline-flex; align-self: flex-start; align-items: center; max-width: 100%; }
+.dropdown > select { appearance: none; min-height: 44px; max-width: 100%; padding: 0 42px 0 16px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.dropdown > select > option { background: var(--surface); color: var(--ink); }
+.dropdown > .icon { position: absolute; right: 14px; pointer-events: none; }
+.dropdown-wide { display: flex; align-self: stretch; }
+.dropdown-wide > select { width: 100%; min-height: 50px; border-radius: 12px; font-weight: 400; }
 .form-photo-avatar { position: relative; display: block; width: 100%; height: 100%; img { width: 100%; height: 100%; border-radius: 50%; } }
 .form-photo-badge { position: absolute; right: 2px; bottom: 2px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; }
 .form-place { margin-top: -4px; padding: 0 4px; }
@@ -1210,9 +1246,6 @@
 .create-link-input { flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--cream); font: inherit; font-size: 15px; outline: none; }
 .film-chosen { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; }
 .film-option { display: flex; padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
-.where-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
-.where { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; text-align: left; }
-.where-on { background: var(--accentSoft); }
 /* ALLU BABA Search: one box like Google, then people, clubs and posts. */
 .search-box { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 0 16px; border: 1.5px solid var(--accent); border-radius: 999px; background: var(--page); }
 .search-box input { flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--cream); font: inherit; font-size: 16px; outline: none; }

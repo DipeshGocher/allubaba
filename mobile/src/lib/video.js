@@ -18,3 +18,11 @@ export const isInstagram = url => /^https?:\/\/(www\.)?instagram\.com\/(p|reel|r
 /** A link that opens the same text in Google Translate, which is free, in the given language. */
 export const translateUrl = (text, language) =>
   `https://translate.google.com/?sl=auto&tl=${language}&op=translate&text=${encodeURIComponent(text.slice(0, 4000))}`;
+
+/** The slides of one post in the full-screen viewer: each photo, its video, or its YouTube video. */
+export function slidesOf(post, kind) {
+  if (kind === 'photo') return post.media.map((media, n) => ({ key: media.id, post, kind, url: media.url, n: n + 1, total: post.media.length }));
+  if (post.kind === 'video' && post.media[0]) return [{ key: post.media[0].id, post, kind: 'video', url: post.media[0].url }];
+  const id = youtubeId(post.link_url);
+  return id ? [{ key: `${post.id}:${id}`, post, kind: 'youtube', id }] : [];
+}
