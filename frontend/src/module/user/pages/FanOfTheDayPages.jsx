@@ -34,7 +34,7 @@ export function FanOfTheDayPage() {
       {data && (
         <>
           <Section title={t('fotd.rules')}>
-            <Txt>{data.rules[language] ?? data.rules.en}</Txt>
+            <Txt>{data.rules[language] || data.rules.en}</Txt>
             <Txt color="muted">{t('fotd.cutoff', { n: data.cancel_cutoff_hours })}</Txt>
           </Section>
           {ready && <Button kind="secondary" title={t('fotd.mine')} to="/fan-of-the-day/bookings" />}

@@ -102,7 +102,7 @@ export function FanOfTheDayScreen() {
       {data && (
         <>
           <Section title={t('fotd.rules')}>
-            <Txt>{data.rules[language] ?? data.rules.en}</Txt>
+            <Txt>{data.rules[language] || data.rules.en}</Txt>
             <Txt color={colors.muted}>
               {t('fotd.cutoff', { n: data.cancel_cutoff_hours })}
             </Txt>

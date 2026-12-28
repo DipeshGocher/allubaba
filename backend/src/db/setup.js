@@ -746,6 +746,32 @@ const ONCE = [
       await db.insert('points_rewards', { name: 'Movie ticket voucher', name_te: 'సినిమా టికెట్ వోచర్', description: 'A gift voucher for one movie ticket, sent by our team', cost: 1000, is_active: true })
     } else if (ticket.cost === 500) await db.update('points_rewards', { id: ticket.id }, { $set: { cost: 1000 } })
   }],
+  ['2026-12-28-hindi-content', async () => {
+    // Hindi for the content that ships with the app. Matched on the English text, so words an admin has changed are left alone.
+    const add = async (collection, field, rows) => {
+      for (const [english, hindi] of rows) {
+        await db.updateMany(collection, { [field]: english, [`${field}_hi`]: { $in: [null, ''] } }, { $set: { [`${field}_hi`]: hindi } })
+      }
+    }
+    await add('genres', 'name', [
+      ['Action', 'एक्शन'], ['Drama', 'ड्रामा'], ['Comedy', 'कॉमेडी'], ['Romance', 'रोमांस'],
+      ['Thriller', 'थ्रिलर'], ['Family', 'पारिवारिक'], ['Historical', 'ऐतिहासिक'], ['Fantasy', 'फ़ैंटेसी'],
+    ])
+    await add('job_categories', 'name', [
+      ['Junior Artist', 'जूनियर आर्टिस्ट'], ['Assistant Director', 'असिस्टेंट डायरेक्टर'], ['Assistant', 'असिस्टेंट'], ['Driver', 'ड्राइवर'],
+      ['Food Catering', 'फ़ूड कैटरिंग'], ['Helper', 'हेल्पर'], ['Makeup artist', 'मेकअप आर्टिस्ट'],
+    ])
+    await add('subscription_plans', 'name', [['Regular', 'रेगुलर'], ['Super', 'सुपर']])
+    await add('points_rewards', 'name', [['Movie ticket voucher', 'मूवी टिकट वाउचर']])
+    await add('points_rules', 'description', [
+      ['Joining bonus', 'जुड़ने का बोनस'], ['Complete your profile', 'अपनी प्रोफ़ाइल पूरी करें'], ['Publish a post', 'पोस्ट प्रकाशित करें'],
+      ['A friend you invited joins', 'आपके बुलाए मित्र के जुड़ने पर'], ['Join with a friend’s referral code', 'मित्र के रेफ़रल कोड से जुड़ने पर'],
+      ['Visit ALLU BABA each day', 'हर दिन ALLU BABA पर आएँ'], ['Comment on someone’s post', 'किसी की पोस्ट पर टिप्पणी करें'],
+      ['Join a fan club', 'फ़ैन क्लब में जुड़ें'], ['Write a film review', 'फ़िल्म का रिव्यू लिखें'],
+    ])
+    await db.update('app_settings', { key: 'fotd_rules', 'value.en': 'Fan of the Day rules have not been published yet.', 'value.hi': { $exists: false } },
+      { $set: { 'value.hi': 'फ़ैन ऑफ़ द डे के नियम अभी प्रकाशित नहीं हुए हैं।' } })
+  }],
 ]
 
 export async function setup() {

@@ -15,9 +15,9 @@ export const pointsRouter = p.router
 p.get('/points', { summary: 'Your balance, ways to earn and available rewards', auth: 'member' }, async ({ user }) => ({
   balance: await balanceOf(user.id),
   rules: (await db.find('points_rules', { is_active: true, points: { $gt: 0 } }, { sort: { key: 1 } }))
-    .map((x) => ({ key: x.key, description: x.description, description_te: x.description_te, points: x.points, daily_limit: x.daily_limit, expiry_days: x.expiry_days })),
+    .map((x) => ({ key: x.key, description: x.description, description_te: x.description_te, description_hi: x.description_hi ?? '', points: x.points, daily_limit: x.daily_limit, expiry_days: x.expiry_days })),
   rewards: (await db.find('points_rewards', { is_active: true }, { sort: { cost: 1 } }))
-    .map((x) => ({ id: x.id, name: x.name, name_te: x.name_te, description: x.description, cost: x.cost })),
+    .map((x) => ({ id: x.id, name: x.name, name_te: x.name_te, name_hi: x.name_hi ?? '', description: x.description, cost: x.cost })),
 }))
 p.get('/points/history', { summary: 'Your points history', auth: 'member', query: pageQuery, paginated: true }, ({ user, query }) =>
   paginate('points_ledger', { user_id: user.id }, query, {

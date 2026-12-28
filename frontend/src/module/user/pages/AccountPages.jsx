@@ -132,7 +132,7 @@ export function MembershipPage() {
       {plans.data?.items.map((plan) => {
           const offer = promo?.results[plan.id]
           const price = offer ? offer.price : plan.your_price ?? plan.price
-          const benefits = language === 'te' && plan.benefits_te.length ? plan.benefits_te : plan.benefits
+          const benefits = plan[`benefits_${language}`]?.length ? plan[`benefits_${language}`] : plan.benefits
           return (
             <div key={plan.id} className="panel">
               <Txt kind="heading" as="h2">{pick(plan, 'name')}</Txt>

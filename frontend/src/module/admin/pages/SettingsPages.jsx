@@ -12,7 +12,7 @@ const CHOICES = { post_moderation_mode: ['auto', 'flagged', 'queue'], referral_q
 
 /** Picks the right input from the setting's value. The API checks the value again before saving it. */
 function fieldsFor({ key, value }) {
-  if (key === 'fotd_rules') return [{ name: 'en', label: 'English', type: 'textarea', rows: 6, required: true, max: 5000 }, { name: 'te', label: 'Telugu', type: 'textarea', rows: 6, required: true, max: 5000 }]
+  if (key === 'fotd_rules') return [{ name: 'en', label: 'English', type: 'textarea', rows: 6, required: true, max: 5000 }, { name: 'te', label: 'Telugu', type: 'textarea', rows: 6, required: true, max: 5000 }, { name: 'hi', label: 'Hindi', type: 'textarea', rows: 6, max: 5000, hint: 'Leave empty to show the English rules.' }]
   if (CHOICES[key]) return [{ name: 'value', label: 'Option', type: 'select', required: true, options: options(...CHOICES[key]) }]
   if (typeof value === 'boolean') return [{ name: 'value', label: 'Turned on', type: 'checkbox' }]
   if (typeof value === 'number') return [{ name: 'value', label: 'Value', type: 'number', min: 0, required: true }]

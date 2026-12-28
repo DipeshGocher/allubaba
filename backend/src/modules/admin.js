@@ -235,7 +235,7 @@ r.get('/admin/points-rules', { summary: 'Rules for earning points', permission: 
 r.patch('/admin/points-rules/:key', {
   summary: 'Change a points rule. Points already earned do not change.', permission: 'points', params: z.object({ key: text(60) }),
   body: z.object({
-    description: text(120, 2).optional(), description_te: text(120, 0).optional(), points: z.number().int().min(0).max(100_000), daily_limit: z.number().int().min(1).max(1000), expiry_days: z.number().int().min(1).max(3650).nullable(), is_active: z.boolean(),
+    description: text(120, 2).optional(), description_te: text(120, 0).optional(), description_hi: text(120, 0).optional(), points: z.number().int().min(0).max(100_000), daily_limit: z.number().int().min(1).max(1000), expiry_days: z.number().int().min(1).max(3650).nullable(), is_active: z.boolean(),
   }),
 }, ({ req, params, body }) => transaction(async (tx) => {
   const row = await tx.change('points_rules', { key: params.key }, { $set: body })
@@ -341,7 +341,7 @@ const SECTIONS = ['tv', 'radio', 'news', 'movienews', 'papers', 'videos', 'movie
 const sectionList = z.array(z.enum(SECTIONS)).max(SECTIONS.length).refine((v) => new Set(v).size === v.length, 'Each section can be listed once')
 const SETTINGS = {
   app_sections: z.object({ hidden: sectionList, order: sectionList }),
-  subscriptions_enabled: z.boolean(), fotd_enabled: z.boolean(), fotd_rules: z.object({ en: text(5000), te: text(5000) }),
+  subscriptions_enabled: z.boolean(), fotd_enabled: z.boolean(), fotd_rules: z.object({ en: text(5000), te: text(5000), hi: text(5000, 0).optional() }),
   fotd_cancel_cutoff_hours: z.number().int().min(0).max(720), fotd_min_account_age_days: z.number().int().min(0).max(365),
   post_moderation_mode: z.enum(['auto', 'flagged', 'queue']), blocked_words: z.array(text(60)).max(500), job_submissions_enabled: z.boolean(), market_enabled: z.boolean(),
   fotd_daily_price: z.number().int().min(0).max(10_000_000), fotd_daily_slot_days: z.number().int().min(0).max(90),

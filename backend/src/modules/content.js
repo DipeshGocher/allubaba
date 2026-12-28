@@ -43,7 +43,7 @@ c.get('/languages', { summary: 'Content languages. ui_enabled marks the ones the
   items: (await db.find('languages', {}, { sort: { sort_order: 1 } })).map(({ id: _id, created_at: _c, ...l }) => l),
 }))
 c.get('/genres', { summary: 'Genres' }, async () => ({
-  items: (await db.find('genres', {}, { sort: { name: 1 } })).map((g) => ({ id: g.id, name: g.name, name_te: g.name_te })),
+  items: (await db.find('genres', {}, { sort: { name: 1 } })).map((g) => ({ id: g.id, name: g.name, name_te: g.name_te, name_hi: g.name_hi ?? '' })),
 }))
 
 c.get('/celebrities', {
@@ -76,7 +76,7 @@ c.get('/celebrities/:id', { summary: 'Celebrity details, films and follower coun
   ])
   return {
     ...toCelebrity(row, following.has(row.id)), bio: row.bio, followers,
-    movies: movies.map((m) => ({ id: m.id, title: m.title, title_te: m.title_te, release_date: m.release_date ?? null, poster_url: posterOf(m) })),
+    movies: movies.map((m) => ({ id: m.id, title: m.title, title_te: m.title_te, title_hi: m.title_hi ?? '', release_date: m.release_date ?? null, poster_url: posterOf(m) })),
   }
 })
 
@@ -136,7 +136,7 @@ c.get('/movies/:id', { summary: 'Movie details, cast, genres, ticket links and O
   return {
     club: club ? { id: club.id, name: club.name } : null,
     ...toMovie(m, { synopsis: m.synopsis, locations: m.locations, following: following.has(m.id), followers }),
-    genres: genres.map((g) => ({ id: g.id, name: g.name, name_te: g.name_te })),
+    genres: genres.map((g) => ({ id: g.id, name: g.name, name_te: g.name_te, name_hi: g.name_hi ?? '' })),
     cast_members: cast.map((x) => ({ id: x.id, name: x.name, name_te: x.name_te, profession: x.profession })),
     ott: ott.filter((o) => platformOf.has(o.platform_id)).map((o) => ({ id: o.id, platform: platformOf.get(o.platform_id).name, status: o.status }))
       .sort((a, b) => a.platform.localeCompare(b.platform)),
@@ -198,7 +198,7 @@ async function toOtt(rows) {
     return {
       id: row.id, title: row.title, title_te: row.title_te, content_type: row.content_type, language: row.language, release_date: row.release_date ?? null,
       synopsis: row.synopsis, status: row.status, region_note: row.region_note, is_featured: row.is_featured, movie_id: row.movie_id ?? null,
-      platform_id: p.id, platform: p.name, genre: g?.name ?? null, genre_te: g?.name_te ?? null, poster_url: publicMediaUrl(row.poster_media_id),
+      platform_id: p.id, platform: p.name, genre: g?.name ?? null, genre_te: g?.name_te ?? null, genre_hi: g?.name_hi ?? null, poster_url: publicMediaUrl(row.poster_media_id),
       is_confirmed: !['unconfirmed', 'removed'].includes(row.status),
       link: titleLink ? { url: titleLink, kind: 'title' } : urlAllowed(p.homepage_url, p.domains) ? { url: p.homepage_url, kind: 'homepage' } : null,
     }

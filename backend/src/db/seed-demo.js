@@ -160,19 +160,20 @@ async function seed() {
   // Paid features are switched on for the demo, with placeholder prices and terms.
   await db.updateMany('subscription_plans', {}, { $set: { is_active: true, terms: 'Demo terms. Prices and benefits are not final.' } })
   await db.update('subscription_plans', { key: 'regular' }, {
-    $set: { benefits: ['Post in fan clubs', 'Animated reactions'], benefits_te: ['ఫ్యాన్ క్లబ్‌లలో పోస్ట్ చేయండి', 'యానిమేటెడ్ స్పందనలు'] },
+    $set: { benefits: ['Post in fan clubs', 'Animated reactions'], benefits_te: ['ఫ్యాన్ క్లబ్‌లలో పోస్ట్ చేయండి', 'యానిమేటెడ్ స్పందనలు'], benefits_hi: ['फ़ैन क्लब में पोस्ट करें', 'एनिमेटेड प्रतिक्रियाएँ'] },
   })
   await db.update('subscription_plans', { key: 'super' }, {
     $set: {
       fotd_discount_percent: 20,
       benefits: ['Post in fan clubs', 'Animated reactions', 'Hide unfair posts in your clubs', '20% off Fan of the Day'],
       benefits_te: ['ఫ్యాన్ క్లబ్‌లలో పోస్ట్ చేయండి', 'యానిమేటెడ్ స్పందనలు', 'మీ క్లబ్‌లలో అనుచిత పోస్ట్‌లను దాచండి', 'ఫ్యాన్ ఆఫ్ ది డేపై 20% తగ్గింపు'],
+      benefits_hi: ['फ़ैन क्लब में पोस्ट करें', 'एनिमेटेड प्रतिक्रियाएँ', 'अपने क्लब में अनुचित पोस्ट छिपाएँ', 'फ़ैन ऑफ़ द डे पर 20% की छूट'],
     },
   })
   for (const [key, points] of [['referral_rewarded', 100], ['profile_completed', 50], ['post_published', 5]]) {
     await db.update('points_rules', { key }, { $set: { is_active: true, points } })
   }
-  await db.insert('points_rewards', { name: 'Demo poster', name_te: 'డెమో పోస్టర్', description: 'Example reward', cost: 100, is_active: true })
+  await db.insert('points_rewards', { name: 'Demo poster', name_te: 'డెమో పోస్టర్', name_hi: 'डेमो पोस्टर', description: 'Example reward', cost: 100, is_active: true })
   await db.insertIfNew('points_rewards', { name: 'Movie ticket voucher' }, { name_te: 'సినిమా టికెట్ వోచర్', description: 'A gift voucher for one movie ticket, sent by our team', cost: 1000, is_active: true })
   await db.updateMany('app_settings', { key: { $in: ['subscriptions_enabled', 'fotd_enabled'] } }, { $set: { value: true } })
   await db.update('app_settings', { key: 'fotd_rules' }, {
@@ -180,6 +181,7 @@ async function seed() {
       value: {
         en: 'Demo rules. You can cancel up to 48 hours before your slot and ask for a refund. To reschedule, contact support.',
         te: 'డెమో నియమాలు. మీ స్లాట్‌కు 48 గంటల ముందు వరకు రద్దు చేసి రీఫండ్ కోరవచ్చు. తేదీ మార్పు కోసం సహాయ బృందాన్ని సంప్రదించండి.',
+        hi: 'डेमो नियम। आप अपने स्लॉट से 48 घंटे पहले तक रद्द करके रिफ़ंड माँग सकते हैं। तारीख बदलने के लिए सहायता टीम से संपर्क करें।',
       },
     },
   })

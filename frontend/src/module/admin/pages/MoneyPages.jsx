@@ -172,7 +172,7 @@ export function PointsRulesPage() {
       actions={(r) => [{ label: 'Edit', dialog: {
         title: r.description, initial: r, submitLabel: 'Save', success: 'Rule saved',
         fields: [
-          { name: 'description', label: 'Text members see', required: true, max: 120 }, { name: 'description_te', label: 'Text in Telugu', max: 120 },
+          { name: 'description', label: 'Text members see', required: true, max: 120 }, { name: 'description_te', label: 'Text in Telugu', max: 120 }, { name: 'description_hi', label: 'Text in Hindi', max: 120 },
           { name: 'points', label: 'AB coins', type: 'number', min: 0, required: true }, { name: 'daily_limit', label: 'Times a day each member can earn this', type: 'number', min: 1, required: true },
           { name: 'expiry_days', label: 'Expires after (days)', type: 'number', min: 1, nullable: true, hint: 'Leave blank if AB coins never expire.' }, { name: 'is_active', label: 'Turn on this rule', type: 'checkbox' },
         ],

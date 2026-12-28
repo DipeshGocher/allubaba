@@ -8359,6 +8359,11 @@
                     "minLength": 0,
                     "maxLength": 120
                   },
+                  "description_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 120
+                  },
                   "points": {
                     "type": "integer",
                     "minimum": 0,
@@ -15374,6 +15379,11 @@
                     "type": "string",
                     "minLength": 0,
                     "maxLength": 60
+                  },
+                  "name_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 60
                   }
                 },
                 "required": [
@@ -15456,6 +15466,11 @@
                     "maxLength": 60
                   },
                   "name_te": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 60
+                  },
+                  "name_hi": {
                     "type": "string",
                     "minLength": 0,
                     "maxLength": 60
@@ -18713,6 +18728,11 @@
                     "minLength": 0,
                     "maxLength": 80
                   },
+                  "name_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
                   "is_active": {
                     "type": "boolean"
                   }
@@ -18797,6 +18817,11 @@
                     "maxLength": 80
                   },
                   "name_te": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
+                  "name_hi": {
                     "type": "string",
                     "minLength": 0,
                     "maxLength": 80
@@ -21539,6 +21564,11 @@
                     "minLength": 0,
                     "maxLength": 60
                   },
+                  "name_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 60
+                  },
                   "price": {
                     "type": "integer",
                     "minimum": 100,
@@ -21559,6 +21589,15 @@
                     }
                   },
                   "benefits_te": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "benefits_hi": {
                     "maxItems": 20,
                     "type": "array",
                     "items": {
@@ -21689,6 +21728,11 @@
                     "minLength": 0,
                     "maxLength": 60
                   },
+                  "name_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 60
+                  },
                   "price": {
                     "type": "integer",
                     "minimum": 100,
@@ -21709,6 +21753,15 @@
                     }
                   },
                   "benefits_te": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "benefits_hi": {
                     "maxItems": 20,
                     "type": "array",
                     "items": {
@@ -22216,6 +22269,11 @@
                     "minLength": 0,
                     "maxLength": 120
                   },
+                  "name_hi": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 120
+                  },
                   "description": {
                     "type": "string",
                     "minLength": 0,
@@ -22311,6 +22369,11 @@
                     "maxLength": 120
                   },
                   "name_te": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 120
+                  },
+                  "name_hi": {
                     "type": "string",
                     "minLength": 0,
                     "maxLength": 120

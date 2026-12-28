@@ -34,7 +34,7 @@ Based on section 22 of the MVP Developer Handover.
 | News written by the team, with no outside source | Tested |
 | YouTube shortcuts, and free live TV, OTT and FM links | Tested. **The live links are placeholders until the client sends the real ones.** |
 | AB coins for posting and referrals, used for movie ticket vouchers that the team sends | Built on the existing points system, which is tested. Vouchers are sent by hand. |
-| English first, Telugu kept, Hindi next | English is the default. **Hindi text isn't written yet.** |
+| English first, Telugu kept, Hindi next | English is the default. The apps, notifications and built-in content have Hindi text. **A fluent Hindi speaker still needs to check it.** Legal pages have no Hindi version, so Hindi readers see English. |
 
 ## App checks
 

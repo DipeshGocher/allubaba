@@ -75,7 +75,7 @@ async function nextJobNo(tx) {
 /** Jobs with their category names. */
 async function withCategory(rows) {
   const categories = await byId('job_categories', rows.map((x) => x.category_id))
-  return rows.map((x) => ({ ...x, category: categories.get(x.category_id)?.name, category_te: categories.get(x.category_id)?.name_te }))
+  return rows.map((x) => ({ ...x, category: categories.get(x.category_id)?.name, category_te: categories.get(x.category_id)?.name_te, category_hi: categories.get(x.category_id)?.name_hi }))
 }
 const publicJob = ({ risk_flags: _f, reviewed_by: _b, submitted_by: _s, review_reason: _r, apply_method: _m, apply_value: _v, closed_by_owner: _c, reopen_to: _t, ...job }) => ({
   ...job, movie: job.movie ?? job.title, agent: job.agent ?? job.organisation, amount: job.amount ?? job.compensation, work_date: job.work_date ?? job.deadline,
@@ -97,7 +97,7 @@ async function withPlan(tx, userIds) {
 const liveJobs = async () => ({ status: 'approved', deadline: { $gte: todayIST() }, submitted_by: { $nin: await db.distinct('users', 'id', { status: 'suspended' }) } })
 
 j.get('/jobs/categories', { summary: 'Job categories' }, async () => ({
-  items: (await db.find('job_categories', { is_active: true }, { sort: { sort_order: 1, name: 1 } })).map((c) => ({ id: c.id, name: c.name, name_te: c.name_te })),
+  items: (await db.find('job_categories', { is_active: true }, { sort: { sort_order: 1, name: 1 } })).map((c) => ({ id: c.id, name: c.name, name_te: c.name_te, name_hi: c.name_hi ?? '' })),
 }))
 
 j.get('/jobs', {
@@ -227,7 +227,7 @@ ja.get('/admin/jobs', { summary: 'List jobs, their warnings and open report coun
     map: async (rows) => {
       const [shaped, names] = await Promise.all([withCategory(rows), namesOf(rows.map((x) => x.submitted_by))])
       return Promise.all(shaped.map(async (x) => ({
-        ...x, category_te: undefined, submitter: names.get(x.submitted_by), voice_url: publicMediaUrl(x.voice_media_id),
+        ...x, category_te: undefined, category_hi: undefined, submitter: names.get(x.submitted_by), voice_url: publicMediaUrl(x.voice_media_id),
         open_reports: await db.count('reports', { target_type: 'job', target_id: x.id, status: { $ne: 'resolved' } }),
       })))
     },

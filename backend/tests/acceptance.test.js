@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import sharp from 'sharp'
+import { notify } from '../src/lib/notify.js'
 import { expirePoints } from '../src/lib/points.js'
 import { runTasks } from '../src/scheduler.js'
 import { mockPayments } from '../src/providers/payment.js'
@@ -516,6 +517,19 @@ describe('AC 14: notification choices', () => {
     await a.put('/notifications/preferences/payments', { in_app: false, push: false }, 400)
     await b.put(`/follows/${a.id}`, {}, 200)
     assert.ok(!(await a.get('/notifications', 200)).body.items.some((n) => n.type === 'follow'))
+  })
+  test('Hindi readers get notifications, dates and built-in content in Hindi', async () => {
+    const [a, b] = [await member('Hindi', { preferred_language: 'hi' }), await member()]
+    await b.put(`/follows/${a.id}`, {}, 200)
+    await notify(db, a.id, 'fotd_changed', { date: '2026-12-04', status: 'cancelled' }, 'hindi-date')
+    const { items } = (await a.get('/notifications', 200)).body
+    assert.equal(items.find((n) => n.type === 'follow').title, 'नया फ़ॉलोअर')
+    assert.equal(items.find((n) => n.type === 'fotd_changed').body, '4 दिस॰ 2026 की आपकी बुकिंग: रद्द')
+    for (const path of ['/genres', '/jobs/categories']) {
+      for (const x of (await a.get(path, 200)).body.items.filter((i) => ['Action', 'Driver'].includes(i.name))) assert.match(x.name_hi, /[ऀ-ॿ]/)
+    }
+    const { rules } = (await a.get('/points', 200)).body
+    assert.ok(rules.length && rules.every((r) => /[ऀ-ॿ]/.test(r.description_hi)))
   })
   test('notifications use the chosen language and can be marked as read', async () => {
     const [a, b] = [await member('Telugu', { preferred_language: 'te' }), await member()]

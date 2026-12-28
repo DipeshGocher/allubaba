@@ -45,7 +45,7 @@ const RESOURCES = {
     defaults: { name_te: '', name_hi: '', description: '', description_te: '', description_hi: '', min: 1, sort_order: 0, is_active: true },
   },
   genres: {
-    permission: 'movies', title: 'name', schema: { name: text(60), name_te: opt(60) }, defaults: { name_te: '' },
+    permission: 'movies', title: 'name', schema: { name: text(60), name_te: opt(60), name_hi: opt(60) }, defaults: { name_te: '', name_hi: '' },
     onDelete: { cascade: [['movie_genres', 'genre_id'], ['user_favourites', 'genre_id']], clear: [['ott_releases', 'genre_id']] },
   },
   celebrities: {
@@ -149,7 +149,7 @@ const RESOURCES = {
     onDelete: { clear: [['user_profiles', 'designation_id']] },
   },
   'job-categories': {
-    collection: 'job_categories', permission: 'jobs', title: 'name', schema: { name: text(80), name_te: opt(80), is_active: bool }, defaults: { name_te: '', is_active: true },
+    collection: 'job_categories', permission: 'jobs', title: 'name', schema: { name: text(80), name_te: opt(80), name_hi: opt(80), is_active: bool }, defaults: { name_te: '', name_hi: '', is_active: true },
     onDelete: { block: [['jobs', 'category_id']], cascade: [['user_job_interests', 'category_id']] },
   },
   'news-sources': {
@@ -211,12 +211,12 @@ const RESOURCES = {
     collection: 'subscription_plans', permission: 'payments', title: 'name', noDelete: true,
     schema: {
       can_post_in_clubs: bool, animated_reactions: bool, can_hide_club_posts: bool, verified_badge: bool,
-      key: z.string().regex(/^[a-z0-9_]{2,30}$/), name: text(60), name_te: opt(60), price: z.number().int().min(100), validity_days: z.number().int().min(1).max(3650),
-      benefits: z.array(text(200)).max(20).optional(), benefits_te: z.array(text(200)).max(20).optional(),
+      key: z.string().regex(/^[a-z0-9_]{2,30}$/), name: text(60), name_te: opt(60), name_hi: opt(60), price: z.number().int().min(100), validity_days: z.number().int().min(1).max(3650),
+      benefits: z.array(text(200)).max(20).optional(), benefits_te: z.array(text(200)).max(20).optional(), benefits_hi: z.array(text(200)).max(20).optional(),
       fotd_discount_percent: z.number().int().min(0).max(90).optional(), terms: opt(2000), is_active: bool, sort_order: order,
     },
     defaults: {
-      can_post_in_clubs: true, animated_reactions: true, can_hide_club_posts: false, verified_badge: true, name_te: '', benefits: [], benefits_te: [], fotd_discount_percent: 0,
+      can_post_in_clubs: true, animated_reactions: true, can_hide_club_posts: false, verified_badge: true, name_te: '', name_hi: '', benefits: [], benefits_te: [], benefits_hi: [], fotd_discount_percent: 0,
       terms: '', is_active: false, sort_order: 0,
     },
     check: (_tx, row) => {
@@ -247,7 +247,7 @@ const RESOURCES = {
   },
   'points-rewards': {
     collection: 'points_rewards', permission: 'points', title: 'name', onDelete: { block: [['points_redemptions', 'reward_id']] },
-    schema: { name: text(120), name_te: opt(120), description: opt(500), cost: z.number().int().min(1), is_active: bool }, defaults: { name_te: '', description: '', is_active: false },
+    schema: { name: text(120), name_te: opt(120), name_hi: opt(120), description: opt(500), cost: z.number().int().min(1), is_active: bool }, defaults: { name_te: '', name_hi: '', description: '', is_active: false },
   },
   banners: {
     permission: 'settings', title: 'title', media: 'media_id',

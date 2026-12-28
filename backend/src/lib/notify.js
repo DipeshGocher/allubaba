@@ -11,51 +11,51 @@ export const CATEGORIES = {
   payments: { essential: true }, account: { essential: true },
 }
 
-// [category, English title, English body, Telugu title, Telugu body]. {x} is replaced with data.x.
+// [category, English title, English body, Telugu title, Telugu body, Hindi title, Hindi body]. {x} is replaced with data.x.
 const T = {
-  like: ['social', 'New reaction', '{name} reacted to your post', 'కొత్త స్పందన', '{name} మీ పోస్ట్‌కు స్పందించారు'],
-  comment: ['social', 'New comment', '{name} commented on your post', 'కొత్త వ్యాఖ్య', '{name} మీ పోస్ట్‌పై వ్యాఖ్యానించారు'],
-  reply: ['social', 'New reply', '{name} replied to your comment', 'కొత్త సమాధానం', '{name} మీ వ్యాఖ్యకు సమాధానమిచ్చారు'],
-  follow: ['social', 'New follower', '{name} started following you', 'కొత్త ఫాలోవర్', '{name} మిమ్మల్ని ఫాలో అవుతున్నారు'],
-  follow_request: ['social', 'Follow request', '{name} asked to follow you', 'ఫాలో అభ్యర్థన', '{name} మిమ్మల్ని ఫాలో అవ్వాలనుకుంటున్నారు'],
-  follow_accepted: ['social', 'Request accepted', '{name} accepted your follow request', 'అభ్యర్థన అంగీకరించారు', '{name} మీ ఫాలో అభ్యర్థనను అంగీకరించారు'],
-  friend_request: ['social', 'Friend request', '{name} wants to be your friend', 'స్నేహ అభ్యర్థన', '{name} మీ స్నేహితులు కావాలనుకుంటున్నారు'],
-  friend_accepted: ['social', 'You are friends now', '{name} accepted your friend request. Say hello!', 'మీరిప్పుడు స్నేహితులు', '{name} మీ స్నేహ అభ్యర్థనను అంగీకరించారు. హలో చెప్పండి!'],
-  message: ['chats', '{name}', 'Sent you a message', '{name}', 'మీకు సందేశం పంపారు'],
-  club_approved: ['clubs', 'Fan club approved', '{club} is now live', 'ఫ్యాన్ క్లబ్ ఆమోదించబడింది', '{club} ఇప్పుడు అందుబాటులో ఉంది'],
-  club_rejected: ['clubs', 'Fan club not approved', '{club}: {reason}', 'ఫ్యాన్ క్లబ్ ఆమోదించలేదు', '{club}: {reason}'],
-  club_join_request: ['clubs', 'Join request', '{name} asked to join {club}', 'చేరిక అభ్యర్థన', '{name} {club}లో చేరాలనుకుంటున్నారు'],
-  club_joined: ['clubs', 'You are in', 'Your request to join {club} was accepted', 'మీరు చేరారు', '{club}లో చేరే మీ అభ్యర్థన అంగీకరించబడింది'],
-  club_join_rejected: ['clubs', 'Join request declined', 'Your request to join {club} was declined', 'అభ్యర్థన తిరస్కరించబడింది', '{club}లో చేరే మీ అభ్యర్థన తిరస్కరించబడింది'],
-  club_admin: ['clubs', 'Club admin update', 'Your admin role in {club} has changed', 'క్లబ్ అడ్మిన్ మార్పు', '{club}లో మీ అడ్మిన్ పాత్ర మారింది'],
-  club_announcement: ['clubs', '{club}', 'New announcement from the club', '{club}', 'క్లబ్ నుండి కొత్త ప్రకటన'],
-  club_room: ['clubs', 'Live now: {title}', '{name} started a meeting room in {club}. Come in and take a seat.', 'ఇప్పుడు లైవ్: {title}', '{name} {club}లో మీటింగ్ రూమ్ ప్రారంభించారు. లోపలికి రండి, సీటు తీసుకోండి.'],
-  cricket_start: ['cricket', '{match}', 'The match has started. Follow the live score.', '{match}', 'మ్యాచ్ మొదలైంది. లైవ్ స్కోర్ చూడండి.'],
-  cricket_innings: ['cricket', '{match}', '{other} made {score}. {batting} are batting now.', '{match}', '{other} స్కోరు {score}. ఇప్పుడు {batting} బ్యాటింగ్ చేస్తోంది.'],
-  cricket_passed: ['cricket', '{match}', '{batting} {score} have gone past {other} {target}.', '{match}', '{batting} {score} తో {other} {target} ను దాటింది.'],
-  job_approved: ['jobs', 'Job published', '{job} is now live', 'ఉద్యోగం ప్రచురించబడింది', '{job} ఇప్పుడు అందుబాటులో ఉంది'],
-  job_rejected: ['jobs', 'Job not approved', '{job}: {reason}', 'ఉద్యోగం ఆమోదించలేదు', '{job}: {reason}'],
-  job_correction_requested: ['jobs', 'Job needs changes', '{job}: {reason}', 'ఉద్యోగంలో మార్పులు అవసరం', '{job}: {reason}'],
-  job_closed: ['jobs', 'Job closed', '{job} is closed', 'ఉద్యోగం ముగిసింది', '{job} ముగిసింది'],
-  job_match: ['jobs', 'New job for you', '{job}', 'మీ కోసం కొత్త ఉద్యోగం', '{job}'],
-  job_applied: ['jobs', 'New applicant for job #{no}', '{name} applied for {job}', 'ఉద్యోగం #{no}కి కొత్త దరఖాస్తు', '{name} {job}కి దరఖాస్తు చేశారు'],
-  news: ['news', 'Cinema news', '{title}', 'సినిమా వార్తలు', '{title}'],
-  featured: ['featured', '{title}', '{message}', '{title}', '{message}'],
-  fotd_confirmed: ['payments', 'Fan of the Day booked', 'Your slot on {date} is confirmed', 'ఫ్యాన్ ఆఫ్ ది డే బుక్ అయింది', '{date}న మీ స్లాట్ నిర్ధారించబడింది'],
-  fotd_live: ['payments', 'You are Fan of the Day', 'Your placement is live now', 'ఈ రోజు ఫ్యాన్ మీరే', 'మీ ప్రదర్శన ఇప్పుడు ప్రారంభమైంది'],
-  fotd_changed: ['payments', 'Fan of the Day booking changed', 'Your booking for {date} was {status}', 'బుకింగ్‌లో మార్పు', '{date} బుకింగ్: {status}'],
-  subscription_active: ['payments', 'Membership active', 'Your {plan} membership is active', 'సభ్యత్వం ప్రారంభమైంది', 'మీ {plan} సభ్యత్వం ప్రారంభమైంది'],
-  subscription_expiring: ['payments', 'Membership ending soon', 'Your {plan} membership ends on {date}', 'సభ్యత్వం త్వరలో ముగుస్తుంది', 'మీ {plan} సభ్యత్వం {date}న ముగుస్తుంది'],
-  subscription_expired: ['payments', 'Membership ended', 'Your {plan} membership has ended', 'సభ్యత్వం ముగిసింది', 'మీ {plan} సభ్యత్వం ముగిసింది'],
-  payment_failed: ['payments', 'Payment not completed', 'Your payment was not completed', 'చెల్లింపు పూర్తి కాలేదు', 'మీ చెల్లింపు పూర్తి కాలేదు'],
-  payment_review: ['payments', 'Payment being checked', 'We received your payment and our team is checking it', 'చెల్లింపు పరిశీలనలో ఉంది', 'మీ చెల్లింపు అందింది, మా బృందం పరిశీలిస్తోంది'],
-  refund: ['payments', 'Refund update', 'Your refund was {status}', 'రీఫండ్ సమాచారం', 'మీ రీఫండ్: {status}'],
-  points: ['points', 'AB coins update', '{delta} AB coins: {reason}', 'AB కాయిన్ల సమాచారం', '{delta} AB కాయిన్లు: {reason}'],
-  referral: ['points', 'Referral update', 'Your referral was {status}', 'రిఫరల్ సమాచారం', 'మీ రిఫరల్: {status}'],
-  moderation: ['account', 'Moderation decision', '{action}. Reason: {reason}', 'మోడరేషన్ నిర్ణయం', '{action}. కారణం: {reason}'],
-  report_closed: ['account', 'Report reviewed', 'We reviewed the report you sent', 'ఫిర్యాదు పరిశీలించబడింది', 'మీరు పంపిన ఫిర్యాదును పరిశీలించాము'],
-  appeal: ['account', 'Appeal decision', 'Your appeal was {status}. {reason}', 'అప్పీల్ నిర్ణయం', 'మీ అప్పీల్: {status}. {reason}'],
-  account: ['account', 'Account update', '{message}', 'ఖాతా సమాచారం', '{message}'],
+  like: ['social', 'New reaction', '{name} reacted to your post', 'కొత్త స్పందన', '{name} మీ పోస్ట్‌కు స్పందించారు', 'नई प्रतिक्रिया', '{name} ने आपकी पोस्ट पर प्रतिक्रिया दी'],
+  comment: ['social', 'New comment', '{name} commented on your post', 'కొత్త వ్యాఖ్య', '{name} మీ పోస్ట్‌పై వ్యాఖ్యానించారు', 'नई टिप्पणी', '{name} ने आपकी पोस्ट पर टिप्पणी की'],
+  reply: ['social', 'New reply', '{name} replied to your comment', 'కొత్త సమాధానం', '{name} మీ వ్యాఖ్యకు సమాధానమిచ్చారు', 'नया जवाब', '{name} ने आपकी टिप्पणी का जवाब दिया'],
+  follow: ['social', 'New follower', '{name} started following you', 'కొత్త ఫాలోవర్', '{name} మిమ్మల్ని ఫాలో అవుతున్నారు', 'नया फ़ॉलोअर', '{name} ने आपको फ़ॉलो करना शुरू किया'],
+  follow_request: ['social', 'Follow request', '{name} asked to follow you', 'ఫాలో అభ్యర్థన', '{name} మిమ్మల్ని ఫాలో అవ్వాలనుకుంటున్నారు', 'फ़ॉलो अनुरोध', '{name} ने आपको फ़ॉलो करने का अनुरोध भेजा'],
+  follow_accepted: ['social', 'Request accepted', '{name} accepted your follow request', 'అభ్యర్థన అంగీకరించారు', '{name} మీ ఫాలో అభ్యర్థనను అంగీకరించారు', 'अनुरोध स्वीकार हुआ', '{name} ने आपका फ़ॉलो अनुरोध स्वीकार किया'],
+  friend_request: ['social', 'Friend request', '{name} wants to be your friend', 'స్నేహ అభ్యర్థన', '{name} మీ స్నేహితులు కావాలనుకుంటున్నారు', 'मित्रता अनुरोध', '{name} ने आपको मित्रता अनुरोध भेजा'],
+  friend_accepted: ['social', 'You are friends now', '{name} accepted your friend request. Say hello!', 'మీరిప్పుడు స్నేహితులు', '{name} మీ స్నేహ అభ్యర్థనను అంగీకరించారు. హలో చెప్పండి!', 'अब आप मित्र हैं', '{name} ने आपका मित्रता अनुरोध स्वीकार किया। हैलो कहें!'],
+  message: ['chats', '{name}', 'Sent you a message', '{name}', 'మీకు సందేశం పంపారు', '{name}', 'आपको एक संदेश भेजा'],
+  club_approved: ['clubs', 'Fan club approved', '{club} is now live', 'ఫ్యాన్ క్లబ్ ఆమోదించబడింది', '{club} ఇప్పుడు అందుబాటులో ఉంది', 'फ़ैन क्लब स्वीकृत', '{club} अब लाइव है'],
+  club_rejected: ['clubs', 'Fan club not approved', '{club}: {reason}', 'ఫ్యాన్ క్లబ్ ఆమోదించలేదు', '{club}: {reason}', 'फ़ैन क्लब स्वीकृत नहीं हुआ', '{club}: {reason}'],
+  club_join_request: ['clubs', 'Join request', '{name} asked to join {club}', 'చేరిక అభ్యర్థన', '{name} {club}లో చేరాలనుకుంటున్నారు', 'जुड़ने का अनुरोध', '{name} ने {club} में जुड़ने का अनुरोध किया'],
+  club_joined: ['clubs', 'You are in', 'Your request to join {club} was accepted', 'మీరు చేరారు', '{club}లో చేరే మీ అభ్యర్థన అంగీకరించబడింది', 'आप जुड़ गए', '{club} में जुड़ने का आपका अनुरोध स्वीकार हुआ'],
+  club_join_rejected: ['clubs', 'Join request declined', 'Your request to join {club} was declined', 'అభ్యర్థన తిరస్కరించబడింది', '{club}లో చేరే మీ అభ్యర్థన తిరస్కరించబడింది', 'जुड़ने का अनुरोध अस्वीकार', '{club} में जुड़ने का आपका अनुरोध अस्वीकार हुआ'],
+  club_admin: ['clubs', 'Club admin update', 'Your admin role in {club} has changed', 'క్లబ్ అడ్మిన్ మార్పు', '{club}లో మీ అడ్మిన్ పాత్ర మారింది', 'क्लब एडमिन में बदलाव', '{club} में आपकी एडमिन भूमिका बदल गई है'],
+  club_announcement: ['clubs', '{club}', 'New announcement from the club', '{club}', 'క్లబ్ నుండి కొత్త ప్రకటన', '{club}', 'क्लब की ओर से नई घोषणा'],
+  club_room: ['clubs', 'Live now: {title}', '{name} started a meeting room in {club}. Come in and take a seat.', 'ఇప్పుడు లైవ్: {title}', '{name} {club}లో మీటింగ్ రూమ్ ప్రారంభించారు. లోపలికి రండి, సీటు తీసుకోండి.', 'अभी लाइव: {title}', '{name} ने {club} में मीटिंग रूम शुरू किया। अंदर आएँ और अपनी सीट लें।'],
+  cricket_start: ['cricket', '{match}', 'The match has started. Follow the live score.', '{match}', 'మ్యాచ్ మొదలైంది. లైవ్ స్కోర్ చూడండి.', '{match}', 'मैच शुरू हो गया है। लाइव स्कोर देखें।'],
+  cricket_innings: ['cricket', '{match}', '{other} made {score}. {batting} are batting now.', '{match}', '{other} స్కోరు {score}. ఇప్పుడు {batting} బ్యాటింగ్ చేస్తోంది.', '{match}', '{other} का स्कोर {score}। अब {batting} की बल्लेबाज़ी है।'],
+  cricket_passed: ['cricket', '{match}', '{batting} {score} have gone past {other} {target}.', '{match}', '{batting} {score} తో {other} {target} ను దాటింది.', '{match}', '{batting} {score} के साथ {other} {target} से आगे निकल गई।'],
+  job_approved: ['jobs', 'Job published', '{job} is now live', 'ఉద్యోగం ప్రచురించబడింది', '{job} ఇప్పుడు అందుబాటులో ఉంది', 'नौकरी प्रकाशित हुई', '{job} अब लाइव है'],
+  job_rejected: ['jobs', 'Job not approved', '{job}: {reason}', 'ఉద్యోగం ఆమోదించలేదు', '{job}: {reason}', 'नौकरी स्वीकृत नहीं हुई', '{job}: {reason}'],
+  job_correction_requested: ['jobs', 'Job needs changes', '{job}: {reason}', 'ఉద్యోగంలో మార్పులు అవసరం', '{job}: {reason}', 'नौकरी में बदलाव ज़रूरी', '{job}: {reason}'],
+  job_closed: ['jobs', 'Job closed', '{job} is closed', 'ఉద్యోగం ముగిసింది', '{job} ముగిసింది', 'नौकरी बंद हुई', '{job} बंद हो गई है'],
+  job_match: ['jobs', 'New job for you', '{job}', 'మీ కోసం కొత్త ఉద్యోగం', '{job}', 'आपके लिए नई नौकरी', '{job}'],
+  job_applied: ['jobs', 'New applicant for job #{no}', '{name} applied for {job}', 'ఉద్యోగం #{no}కి కొత్త దరఖాస్తు', '{name} {job}కి దరఖాస్తు చేశారు', 'नौकरी #{no} के लिए नया आवेदन', '{name} ने {job} के लिए आवेदन किया'],
+  news: ['news', 'Cinema news', '{title}', 'సినిమా వార్తలు', '{title}', 'सिनेमा समाचार', '{title}'],
+  featured: ['featured', '{title}', '{message}', '{title}', '{message}', '{title}', '{message}'],
+  fotd_confirmed: ['payments', 'Fan of the Day booked', 'Your slot on {date} is confirmed', 'ఫ్యాన్ ఆఫ్ ది డే బుక్ అయింది', '{date}న మీ స్లాట్ నిర్ధారించబడింది', 'फ़ैन ऑफ़ द डे बुक हुआ', '{date} का आपका स्लॉट पक्का हो गया है'],
+  fotd_live: ['payments', 'You are Fan of the Day', 'Your placement is live now', 'ఈ రోజు ఫ్యాన్ మీరే', 'మీ ప్రదర్శన ఇప్పుడు ప్రారంభమైంది', 'आज के फ़ैन ऑफ़ द डे आप हैं', 'आपकी प्रोफ़ाइल अब दिखाई जा रही है'],
+  fotd_changed: ['payments', 'Fan of the Day booking changed', 'Your booking for {date} was {status}', 'బుకింగ్‌లో మార్పు', '{date} బుకింగ్: {status}', 'फ़ैन ऑफ़ द डे बुकिंग में बदलाव', '{date} की आपकी बुकिंग: {status}'],
+  subscription_active: ['payments', 'Membership active', 'Your {plan} membership is active', 'సభ్యత్వం ప్రారంభమైంది', 'మీ {plan} సభ్యత్వం ప్రారంభమైంది', 'सदस्यता शुरू हुई', 'आपकी {plan} सदस्यता शुरू हो गई है'],
+  subscription_expiring: ['payments', 'Membership ending soon', 'Your {plan} membership ends on {date}', 'సభ్యత్వం త్వరలో ముగుస్తుంది', 'మీ {plan} సభ్యత్వం {date}న ముగుస్తుంది', 'सदस्यता जल्द खत्म होगी', 'आपकी {plan} सदस्यता {date} को खत्म होगी'],
+  subscription_expired: ['payments', 'Membership ended', 'Your {plan} membership has ended', 'సభ్యత్వం ముగిసింది', 'మీ {plan} సభ్యత్వం ముగిసింది', 'सदस्यता खत्म हुई', 'आपकी {plan} सदस्यता खत्म हो गई है'],
+  payment_failed: ['payments', 'Payment not completed', 'Your payment was not completed', 'చెల్లింపు పూర్తి కాలేదు', 'మీ చెల్లింపు పూర్తి కాలేదు', 'भुगतान पूरा नहीं हुआ', 'आपका भुगतान पूरा नहीं हुआ'],
+  payment_review: ['payments', 'Payment being checked', 'We received your payment and our team is checking it', 'చెల్లింపు పరిశీలనలో ఉంది', 'మీ చెల్లింపు అందింది, మా బృందం పరిశీలిస్తోంది', 'भुगतान की जाँच हो रही है', 'हमें आपका भुगतान मिल गया है और हमारी टीम जाँच कर रही है'],
+  refund: ['payments', 'Refund update', 'Your refund was {status}', 'రీఫండ్ సమాచారం', 'మీ రీఫండ్: {status}', 'रिफ़ंड की जानकारी', 'आपका रिफ़ंड: {status}'],
+  points: ['points', 'AB coins update', '{delta} AB coins: {reason}', 'AB కాయిన్ల సమాచారం', '{delta} AB కాయిన్లు: {reason}', 'AB कॉइन की जानकारी', '{delta} AB कॉइन: {reason}'],
+  referral: ['points', 'Referral update', 'Your referral was {status}', 'రిఫరల్ సమాచారం', 'మీ రిఫరల్: {status}', 'रेफ़रल की जानकारी', 'आपका रेफ़रल: {status}'],
+  moderation: ['account', 'Moderation decision', '{action}. Reason: {reason}', 'మోడరేషన్ నిర్ణయం', '{action}. కారణం: {reason}', 'मॉडरेशन का फ़ैसला', '{action}। कारण: {reason}'],
+  report_closed: ['account', 'Report reviewed', 'We reviewed the report you sent', 'ఫిర్యాదు పరిశీలించబడింది', 'మీరు పంపిన ఫిర్యాదును పరిశీలించాము', 'रिपोर्ट की समीक्षा हुई', 'हमने आपकी भेजी रिपोर्ट की समीक्षा कर ली है'],
+  appeal: ['account', 'Appeal decision', 'Your appeal was {status}. {reason}', 'అప్పీల్ నిర్ణయం', 'మీ అప్పీల్: {status}. {reason}', 'अपील का फ़ैसला', 'आपकी अपील: {status}। {reason}'],
+  account: ['account', 'Account update', '{message}', 'ఖాతా సమాచారం', '{message}', 'खाते की जानकारी', '{message}'],
 }
 
 // Status and action codes in messages, written as words people use. Unknown codes are shown as they are.
@@ -72,11 +72,17 @@ const WORDS = {
     hide: 'మీ పోస్ట్ దాచబడింది', remove: 'మీ కంటెంట్ తొలగించబడింది', warning: 'మీకు హెచ్చరిక వచ్చింది', restrict: 'మీ ఖాతాపై పరిమితులు విధించబడ్డాయి',
     suspend: 'మీ ఖాతా నిలిపివేయబడింది', restore: 'మీ పోస్ట్ మళ్లీ కనిపిస్తోంది',
   },
+  hi: {
+    cancelled: 'रद्द', confirmed: 'पक्की', approved: 'स्वीकृत', rejected: 'अस्वीकृत', requested: 'अनुरोध मिला',
+    processing: 'प्रक्रिया शुरू', processed: 'पूरा हुआ', failed: 'पूरा नहीं हुआ', rewarded: 'इनाम मिल गया', upheld: 'फ़ैसला नहीं बदला', overturned: 'स्वीकार हुई',
+    hide: 'आपकी पोस्ट छिपा दी गई', remove: 'आपकी सामग्री हटा दी गई', warning: 'आपको चेतावनी मिली है', restrict: 'आपके खाते पर पाबंदी लगाई गई',
+    suspend: 'आपका खाता निलंबित किया गया', restore: 'आपकी पोस्ट फिर से दिख रही है',
+  },
 }
 // Plain dates (YYYY-MM-DD) are read in UTC so they never shift a day. Moments in time are shown in India's time zone.
 const dayFormat = (lang, timeZone) => new Intl.DateTimeFormat(`${lang}-IN`, { day: 'numeric', month: 'short', year: 'numeric', timeZone })
-const DAY = { en: dayFormat('en', 'UTC'), te: dayFormat('te', 'UTC') }
-const MOMENT = { en: dayFormat('en', 'Asia/Kolkata'), te: dayFormat('te', 'Asia/Kolkata') }
+const DAY = { en: dayFormat('en', 'UTC'), te: dayFormat('te', 'UTC'), hi: dayFormat('hi', 'UTC') }
+const MOMENT = { en: dayFormat('en', 'Asia/Kolkata'), te: dayFormat('te', 'Asia/Kolkata'), hi: dayFormat('hi', 'Asia/Kolkata') }
 
 /** A value as it should read in a message: dates such as 4 Dec 2026, and codes as words. */
 function word(value, lang) {
@@ -95,7 +101,8 @@ function word(value, lang) {
 export async function notify(tx, userIds, type, data, eventKey) {
   const ids = [userIds].flat().filter(Boolean)
   if (!ids.length) return
-  const [category, en, enBody, te, teBody] = T[type]
+  const [category, en, enBody, te, teBody, hi, hiBody] = T[type]
+  const texts = { en: [en, enBody], te: [te, teBody], hi: [hi, hiBody] }
   const fill = (s, lang) => s.replace(/\{(\w+)\}/g, (_, k) => word(data[k], lang)).slice(0, 300)
   const essential = CATEGORIES[category].essential
   const users = await tx.find('users', { id: { $in: ids }, status: { $in: ['active', 'restricted'] } }, { projection: { id: 1 } })
@@ -109,9 +116,10 @@ export async function notify(tx, userIds, type, data, eventKey) {
     const inApp = essential || (prefs?.in_app ?? on)
     const push = (essential || (prefs?.push ?? on)) && config.pushEnabled && device
     if (!inApp && !push) continue
-    const telugu = profile?.preferred_language === 'te'
+    const lang = texts[profile?.preferred_language] ? profile.preferred_language : 'en'
+    const [title, body] = texts[lang]
     await tx.insertIfNew('notifications', { user_id: userId, event_key: eventKey }, {
-      category, type, title: telugu ? fill(te, 'te') : fill(en, 'en'), body: telugu ? fill(teBody, 'te') : fill(enBody, 'en'),
+      category, type, title: fill(title, lang), body: fill(body, lang),
       data: { ...data, type }, in_app: inApp, read_at: null,
       push_status: push ? 'queued' : 'skipped', push_attempts: 0, push_next_at: push ? new Date() : null, push_error: null,
     })

@@ -133,7 +133,7 @@ export async function hydratePosts(posts, viewerId, tx = db) {
       is_mine: p.author_id === viewerId,
       author: authors.has(p.author_id) ? { ...authors.get(p.author_id), follow_status: followOf.get(p.author_id) ?? null } : null,
       club: club ? { id: club.id, name: club.name } : null,
-      movie: movie ? { id: movie.id, title: movie.title, title_te: movie.title_te, poster: movie.poster_media_id ?? null, poster_url: posterOf(movie) } : null,
+      movie: movie ? { id: movie.id, title: movie.title, title_te: movie.title_te, title_hi: movie.title_hi ?? '', poster: movie.poster_media_id ?? null, poster_url: posterOf(movie) } : null,
       media: links.filter((l) => l.post_id === p.id).map((l) => media.get(l.media_id)).filter(Boolean)
         .map((m) => ({ id: m.id, kind: m.kind, width: m.width, height: m.height, url: signedMediaUrl(m.id) })),
       reaction_count: reactionsOf.get(p.id) ?? 0, comment_count: commentsOf.get(p.id) ?? 0, share_count: sharesOf.get(p.id) ?? 0,

@@ -5,6 +5,7 @@ const from = (name) => `/admin/options/${name}`
 
 const name = { name: 'name', label: 'Name', required: true, max: 120 }
 const nameTe = { name: 'name_te', label: 'Name in Telugu', max: 120 }
+const nameHi = { name: 'name_hi', label: 'Name in Hindi', max: 120 }
 const title = { name: 'title', label: 'Title', required: true, max: 200 }
 const titleTe = { name: 'title_te', label: 'Title in Telugu', max: 200 }
 const active = { name: 'is_active', label: 'Show to members', type: 'checkbox', initial: true }
@@ -56,7 +57,7 @@ export const RESOURCES = {
     fields: [name, nameTe, { name: 'profession', label: 'Profession', type: 'select', required: true, options: PROFESSIONS },
       { name: 'bio', label: 'Short bio', type: 'textarea', max: 2000 }, { name: 'photo_media_id', label: 'Photo', type: 'media', nullable: true }, rights, active],
   },
-  genres: { title: 'Genres', one: 'genre', columns: [c('name', 'Name'), c('name_te', 'Telugu name')], fields: [name, nameTe] },
+  genres: { title: 'Genres', one: 'genre', columns: [c('name', 'Name'), c('name_te', 'Telugu name'), c('name_hi', 'Hindi name')], fields: [{ ...name, max: 60 }, { ...nameTe, max: 60 }, { ...nameHi, max: 60 }] },
   'ticket-providers': {
     title: 'Ticket providers', one: 'provider', description: 'Shown on Book Tickets. Removing a domain immediately hides every link that uses it.',
     columns: [c('name', 'Name'), c('description', 'Description'), c('domains', 'Approved domains'), c('sort_order', 'Position', 'number'), live],
@@ -104,7 +105,7 @@ export const RESOURCES = {
     fields: [{ ...name, max: 60 }, { ...nameTe, max: 60 }, { name: 'name_hi', label: 'Name in Hindi', max: 60 },
       { name: 'plan', label: 'Who can choose this', type: 'select', nullable: true, options: [{ id: 'regular', name: 'Premium (Regular plan or above)' }, { id: 'super', name: 'Super Premium (Super plan)' }], hint: 'Leave empty for titles every member can choose.' }, order, active],
   },
-  'job-categories': { title: 'Job categories', one: 'category', columns: [c('name', 'Name'), c('name_te', 'Telugu name'), live], fields: [name, nameTe, active] },
+  'job-categories': { title: 'Job categories', one: 'category', columns: [c('name', 'Name'), c('name_te', 'Telugu name'), c('name_hi', 'Hindi name'), live], fields: [{ ...name, max: 80 }, { ...nameTe, max: 80 }, { ...nameHi, max: 80 }, active] },
   'news-sources': {
     title: 'Approved news sources', one: 'source', editPermission: 'news_publish', description: 'News can only link to the sources on this list.',
     columns: [c('name', 'Publisher'), c('domains', 'Approved domains'), c('feed_url', 'Feed'), c('permission_note', 'Permission'), c('is_active', 'Approved', 'bool')],
@@ -169,9 +170,9 @@ export const RESOURCES = {
   'subscription-plans': {
     title: 'Plans', one: 'plan', noDelete: true, description: 'Changes apply to new purchases only. Turn a plan off to stop selling it.',
     columns: [c('name', 'Name'), c('price', 'Price', 'money'), c('validity_days', 'Days', 'number'), c('fotd_discount_percent', 'Fan of the Day discount %', 'number'), c('can_hide_club_posts', 'Can hide posts', 'bool'), c('is_active', 'On sale', 'bool')],
-    fields: [{ name: 'key', label: 'Plan ID', required: true, max: 30, hint: 'Lowercase letters, numbers and underscores.' }, { ...name, max: 60 }, { ...nameTe, max: 60 },
+    fields: [{ name: 'key', label: 'Plan ID', required: true, max: 30, hint: 'Lowercase letters, numbers and underscores.' }, { ...name, max: 60 }, { ...nameTe, max: 60 }, { ...nameHi, max: 60 },
       { name: 'price', label: 'Price (₹)', type: 'rupees', min: 1, required: true }, { name: 'validity_days', label: 'Validity in days', type: 'number', min: 1, required: true },
-      { name: 'benefits', label: 'Benefits', type: 'lines', hint: 'One per line.' }, { name: 'benefits_te', label: 'Benefits in Telugu', type: 'lines', hint: 'One per line.' },
+      { name: 'benefits', label: 'Benefits', type: 'lines', hint: 'One per line.' }, { name: 'benefits_te', label: 'Benefits in Telugu', type: 'lines', hint: 'One per line.' }, { name: 'benefits_hi', label: 'Benefits in Hindi', type: 'lines', hint: 'One per line.' },
       { name: 'fotd_discount_percent', label: 'Fan of the Day discount (%)', type: 'number', min: 0 },
       { name: 'can_post_in_clubs', label: 'Can post in fan clubs', type: 'checkbox', initial: true },
       { name: 'animated_reactions', label: 'Can use animated reactions', type: 'checkbox', initial: true },
@@ -188,7 +189,7 @@ export const RESOURCES = {
   },
   'points-rewards': {
     title: 'Rewards', one: 'reward', description: 'Movie ticket vouchers are sent by hand by the team after a member asks for one. A reward someone has already asked for can’t be deleted, so turn it off instead.', columns: [c('name', 'Name'), c('cost', 'AB coins', 'number'), live],
-    fields: [name, nameTe, { name: 'description', label: 'Description', type: 'textarea', max: 500 }, { name: 'cost', label: 'Cost in AB coins', type: 'number', min: 1, required: true }, { ...active, initial: false }],
+    fields: [name, nameTe, nameHi, { name: 'description', label: 'Description', type: 'textarea', max: 500 }, { name: 'cost', label: 'Cost in AB coins', type: 'number', min: 1, required: true }, { ...active, initial: false }],
   },
   stickers: {
     title: 'Stickers', one: 'sticker',

@@ -251,8 +251,8 @@ export function MembershipScreen() {
       {plans.data?.items.map(plan => {
         const offer = promo?.results[plan.id];
         const benefits =
-          language === 'te' && plan.benefits_te.length
-            ? plan.benefits_te
+          plan[`benefits_${language}`]?.length
+            ? plan[`benefits_${language}`]
             : plan.benefits;
         return (
           <View key={plan.id} style={s.panel}>

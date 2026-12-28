@@ -301,7 +301,7 @@ export async function currentSubscription(userId, tx = db) {
     tx.one('subscriptions', { user_id: userId, status: 'active' }, { sort: { expires_at: -1 } }),
   ])
   return {
-    id: sub.id, key: plan.key, name: plan.name, name_te: plan.name_te, benefits: plan.benefits, benefits_te: plan.benefits_te,
+    id: sub.id, key: plan.key, name: plan.name, name_te: plan.name_te, name_hi: plan.name_hi ?? '', benefits: plan.benefits, benefits_te: plan.benefits_te, benefits_hi: plan.benefits_hi ?? [],
     fotd_discount_percent: plan.fotd_discount_percent, can_post_in_clubs: plan.can_post_in_clubs, animated_reactions: plan.animated_reactions,
     can_hide_club_posts: plan.can_hide_club_posts, verified_badge: Boolean(plan.verified_badge), starts_at: sub.starts_at, expires_at: last.expires_at,
   }
@@ -356,8 +356,8 @@ s.get('/subscriptions/plans', { summary: 'Available plans, benefits and terms, w
     enabled: paymentsAvailable && await setting('subscriptions_enabled'),
     fotd_discount_percent: discount?.percent ?? 0,
     items: (await db.find('subscription_plans', { is_active: true }, { sort: { sort_order: 1, name: 1 } })).map((p) => ({
-      id: p.id, key: p.key, name: p.name, name_te: p.name_te, price: p.price, your_price: discount ? discounted(p.price, discount.percent) : p.price,
-      validity_days: p.validity_days, benefits: p.benefits, benefits_te: p.benefits_te, fotd_discount_percent: p.fotd_discount_percent, terms: p.terms,
+      id: p.id, key: p.key, name: p.name, name_te: p.name_te, name_hi: p.name_hi ?? '', price: p.price, your_price: discount ? discounted(p.price, discount.percent) : p.price,
+      validity_days: p.validity_days, benefits: p.benefits, benefits_te: p.benefits_te, benefits_hi: p.benefits_hi ?? [], fotd_discount_percent: p.fotd_discount_percent, terms: p.terms,
     })),
   }
 })
@@ -369,7 +369,7 @@ s.get('/subscriptions/me', { summary: 'Your current plan and past plans', auth: 
   return {
     current: await currentSubscription(user.id),
     history: rows.map((x) => ({
-      id: x.id, name: plans.get(x.plan_id)?.name, name_te: plans.get(x.plan_id)?.name_te,
+      id: x.id, name: plans.get(x.plan_id)?.name, name_te: plans.get(x.plan_id)?.name_te, name_hi: plans.get(x.plan_id)?.name_hi ?? '',
       status: x.status === 'active' && x.expires_at <= now ? 'expired' : x.status, starts_at: x.starts_at, expires_at: x.expires_at,
     })),
   }

@@ -140,12 +140,12 @@ async function saveProfile(tx, userId, body) {
   }
 }
 
-/** Favourite stars, movies and genres, each as { id, name, name_te }, sorted by name. */
+/** Favourite stars, movies and genres, each as { id, name, name_te, name_hi }, sorted by name. */
 async function favouritesOf(userId, tx = db) {
   const rows = await tx.find('user_favourites', { user_id: userId })
   const pick = async (type, collection, nameField, nameTeField) => {
     const found = await byId(collection, rows.map((f) => f[`${type}_id`]), tx)
-    return [...found.values()].map((x) => ({ id: x.id, name: x[nameField], name_te: x[nameTeField] ?? '' })).sort((a, b) => a.name.localeCompare(b.name))
+    return [...found.values()].map((x) => ({ id: x.id, name: x[nameField], name_te: x[nameTeField] ?? '', name_hi: x[`${nameField}_hi`] ?? '' })).sort((a, b) => a.name.localeCompare(b.name))
   }
   return {
     favourite_celebrities: await pick('celebrity', 'celebrities', 'name', 'name_te'),
@@ -417,7 +417,7 @@ p.get('/profiles/:id', { summary: 'View a profile by id or username. Private pro
     links: { instagram: own.instagram_url ?? null, youtube: own.youtube_url ?? null }, interests: own.interests,
     // A picture for each club: the star's photo for a star's club, otherwise the cover.
     clubs: shown.map((c) => ({ id: c.id, name: c.name, is_official: Boolean(c.is_official), field: c.field ?? 'movies', photo_url: publicMediaUrl(stars.get(c.celebrity_id)?.photo_media_id ?? c.cover_media_id) })),
-    plan: subscription && { name: subscription.name, name_te: subscription.name_te },
+    plan: subscription && { name: subscription.name, name_te: subscription.name_te, name_hi: subscription.name_hi },
   }
 })
 
