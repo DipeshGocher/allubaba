@@ -1,4 +1,4 @@
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Keyboard, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { GoldCard, Logo } from '../components/brand';
@@ -112,7 +112,6 @@ function LoginBanners() {
 export function LoginScreen() {
   const { t, signedIn } = useApp();
   const navigation = useNavigation();
-  const route = useRoute();
   const errorText = useErrorText();
   const phoneInput = useRef(null);
   const page = useRef(null);
@@ -129,9 +128,6 @@ export function LoginScreen() {
     };
   }, []);
   const [phone, setPhone] = useState('');
-  // Create Account opens the Registration screen (the client's testing sheet, 19 Dec 2026). It checks the number with a
-  // code, then a new number goes straight on to the registration form.
-  const creating = route.name === 'Register';
   const phoneOk = isMobile(phone);
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
@@ -167,7 +163,7 @@ export function LoginScreen() {
 
   return (
     <Page style={s.loginPage} scrollRef={page}>
-      {creating ? null : <LoginBanners />}
+      <LoginBanners />
       <View style={s.brand}>
         <Logo size={40} />
         <Txt style={s.brandTag} color={colors.accent}>
@@ -180,12 +176,12 @@ export function LoginScreen() {
       <LanguageChoice />
       <GoldCard style={s.card}>
         <Txt kind="label" color={colors.cream}>
-          {t(creating ? 'login.createTitle' : 'login.title')}
+          {t('login.title')}
         </Txt>
         {!challenge ? (
           <>
             <Txt kind="small" color={colors.muted}>
-              {t(creating ? 'auth.phone' : 'login.phone')}
+              {t('login.phone')}
             </Txt>
             <View style={s.phoneRow}>
               <Txt kind="label" color={colors.cream} style={s.prefix}>
@@ -206,7 +202,7 @@ export function LoginScreen() {
               />
             </View>
             <Button
-              title={wait > 0 ? t('auth.resendIn', { n: wait }) : t(creating ? 'login.create' : 'login.continue')}
+              title={wait > 0 ? t('auth.resendIn', { n: wait }) : t('login.continue')}
               busy={send.isPending}
               disabled={wait > 0 || !phoneOk}
               onPress={sendAgain}
@@ -217,7 +213,7 @@ export function LoginScreen() {
               </Txt>
             ) : (
               <Txt kind="small" color={colors.muted} style={s.center}>
-                {t(creating ? 'login.createNote' : 'login.otpNote')}
+                {t('login.otpNote')}
               </Txt>
             )}
           </>
@@ -227,7 +223,7 @@ export function LoginScreen() {
               {t('auth.sent', { phone })}
             </Txt>
             <CodeField value={code} onChange={setCode} autoFocus />
-            <Button title={t(creating ? 'login.verifyCreate' : 'auth.signIn')} busy={verify.isPending} disabled={code.length !== 6} onPress={() => verify.mutate()} />
+            <Button title={t('auth.signIn')} busy={verify.isPending} disabled={code.length !== 6} onPress={() => verify.mutate()} />
             <Row style={s.wrap}>
               <Button
                 kind="secondary"
@@ -257,15 +253,15 @@ export function LoginScreen() {
         </Row>
       </GoldCard>
       <Txt kind="small" color={colors.ink} style={s.center}>
-        {t(creating ? 'login.have' : 'login.new')}{' '}
+        {t('login.new')}{' '}
         <Txt
           kind="small"
           color={colors.accent}
           style={s.bold}
           accessibilityRole="button"
-          onPress={() => navigation.replace(creating ? 'Login' : 'Register')}
+          onPress={() => navigation.replace('Register')}
         >
-          {t(creating ? 'login.signInInstead' : 'login.create')}
+          {t('login.create')}
         </Txt>
       </Txt>
       <Txt kind="small" color={colors.muted} style={s.center}>

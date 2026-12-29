@@ -1,6 +1,6 @@
 import { isMobile, phoneDigits } from '@app/lib/phone'
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, verifyOtp } from '../api/client'
 import { GoldCard, Logo } from '../components/brand'
 import { CodeField, LanguageChoice } from '../components/shared'
@@ -44,9 +44,6 @@ export function LoginPage() {
   const errorText = useErrorText()
   const phoneInput = useRef(null)
   const [phone, setPhone] = useState('')
-  // Create Account opens the Registration page (the client's testing sheet, 19 Dec 2026). It checks the number with a
-  // code, then a new number goes straight on to the registration form.
-  const creating = useLocation().pathname === '/register'
   const [code, setCode] = useState('')
   const [challenge, setChallenge] = useState(null)
   const [wait, setWait] = useCountdown()
@@ -68,7 +65,7 @@ export function LoginPage() {
   if (status === 'signed_in') return <Navigate to={safeNext(params.get('next'))} replace />
   return (
     <div className="login">
-      {!creating && <LoginBanners />}
+      <LoginBanners />
       <div className="login-brand">
         <h1 className="login-name"><Logo size={40} /></h1>
         <span className="login-tag">FANS • CONNECT • CELEBRATE</span>
@@ -76,27 +73,27 @@ export function LoginPage() {
       </div>
       <LanguageChoice />
       <GoldCard className="login-card">
-        <Txt kind="label" color="cream" as="h2">{t(creating ? 'login.createTitle' : 'login.title')}</Txt>
+        <Txt kind="label" color="cream" as="h2">{t('login.title')}</Txt>
         {!challenge ? (
           <form className="login-form" onSubmit={(e) => { e.preventDefault(); if (isMobile(phone)) sendAgain() }}>
-            <Txt kind="small" color="muted" as="label" htmlFor="login-phone">{t(creating ? 'auth.phone' : 'login.phone')}</Txt>
+            <Txt kind="small" color="muted" as="label" htmlFor="login-phone">{t('login.phone')}</Txt>
             <div className="login-phone">
               <Txt kind="label" color="cream">IN +91</Txt>
               <span className="login-prefix-line" />
               <input id="login-phone" ref={phoneInput} value={phone} onChange={(e) => setPhone(phoneDigits(e.target.value))} type="tel" autoComplete="tel" inputMode="numeric"
                 placeholder={t('login.placeholder')} />
             </div>
-            <Button type="submit" title={wait > 0 ? t('auth.resendIn', { n: wait }) : t(creating ? 'login.create' : 'login.continue')} busy={send.isPending}
+            <Button type="submit" title={wait > 0 ? t('auth.resendIn', { n: wait }) : t('login.continue')} busy={send.isPending}
               disabled={wait > 0 || !isMobile(phone)} />
             {phone.length === 10 && !isMobile(phone)
               ? <Txt kind="small" color="bad" className="centered" role="alert">{t('login.badPhone')}</Txt>
-              : <Txt kind="small" color="muted" className="centered">{t(creating ? 'login.createNote' : 'login.otpNote')}</Txt>}
+              : <Txt kind="small" color="muted" className="centered">{t('login.otpNote')}</Txt>}
           </form>
         ) : (
           <form className="login-form" onSubmit={(e) => { e.preventDefault(); verify.mutate() }}>
             <Txt kind="small" color="muted">{t('auth.sent', { phone })}</Txt>
             <CodeField value={code} onChange={setCode} autoFocus />
-            <Button type="submit" title={t(creating ? 'login.verifyCreate' : 'auth.signIn')} busy={verify.isPending} disabled={code.length !== 6} />
+            <Button type="submit" title={t('auth.signIn')} busy={verify.isPending} disabled={code.length !== 6} />
             <Row className="wrap">
               <Button kind="secondary" title={wait > 0 ? t('auth.resendIn', { n: wait }) : t('auth.resend')} disabled={wait > 0} busy={send.isPending} onClick={sendAgain} />
               <Button kind="secondary" title={t('auth.change')} onClick={() => { setChallenge(null); verify.reset() }} />
@@ -108,9 +105,9 @@ export function LoginPage() {
         <Row className="login-secure"><Icon name="shield-check" size={16} color="accent" /><Txt kind="small">{t('login.secure')}</Txt></Row>
       </GoldCard>
       <Txt kind="small" className="centered">
-        {t(creating ? 'login.have' : 'login.new')}{' '}
-        <Press className="inline-link" onClick={() => navigate({ pathname: creating ? '/login' : '/register', search: params.toString() }, { replace: true })}>
-          <Txt kind="small" color="accent" as="span" className="bold">{t(creating ? 'login.signInInstead' : 'login.create')}</Txt>
+        {t('login.new')}{' '}
+        <Press className="inline-link" onClick={() => navigate({ pathname: '/register', search: params.toString() }, { replace: true })}>
+          <Txt kind="small" color="accent" as="span" className="bold">{t('login.create')}</Txt>
         </Press>
       </Txt>
       <Txt kind="small" color="muted" className="centered">

@@ -36,10 +36,17 @@
     position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: 1.25rem .75rem .75rem; background: var(--night); color: #fff;
     > .brand { padding: 0 .75rem 1rem; }
     nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: #74527f transparent; }
-    nav a {
-      display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; border-radius: 8px; color: #e9ddec; text-decoration: none;
+    nav a, nav button.nav-toggle {
+      display: flex; align-items: center; gap: .75rem; width: 100%; padding: .5rem .75rem; border: 0; border-radius: 8px;
+      background: none; color: #e9ddec; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
       &:hover { background: var(--night-2); }
       &.active { background: var(--turmeric); color: var(--night); font-weight: 650; }
+    }
+    .nav-chevron { margin-left: auto; opacity: .8; }
+    .nav-sub {
+      display: grid; gap: 2px; margin: .25rem 0 .35rem 1.25rem; padding-left: .65rem; border-left: 1px solid #74527f;
+      a { padding: .35rem .65rem; font-size: .88rem; color: #d6c3dc; }
+      a.active { background: rgba(247, 179, 43, .18); color: var(--turmeric); font-weight: 600; }
     }
     :focus-visible { outline-color: #fff; outline-offset: -3px; }
   }

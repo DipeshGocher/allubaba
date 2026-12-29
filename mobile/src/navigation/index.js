@@ -19,7 +19,7 @@ import { takeNextScreen } from '../lib/nextScreen';
 import { listenForPush } from '../lib/push';
 import * as Account from '../screens/AccountScreens';
 import { LoginScreen } from '../screens/AuthScreens';
-import { OnboardingScreen } from '../screens/ProfileForm';
+import { OnboardingScreen, RegisterScreen } from '../screens/ProfileForm';
 import * as Cinema from '../screens/CinemaScreens';
 import * as Clubs from '../screens/ClubScreens';
 import * as Fotd from '../screens/FanOfTheDayScreens';
@@ -304,7 +304,7 @@ export default function Navigation() {
             />
             <Stack.Screen
               name="Register"
-              component={LoginScreen}
+              component={RegisterScreen}
               options={{ title: t('reg.title'), presentation: 'modal' }}
             />
             {SCREENS.map(([name, component, title]) => (

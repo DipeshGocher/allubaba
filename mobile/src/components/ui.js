@@ -304,27 +304,30 @@ export function Dropdown({ options, value, onChange, label, placeholder, wide })
 }
 
 /** A card that rises from the bottom, with a title and a close button. The list scrolls inside it. */
-export function Sheet({ title, onClose, footer, children }) {
+/** typing: the sheet has a text box, so it moves up above the keyboard. */
+export function Sheet({ title, onClose, footer, typing, children }) {
   const { t } = useApp();
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} visible>
-      <Pressable style={s.sheetShade} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
-      <View style={[s.sheet, { paddingBottom: insets.bottom + 12 }]}>
-        <View style={s.sheetHandle} />
-        <View style={s.row}>
-          <Txt kind="heading" color={colors.cream} style={s.flex}>
-            {title}
-          </Txt>
-          <View style={s.sheetClose}>
-            <IconButton icon="x" size={20} color={colors.muted} label={t('common.close')} onPress={onClose} />
+      <KeyboardAvoidingView behavior="padding" enabled={Boolean(typing)} style={s.flex}>
+        <Pressable style={s.sheetShade} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
+        <View style={[s.sheet, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={s.sheetHandle} />
+          <View style={s.row}>
+            <Txt kind="heading" color={colors.cream} style={s.flex}>
+              {title}
+            </Txt>
+            <View style={s.sheetClose}>
+              <IconButton icon="x" size={20} color={colors.muted} label={t('common.close')} onPress={onClose} />
+            </View>
           </View>
+          <ScrollView style={s.sheetList} contentContainerStyle={s.sheetOptions} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+          {footer}
         </View>
-        <ScrollView style={s.sheetList} contentContainerStyle={s.sheetOptions}>
-          {children}
-        </ScrollView>
-        {footer}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

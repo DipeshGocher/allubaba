@@ -75,7 +75,7 @@ live('with the local API', () => {
       // navigate('Tabs') ends on the chosen tab, so only the route-name check differs.
       if (!String(e.message).includes('"Tabs"') || navigationRef.getCurrentRoute().name !== name) throw e;
     });
-    for (const name of ['Alerts', 'Me', 'MovieNews', 'Ott', 'News', 'Watch', 'Jobs', 'Movies', 'Celebrities', 'FanOfTheDay', 'Search', 'Settings', 'Grievance', 'Login']) {
+    for (const name of ['Alerts', 'Me', 'MovieNews', 'Ott', 'News', 'Watch', 'Jobs', 'Movies', 'Celebrities', 'FanOfTheDay', 'Search', 'Settings', 'Grievance', 'Login', 'Register']) {
       await open(name);
     }
   });

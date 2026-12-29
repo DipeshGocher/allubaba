@@ -868,9 +868,6 @@ export const hindi = {
   'web.notFound': 'यह पेज मौजूद नहीं है।',
   'web.home': 'होम पर जाएँ',
   'web.details': 'विवरण',
-  'login.createTitle': 'अपना अकाउंट बनाएँ',
-  'login.createNote': 'आपका नंबर जाँचने के लिए हम कोड भेजेंगे। फिर अपनी प्रोफ़ाइल भरें।',
-  'login.verifyCreate': 'पुष्टि करें और आगे बढ़ें',
   'login.badPhone': '6, 7, 8 या 9 से शुरू होने वाला 10 अंकों का मोबाइल नंबर डालें।',
   'login.have': 'पहले से अकाउंट है?',
   'login.signInInstead': 'लॉगिन',
@@ -1126,4 +1123,6 @@ export const hindi = {
   'room.micFailed': 'माइक चालू नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
   'papers.access.login': 'लॉगिन ज़रूरी',
   'papers.access.subscription': 'सब्सक्रिप्शन',
+  'reg.verifyTitle': 'अपना नंबर सत्यापित करें',
+  'reg.haveAccount': 'इस नंबर से पहले से खाता है, इसलिए हमने आपको साइन इन कर दिया।',
 };

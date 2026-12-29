@@ -31,9 +31,11 @@ import {
 import { useApp } from '../context/AppContext';
 import { useAction, useErrorText, useFormat, useGet } from '../hooks';
 import { Alert } from '../lib/alert';
-import { api } from '../lib/api';
+import { api, verifyOtp } from '../lib/api';
 import { setNextScreen } from '../lib/nextScreen';
+import { isMobile, phoneDigits } from '../lib/phone';
 import { colors, glow } from '../theme';
+import { CodeField, useCountdown } from './AuthScreens';
 
 // The registration form the client sent on 2 Dec 2026. Editing a profile uses the same form.
 // Matches module/user/pages/ProfileForm.jsx on the website, so change both together.
@@ -221,11 +223,39 @@ function StarStrip({ value, onChange, field }) {
 const Instagram = () => <BrandIcon name="instagram" size={24} />;
 const YouTube = () => <BrandIcon name="youtube" size={24} />;
 
+/** Asks for the code that was sent to a new member's phone. */
+function CodeSheet({ phone, code, onChange, onVerify, onResend, onClose, wait, verifying, sending, error }) {
+  const { t } = useApp();
+  const errorText = useErrorText();
+  return (
+    <Sheet title={t('reg.verifyTitle')} onClose={onClose} typing>
+      <Txt kind="small" color={colors.muted}>
+        {t('auth.sent', { phone })}
+      </Txt>
+      <CodeField value={code} onChange={onChange} autoFocus />
+      {error && <Notice bad>{errorText(error)}</Notice>}
+      <Button title={t('reg.register')} busy={verifying} disabled={code.length !== 6} onPress={onVerify} />
+      <Button
+        kind="secondary"
+        title={wait > 0 ? t('auth.resendIn', { n: wait }) : t('auth.resend')}
+        disabled={wait > 0}
+        busy={sending}
+        onPress={onResend}
+      />
+      <Button kind="secondary" title={t('auth.change')} onPress={onClose} />
+    </Sheet>
+  );
+}
+
 const PLAN_RANK = { regular: 1, super: 2 };
 
-export function ProfileForm({ mode }) {
+const NOBODY = {};
+
+/** guest: a new visitor fills in the form first, and their number is checked with a code when they press Register. */
+export function ProfileForm({ mode, guest = false }) {
   const register = mode === 'register';
-  const { t, user, language, setLanguage, languages, setUser, signOut, pick, settings } = useApp();
+  const { t, user: account, loadUser, signedIn, language, setLanguage, languages, setUser, signOut, pick, settings } = useApp();
+  const user = account ?? NOBODY;
   const navigation = useNavigation();
   const errorText = useErrorText();
   const { money } = useFormat();
@@ -286,12 +316,20 @@ export function ProfileForm({ mode }) {
 
   const designationId = form.designation_id;
 
-  const upload = useAction(asset => api.upload(asset, 'avatar'), {
-    onSuccess: media => {
-      set('avatar_media_id')(media.id);
-      setPhoto(media.url);
-    },
-  });
+  const uploadPhoto = async asset => {
+    const media = await api.upload(asset, 'avatar');
+    set('avatar_media_id')(media.id);
+    return media;
+  };
+  const upload = useAction(uploadPhoto, { onSuccess: media => setPhoto(media.url) });
+  // Guests can't upload yet, so their photo waits here until their number is checked.
+  const waitingPhoto = useRef(null);
+  const takePhoto = asset => {
+    if (!guest) return upload.mutate(asset);
+    waitingPhoto.current = asset;
+    set('avatar_media_id')(null);
+    return setPhoto(asset.uri);
+  };
   // Tapping the photo offers the camera or the gallery (the client's testing sheet: no separate buttons).
   const askPhoto = () =>
     Alert.alert(t('reg.choosePhoto'), undefined, [
@@ -304,12 +342,19 @@ export function ProfileForm({ mode }) {
     const result = await (camera ? launchCamera(options) : launchImageLibrary(options));
     if (result.didCancel) return;
     if (result.errorCode) Alert.alert(t(camera ? 'error.camera' : 'error.photos'));
-    else if (result.assets?.[0]) upload.mutate(result.assets[0]);
+    else if (result.assets?.[0]) takePhoto(result.assets[0]);
   }
 
   const directorIds = ids(directors);
   const save = useAction(
-    () => {
+    async () => {
+      let avatar = form.avatar_media_id;
+      if (guest) {
+        // The number may belong to someone who already registered. Their profile stays as it is.
+        const me = await api.get('/users/me');
+        if (me.onboarded_at) return { existing: true };
+        if (waitingPhoto.current && !avatar) avatar = (await uploadPhoto(waitingPhoto.current)).id;
+      }
       // Stars followed elsewhere in the app stay favourites. Only the directors shown here change.
       const others = ids(user.favourite_celebrities).filter(id => !directorIds.includes(id));
       const body = {
@@ -333,7 +378,7 @@ export function ProfileForm({ mode }) {
         genre_ids: form.genre_ids,
         job_category_ids: form.job_category_ids,
         interests: form.interests.split(',').map(x => x.trim()).filter(Boolean).slice(0, 15),
-        avatar_media_id: form.avatar_media_id,
+        avatar_media_id: avatar,
       };
       if (!register) return api.patch('/users/me', { ...body, bio: form.bio });
       const code = form.referral_code.trim();
@@ -342,14 +387,56 @@ export function ProfileForm({ mode }) {
     {
       quiet: true,
       refresh: ['/profiles', '/posts'],
-      onSuccess: updated => {
+      onSuccess: async updated => {
         // A paid plan chosen while signing up opens the membership plans once the app is ready.
-        if (register && form.plan_id) setNextScreen('Membership');
+        if (register && form.plan_id && !updated.existing) setNextScreen('Membership');
+        if (guest) {
+          unfinished.current = false;
+          await signedIn();
+          if (updated.existing) Alert.alert(t('reg.haveAccount'));
+          if (navigation.canGoBack()) navigation.goBack();
+          return;
+        }
         setUser(updated);
         if (!register) navigation.goBack();
       },
     },
   );
+  // Checking a guest's number. Once it is checked they are signed in, even if saving the form has to be tried again.
+  const [phone, setPhone] = useState('');
+  const [verified, setVerified] = useState(false);
+  const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState('');
+  const [wait, setWait] = useCountdown();
+  const unfinished = useRef(false);
+  const send = useAction(() => api.post('/auth/otp/request', { phone }), {
+    quiet: true,
+    onSuccess: result => {
+      setChallenge({ ...result, phone });
+      setCode('');
+      setWait(result.resendIn);
+      verify.reset();
+      setSheet('code');
+    },
+  });
+  const sendCode = () => send.mutate(undefined, { onError: e => e.details?.retryAfter && setWait(e.details.retryAfter) });
+  const verify = useAction(() => verifyOtp(challenge.challengeId, code), {
+    quiet: true,
+    onSuccess: () => {
+      unfinished.current = true;
+      setVerified(true);
+      setSheet(null);
+      save.mutate();
+    },
+  });
+  // Leaving the screen after the number was checked: the app then shows them as signed in, and asks for their profile.
+  useEffect(
+    () => () => {
+      if (unfinished.current) loadUser().catch(() => {});
+    },
+    [loadUser],
+  );
+
   const leave = useAction(() => signOut());
   // New members choose a designation and give their pincode, which is their address. Members from before can leave them empty.
   const username = form.username.trim();
@@ -368,7 +455,12 @@ export function ProfileForm({ mode }) {
     if (!complete) Alert.alert(t('reg.missing'));
     else if (!pincodeOk) Alert.alert(t('reg.missingPincode'));
     else if (register && pincodeUnknown) Alert.alert(t('reg.pincodeUnknown'));
-    else save.mutate();
+    else if (guest && !verified) {
+      if (!isMobile(phone)) Alert.alert(t('login.badPhone'));
+      // The code they already have still works.
+      else if (challenge?.phone === phone && wait > 0) setSheet('code');
+      else sendCode();
+    } else save.mutate();
   };
 
   const designation = designations.find(d => d.id === designationId);
@@ -395,7 +487,7 @@ export function ProfileForm({ mode }) {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={s.page}>
-      {register && (
+      {register && !guest && (
         <View style={[s.header, { paddingTop: insets.top + 6 }]}>
           <IconButton
             icon="chevron-left"
@@ -470,15 +562,39 @@ export function ProfileForm({ mode }) {
             <View style={s.mini}>
               <Txt style={s.miniLabel} color={colors.muted}>
                 {t('reg.phone')}
+                {guest && !verified && ' (+91)'}
+                {guest && !verified && <Star />}
               </Txt>
-              <View style={s.miniValue}>
-                <Txt color={colors.cream} style={s.flex} numberOfLines={1}>
-                  {user.phone?.replace(/^\+91/, '')}
-                </Txt>
-                <View accessible accessibilityLabel={t('reg.verified')}>
-                  <Icon name="circle-check" size={18} color={colors.good} />
+              {guest && !verified ? (
+                <>
+                  <TextInput
+                    value={phone}
+                    onChangeText={value => setPhone(phoneDigits(value))}
+                    keyboardType="phone-pad"
+                    autoComplete="tel"
+                    placeholder={t('login.placeholder')}
+                    placeholderTextColor={colors.muted}
+                    cursorColor={colors.accent}
+                    selectionColor={colors.accent}
+                    style={s.miniInput}
+                    accessibilityLabel={t('reg.phone')}
+                  />
+                  {(tried || phone.length === 10) && !isMobile(phone) ? (
+                    <Txt style={s.rowHint} color={colors.bad} accessibilityLiveRegion="polite">
+                      {t('login.badPhone')}
+                    </Txt>
+                  ) : null}
+                </>
+              ) : (
+                <View style={s.miniValue}>
+                  <Txt color={colors.cream} style={s.flex} numberOfLines={1}>
+                    {guest ? phone : user.phone?.replace(/^\+91/, '')}
+                  </Txt>
+                  <View accessible accessibilityLabel={t('reg.verified')}>
+                    <Icon name="circle-check" size={18} color={colors.good} />
+                  </View>
                 </View>
-              </View>
+              )}
             </View>
           </View>
         </View>
@@ -684,11 +800,11 @@ export function ProfileForm({ mode }) {
             ) : null}
           </View>
         )}
-        {save.error && <Notice bad>{errorText(save.error)}</Notice>}
+        {(save.error || (send.error && sheet !== 'code')) && <Notice bad>{errorText(save.error ?? send.error)}</Notice>}
         <Button
           title={register ? t('reg.register') : t('common.save')}
           icon={register ? 'user-plus' : 'check'}
-          busy={save.isPending}
+          busy={save.isPending || (send.isPending && sheet !== 'code')}
           onPress={submit}
           style={s.submit}
         />
@@ -703,6 +819,14 @@ export function ProfileForm({ mode }) {
               {t('legal.privacy')}
             </Txt>
             {t('reg.agreeEnd')}
+          </Txt>
+        )}
+        {guest && !verified && (
+          <Txt kind="small" color={colors.ink} style={s.agree}>
+            {t('login.have')}{' '}
+            <Txt kind="small" color={colors.accent} style={s.strong} accessibilityRole="button" onPress={() => navigation.replace('Login')}>
+              {t('login.signInInstead')}
+            </Txt>
           </Txt>
         )}
       </ScrollView>
@@ -726,6 +850,20 @@ export function ProfileForm({ mode }) {
           onClose={() => setSheet(null)}
         />
       )}
+      {sheet === 'code' && (
+        <CodeSheet
+          phone={phone}
+          code={code}
+          onChange={setCode}
+          wait={wait}
+          verifying={verify.isPending}
+          sending={send.isPending}
+          error={verify.error ?? send.error}
+          onVerify={() => verify.mutate()}
+          onResend={sendCode}
+          onClose={() => setSheet(null)}
+        />
+      )}
       {sheet === 'jobs' && (
         <ChoiceSheet
           title={t('reg.jobs')}
@@ -740,6 +878,8 @@ export function ProfileForm({ mode }) {
 }
 
 export const OnboardingScreen = () => <ProfileForm mode="register" />;
+/** Create Account: the whole form first, then the code. */
+export const RegisterScreen = () => <ProfileForm mode="register" guest />;
 export const EditProfileScreen = () => <ProfileForm mode="edit" />;
 
 const s = StyleSheet.create({

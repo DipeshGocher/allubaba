@@ -1,14 +1,16 @@
 import femaleAvatar from '@app/assets/avatars/female.png'
 import maleAvatar from '@app/assets/avatars/male.png'
 import { Alert } from '@app/lib/alert'
+import { isMobile, phoneDigits } from '@app/lib/phone'
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { api } from '../api/client'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { api, verifyOtp } from '../api/client'
 import { BrandIcon, Script } from '../components/brand'
+import { CodeField } from '../components/shared'
 import { MiniSwitch, Avatar, Button, Icon, IconButton, Notice, Press, Spinner, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useErrorText, useFormat, useGet, useGoBack } from '../hooks'
-import { handleOf, shrinkPhoto, socialUrl } from '../utils'
+import { useAction, useCountdown, useErrorText, useFormat, useGet, useGoBack } from '../hooks'
+import { handleOf, safeNext, shrinkPhoto, socialUrl } from '../utils'
 
 // The registration form the client sent on 2 Dec 2026. Editing a profile uses the same form.
 // Matches mobile/src/screens/ProfileForm.js, so change both together.
@@ -132,12 +134,41 @@ function PhotoInput({ inputRef, camera, onFile }) {
   )
 }
 
+/** Asks for the code that was sent to a new member's phone. */
+function CodeSheet({ phone, code, onChange, onVerify, onResend, onClose, wait, verifying, sending, error }) {
+  const { t } = useApp()
+  const errorText = useErrorText()
+  return (
+    <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={t('reg.verifyTitle')} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <button type="button" className="sheet-shade" aria-label={t('common.close')} onClick={onClose} />
+      <form className="sheet" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) onVerify() }}>
+        <span className="sheet-handle" />
+        <div className="sheet-head">
+          <Txt kind="heading" as="h2" className="flex">{t('reg.verifyTitle')}</Txt>
+          <IconButton icon="x" size={20} color="muted" label={t('common.close')} onClick={onClose} className="sheet-close" />
+        </div>
+        <Txt kind="small" color="muted">{t('auth.sent', { phone })}</Txt>
+        <CodeField value={code} onChange={onChange} autoFocus />
+        {error && <Notice bad>{errorText(error)}</Notice>}
+        <Button type="submit" title={t('reg.register')} busy={verifying} disabled={code.length !== 6} />
+        <Button kind="secondary" title={wait > 0 ? t('auth.resendIn', { n: wait }) : t('auth.resend')} disabled={wait > 0} busy={sending} onClick={onResend} />
+        <Button kind="secondary" title={t('auth.change')} onClick={onClose} />
+      </form>
+    </div>
+  )
+}
+
 const PLAN_RANK = { regular: 1, super: 2 }
 
-export function ProfileForm({ mode }) {
+const NOBODY = {}
+
+/** guest: a new visitor fills in the form first, and their number is checked with a code when they press Register. */
+export function ProfileForm({ mode, guest = false, onRegistered }) {
   const register = mode === 'register'
-  const { t, user, language, setLanguage, languages, setUser, signOut, pick, settings } = useApp()
+  const { t, user: account, loadUser, language, setLanguage, languages, setUser, signOut, pick, settings } = useApp()
+  const user = account ?? NOBODY
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const goBack = useGoBack()
   const errorText = useErrorText()
   const { money } = useFormat()
@@ -182,11 +213,29 @@ export function ProfileForm({ mode }) {
 
   const designationId = form.designation_id
 
-  const upload = useAction(async (file) => api.upload(await shrinkPhoto(file, 1024), 'avatar'), {
-    onSuccess: (media) => { set('avatar_media_id')(media.id); setPhoto(media.url) },
-  })
+  const uploadPhoto = async (file) => {
+    const media = await api.upload(await shrinkPhoto(file, 1024), 'avatar')
+    set('avatar_media_id')(media.id)
+    return media
+  }
+  const upload = useAction(uploadPhoto, { onSuccess: (media) => setPhoto(media.url) })
+  // Guests can't upload yet, so their photo waits here until their number is checked.
+  const waitingPhoto = useRef(null)
+  const choosePhoto = (file) => {
+    if (!guest) return upload.mutate(file)
+    waitingPhoto.current = file
+    set('avatar_media_id')(null)
+    return setPhoto(URL.createObjectURL(file))
+  }
   const directorIds = ids(directors)
-  const save = useAction(() => {
+  const save = useAction(async () => {
+    let avatar = form.avatar_media_id
+    if (guest) {
+      // The number may belong to someone who already registered. Their profile stays as it is.
+      const me = await api.get('/users/me')
+      if (me.onboarded_at) return { existing: true }
+      if (waitingPhoto.current && !avatar) avatar = (await uploadPhoto(waitingPhoto.current)).id
+    }
     // Stars followed elsewhere stay favourites. Only the directors shown here change.
     const others = ids(user.favourite_celebrities).filter((id) => !directorIds.includes(id))
     const body = {
@@ -196,7 +245,7 @@ export function ProfileForm({ mode }) {
       fan_of_celebrity_id: form.fan_of_celebrity_id, instagram_url: socialUrl(form.instagram, 'instagram'), youtube_url: socialUrl(form.youtube, 'youtube'),
       celebrity_ids: [...others, ...form.director_ids.filter((id) => directorIds.includes(id))], movie_ids: form.movie_ids, genre_ids: form.genre_ids,
       job_category_ids: form.job_category_ids, interests: form.interests.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 15),
-      avatar_media_id: form.avatar_media_id,
+      avatar_media_id: avatar,
     }
     if (!register) return api.patch('/users/me', { ...body, bio: form.bio })
     const code = form.referral_code.trim()
@@ -204,12 +253,38 @@ export function ProfileForm({ mode }) {
   }, {
     quiet: true, refresh: ['/profiles', '/posts'],
     onSuccess: (updated) => {
+      if (guest) {
+        unfinished.current = false
+        if (updated.existing) Alert.alert(t('reg.haveAccount'))
+        return onRegistered(Boolean(form.plan_id) && !updated.existing)
+      }
       setUser(updated)
       if (!register) goBack()
       // A paid plan chosen while signing up opens the membership plans.
       else if (form.plan_id) navigate('/membership')
+      return undefined
     },
   })
+
+  // Checking a guest's number. Once it is checked they are signed in, even if saving the form has to be tried again.
+  const [phone, setPhone] = useState('')
+  const [verified, setVerified] = useState(false)
+  const [challenge, setChallenge] = useState(null)
+  const [code, setCode] = useState('')
+  const [wait, setWait] = useCountdown()
+  const unfinished = useRef(false)
+  const send = useAction(() => api.post('/auth/otp/request', { phone }), {
+    quiet: true,
+    onSuccess: (result) => { setChallenge({ ...result, phone }); setCode(''); setWait(result.resendIn); verify.reset(); setSheet('code') },
+  })
+  const sendCode = () => send.mutate(undefined, { onError: (e) => e.details?.retryAfter && setWait(e.details.retryAfter) })
+  const verify = useAction(() => verifyOtp(challenge.challengeId, code), {
+    quiet: true,
+    onSuccess: () => { unfinished.current = true; setVerified(true); setSheet(null); save.mutate() },
+  })
+  // Leaving the page after the number was checked: the website then shows them as signed in, and asks for their profile.
+  useEffect(() => () => { if (unfinished.current) loadUser().catch(() => {}) }, [loadUser])
+
   const leave = useAction(() => signOut())
   // New members choose a designation and give their pincode, which is their address. Members from before can leave them empty.
   const username = form.username.trim()
@@ -228,9 +303,16 @@ export function ProfileForm({ mode }) {
     if (!complete) Alert.alert(t('reg.missing'))
     else if (!pincodeOk) Alert.alert(t('reg.missingPincode'))
     else if (register && pincodeUnknown) Alert.alert(t('reg.pincodeUnknown'))
-    else save.mutate()
+    else if (guest && !verified) {
+      if (!isMobile(phone)) Alert.alert(t('login.badPhone'))
+      // The code they already have still works.
+      else if (challenge?.phone === phone && wait > 0) setSheet('code')
+      else sendCode()
+    } else save.mutate()
   }
 
+  // The terms open beside a guest's form, so what they typed is kept.
+  const newTab = guest ? { target: '_blank' } : {}
   const designation = designations.find((d) => d.id === designationId)
   // Free titles are for everyone, Premium ones need a plan and Super Premium ones the Super plan.
   const myRank = PLAN_RANK[user.subscription?.key] ?? (subscribed ? 1 : 0)
@@ -251,7 +333,7 @@ export function ProfileForm({ mode }) {
 
   return (
     <div className="profile-form">
-      {register && (
+      {register && !guest && (
         <div className="form-header">
           <IconButton icon="chevron-left" size={26} color="cream" label={t('settings.signOut')} onClick={() => leave.mutate()} />
           <h1 className="form-title txt txt-label">{t('reg.title')}</h1>
@@ -274,12 +356,19 @@ export function ProfileForm({ mode }) {
               <Txt className="mini-label" color="muted" as="span">{t('reg.name')}<Star /></Txt>
               <input className="mini-input" value={form.display_name} onChange={(e) => set('display_name')(e.target.value)} maxLength={60} autoComplete="name" placeholder={t('reg.namePlaceholder')} />
             </label>
-            <div className="mini-field">
+            {guest && !verified ? (
+              <label className="mini-field">
+                <Txt className="mini-label" color="muted" as="span">{t('reg.phone')} (+91)<Star /></Txt>
+                <input className="mini-input" value={phone} onChange={(e) => setPhone(phoneDigits(e.target.value))} type="tel" inputMode="numeric" autoComplete="tel-national"
+                  placeholder={t('login.placeholder')} aria-required aria-invalid={tried && !isMobile(phone)} />
+                {(tried || phone.length === 10) && !isMobile(phone) ? <Txt className="form-hint" color="bad" as="span" role="alert">{t('login.badPhone')}</Txt> : null}
+              </label>
+            ) : <div className="mini-field">
               <Txt className="mini-label" color="muted" as="span">{t('reg.phone')}</Txt>
-              <span className="mini-value"><Txt color="cream" className="flex" lines={1}>{user.phone?.replace(/^\+91/, '')}</Txt><span role="img" aria-label={t('reg.verified')}><Icon name="circle-check" size={18} color="good" /></span></span>
-            </div>
+              <span className="mini-value"><Txt color="cream" className="flex" lines={1}>{guest ? phone : user.phone?.replace(/^\+91/, '')}</Txt><span role="img" aria-label={t('reg.verified')}><Icon name="circle-check" size={18} color="good" /></span></span>
+            </div>}
           </div>
-          <PhotoInput inputRef={gallery} onFile={(f) => upload.mutate(f)} />
+          <PhotoInput inputRef={gallery} onFile={choosePhoto} />
         </div>
         <FormRow icon="star" label={t('reg.displayName')} required problem={problems.username}>
           <RowInput value={form.username} onChange={(v) => set('username')(v.replace(/\s/g, ''))} maxLength={30} autoCapitalize="none" autoCorrect="off"
@@ -362,16 +451,24 @@ export function ProfileForm({ mode }) {
             {form.plan_id ? <Txt kind="small" color="muted">{t('reg.planNext')}</Txt> : null}
           </div>
         )}
-        {save.error && <Notice bad>{errorText(save.error)}</Notice>}
-        <Button title={register ? t('reg.register') : t('common.save')} icon={register ? 'user-plus' : 'check'} busy={save.isPending}
+        {(save.error || (send.error && sheet !== 'code')) && <Notice bad>{errorText(save.error ?? send.error)}</Notice>}
+        <Button title={register ? t('reg.register') : t('common.save')} icon={register ? 'user-plus' : 'check'} busy={save.isPending || (send.isPending && sheet !== 'code')}
           onClick={submit} className="form-submit" />
         {register && (
           <Txt kind="small" color="muted" className="centered">
             {t('reg.agree')}{' '}
-            <Press to="/legal/terms" className="inline-link"><Txt kind="small" color="accent" as="span">{t('reg.terms')}</Txt></Press>{' '}
+            <Press to="/legal/terms" {...newTab} className="inline-link"><Txt kind="small" color="accent" as="span">{t('reg.terms')}</Txt></Press>{' '}
             {t('reg.and')}{' '}
-            <Press to="/legal/privacy" className="inline-link"><Txt kind="small" color="accent" as="span">{t('legal.privacy')}</Txt></Press>
+            <Press to="/legal/privacy" {...newTab} className="inline-link"><Txt kind="small" color="accent" as="span">{t('legal.privacy')}</Txt></Press>
             {t('reg.agreeEnd')}
+          </Txt>
+        )}
+        {guest && !verified && (
+          <Txt kind="small" className="centered">
+            {t('login.have')}{' '}
+            <Press className="inline-link" onClick={() => navigate({ pathname: '/login', search: params.toString() }, { replace: true })}>
+              <Txt kind="small" color="accent" as="span" className="bold">{t('login.signInInstead')}</Txt>
+            </Press>
           </Txt>
         )}
       </div>
@@ -382,6 +479,10 @@ export function ProfileForm({ mode }) {
       {sheet === 'language' && (
         <ChoiceSheet title={t('reg.language')} options={languages.map((l) => ({ id: l.code, name: l.native_name }))} value={language} onChange={setLanguage} onClose={() => setSheet(null)} />
       )}
+      {sheet === 'code' && (
+        <CodeSheet phone={phone} code={code} onChange={setCode} wait={wait} verifying={verify.isPending} sending={send.isPending} error={verify.error ?? send.error}
+          onVerify={() => verify.mutate()} onResend={sendCode} onClose={() => setSheet(null)} />
+      )}
       {sheet === 'jobs' && (
         <ChoiceSheet title={t('reg.jobs')} options={named(categories)} value={form.job_category_ids} onChange={set('job_category_ids')} onClose={() => setSheet(null)} />
       )}
@@ -390,4 +491,12 @@ export function ProfileForm({ mode }) {
 }
 
 export const OnboardingPage = () => <ProfileForm mode="register" />
+/** Create Account: the whole form first, then the code. Signed-in members go back to the page they came from. */
+export function RegisterPage() {
+  const { status, signedIn } = useApp()
+  const [params] = useSearchParams()
+  const [choosePlan, setChoosePlan] = useState(false)
+  if (status === 'signed_in') return <Navigate to={choosePlan ? '/membership' : safeNext(params.get('next'))} replace />
+  return <ProfileForm mode="register" guest onRegistered={(plan) => { setChoosePlan(plan); return signedIn() }} />
+}
 export const EditProfilePage = () => <ProfileForm mode="edit" />

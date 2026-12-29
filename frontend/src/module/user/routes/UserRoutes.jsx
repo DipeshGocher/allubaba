@@ -19,7 +19,7 @@ import * as Market from '../pages/MarketPages'
 import { PortfolioPage, PublicPortfolioPage } from '../pages/PortfolioPage'
 import { HomePage } from '../pages/HomePage'
 import * as Profiles from '../pages/ProfilePages'
-import { EditProfilePage } from '../pages/ProfileForm'
+import { EditProfilePage, RegisterPage } from '../pages/ProfileForm'
 import * as Me from '../pages/MyProfile'
 import * as Explore from '../pages/ExplorePages'
 
@@ -63,7 +63,7 @@ const ROUTES = [
   ['/me/achievements', <Me.AchievementsPage />, 'about.achievements', member],
   ['/me/portfolio', <PortfolioPage />, 'about.portfolio', member],
   ['/login', <LoginPage />, 'ALLU BABA'],
-  ['/register', <LoginPage />, 'reg.title'],
+  ['/register', <RegisterPage />, 'reg.title'],
 
   ['/posts/:id', <Feed.PostPage />, 'screen.post', feed],
   ['/create', <Feed.CreatePostPage />, 'create.title', member],
