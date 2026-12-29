@@ -40,9 +40,13 @@ describe('Admin user ID and password', () => {
   test('is set after a code by SMS, and then signs in', async () => {
     const session = await signInWithCode(phone)
     assert.equal((await session.get('/auth/admin/credentials', 200)).body.login_id, null)
-    await session.put('/auth/admin/credentials', { login_id: 'allu.admin', password: 'short1' }, 400)
-    await session.put('/auth/admin/credentials', { login_id: 'allu.admin', password: 'lettersonly' }, 400)
-    await session.put('/auth/admin/credentials', { login_id: 'allu.admin', password: 'allu.admin99' }, 400)
+    await session.put('/auth/admin/credentials', { login_id: 'allu.admin', password: 'short' }, 400)
+    await session.put('/auth/admin/credentials', { login_id: 'abc', password: 'Cinema2026' }, 400)
+    // Any characters will do, so an email address works too.
+    for (const [id, password] of [['allubaba#@gmail.com', 'Stage@2026'], ['allu_admin', 'cinema'], ['admin@allu', '123456'], ['name@example.com', 'show#time']]) {
+      await session.put('/auth/admin/credentials', { login_id: id, password }, 200)
+      await login(id, password, 200)
+    }
     await session.put('/auth/admin/credentials', { login_id: 'Allu.Admin', password: 'Cinema2026' }, 200)
     assert.equal((await session.get('/auth/admin/credentials', 200)).body.login_id, 'allu.admin')
 

@@ -100,7 +100,7 @@ export default function LoginPage() {
           <>
             <h1>Admin sign in</h1>
             <p>Use your user ID and password.</p>
-            <Field id="login-id" label="User ID" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus maxLength={30} value={form.loginId} onChange={set('loginId')} />
+            <Field id="login-id" label="User ID" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus maxLength={100} value={form.loginId} onChange={set('loginId')} />
             <Field id="password" label="Password" type={passwordType} autoComplete="current-password" maxLength={100} value={form.password} onChange={set('password')} />
             {showBox}
             <button className="button primary wide" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
@@ -136,10 +136,10 @@ export default function LoginPage() {
           <>
             <h1>Choose your user ID and password</h1>
             <p>You’ll use these to sign in from now on. Other devices signed in to this admin account will be signed out.</p>
-            <Field id="login-id" label="User ID" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={!form.loginId} minLength={4} maxLength={30} value={form.loginId} onChange={set('loginId')}
-              hint="4 to 30 letters, numbers, dots, dashes or underscores." />
-            <Field id="new-password" label="New password" type={passwordType} autoComplete="new-password" minLength={8} maxLength={100} value={form.password} onChange={set('password')} hint="At least 8 characters, with letters and numbers." />
-            <Field id="repeat" label="New password again" type={passwordType} autoComplete="new-password" minLength={8} maxLength={100} value={form.repeat} onChange={set('repeat')} />
+            <Field id="login-id" label="User ID" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus={!form.loginId} minLength={4} maxLength={100} value={form.loginId} onChange={set('loginId')}
+              hint="A name or an email address, at least 4 characters." />
+            <Field id="new-password" label="New password" type={passwordType} autoComplete="new-password" minLength={6} maxLength={100} value={form.password} onChange={set('password')} hint="At least 6 characters. Symbols such as @ # _ are fine." />
+            <Field id="repeat" label="New password again" type={passwordType} autoComplete="new-password" minLength={6} maxLength={100} value={form.repeat} onChange={set('repeat')} />
             {showBox}
             <button className="button primary wide" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button>
           </>
