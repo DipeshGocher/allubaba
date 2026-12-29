@@ -138,9 +138,9 @@ const SCRYPT = { N: 32_768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
 const PASSWORD_TRIES = 5
 const TRY_MINUTES = 15
 const RESET_MINUTES = 15
-const loginId = z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{4,30}$/, 'Use 4 to 30 letters, numbers, dots, dashes or underscores for the user ID')
-const newPassword = z.string().min(8, 'Use at least 8 characters for the password').max(100)
-  .refine((v) => /[a-z]/i.test(v) && /\d/.test(v), 'Use both letters and numbers in the password')
+// Kept simple on purpose: any characters will do, so an email address works as the user ID. The limit on tries guards the sign-in.
+const loginId = z.string().trim().toLowerCase().min(4, 'Use at least 4 characters for the user ID').max(100)
+const newPassword = z.string().min(6, 'Use at least 6 characters for the password').max(100)
 
 async function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('base64url')
@@ -154,7 +154,7 @@ async function passwordMatches(password, stored) {
 
 r.post('/auth/admin/login', {
   summary: 'Sign in to the admin portal with a user ID and password', limit: 'strict',
-  body: z.object({ login_id: text(30), password: z.string().min(1).max(100), deviceName: text(100).optional() }),
+  body: z.object({ login_id: text(100), password: z.string().min(1).max(100), deviceName: text(100).optional() }),
 }, async ({ req, res, body }) => {
   const name = body.login_id.toLowerCase()
   const key = hmac(`admin-login:${name}`)
@@ -198,7 +198,6 @@ r.put('/auth/admin/credentials', {
   if (session.method !== 'otp' || Date.now() - session.created_at.getTime() > RESET_MINUTES * 60_000) {
     throw forbidden('Sign in with a code by SMS first, then set the password.', 'OTP_NEEDED')
   }
-  if (body.password.toLowerCase().includes(body.login_id)) throw badRequest('The password can’t contain the user ID.')
   const password_hash = await hashPassword(body.password)
   try {
     await transaction(async (tx) => {
