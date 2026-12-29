@@ -31,7 +31,7 @@ function AppBar({ title, isTab, isHome, isMe, plain }) {
       {!isTab && !plain && <IconButton icon="arrow-left" size={24} color="cream" label={t('common.back')} onClick={goBack} />}
       {isMe && <span className="appbar-crown"><Icon name="crown" size={24} color="accent" /></span>}
       {title === t('me.about') && <span className="appbar-crown-end"><Icon name="crown" size={24} color="accent" /></span>}
-      <span className={`appbar-title ${displayClass(title)}${brand ? ' appbar-brand' : ''}${!isTab && !plain ? ' appbar-small' : ''}`}>
+      <span className={`appbar-title ${displayClass(title)}${brand ? ' appbar-brand' : ''}${!isTab && !plain ? (title?.length > 20 ? ' appbar-small appbar-long' : ' appbar-small') : ''}`}>
         {isHome ? <><span className="mobile-only">{title}</span><span className="desktop-only">{t('tabs.Home')}</span></> : title}
       </span>
       {isMe && ready && (

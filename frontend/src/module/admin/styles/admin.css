@@ -188,14 +188,26 @@
   /* Sign in */
   .login { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100dvh; background: var(--surface); }
   .login-brand {
-    display: flex; flex-direction: column; justify-content: space-between; padding: 2.5rem; overflow: hidden; background: var(--night); color: var(--turmeric);
-    span { font-size: clamp(5rem, 13vw, 12rem); font-weight: 800; line-height: 1.35; }
-    p { color: #fff; font-size: 1.5rem; font-weight: 800; }
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; padding: 2.5rem; overflow: hidden; color: #fff;
+    /* Two stage lights over a dark curtain. */
+    background:
+      radial-gradient(60% 55% at 50% 42%, rgb(245 184 58 / .28), transparent 70%),
+      conic-gradient(from 155deg at 18% -8%, transparent 0 8deg, rgb(255 226 160 / .2) 16deg 22deg, transparent 32deg),
+      conic-gradient(from 172deg at 82% -8%, transparent 0 0deg, rgb(255 226 160 / .2) 8deg 14deg, transparent 24deg),
+      repeating-linear-gradient(90deg, #120B05 0 26px, #1E130A 40px 52px, #120B05 66px);
+    p { font-size: 1.25rem; font-weight: 700; }
+    .login-logo { width: min(58%, 380px); height: auto; }
+  }
+  .has-picture {
+    justify-content: flex-end; align-items: flex-start;
+    img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    p { position: relative; padding: .25rem .75rem; border-radius: 8px; background: rgb(0 0 0 / .6); }
   }
   .login-form {
     align-self: center; justify-self: center; width: min(380px, 100% - 2rem); padding: 2rem 0;
     > p:not(.alert) { margin: .5rem 0 1.5rem; color: var(--muted); }
     .alert { margin-top: 1rem; }
+    .check { margin-bottom: 1.125rem; }
   }
   .code { font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: .3em; }
   .login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; margin-top: 1rem; }
@@ -215,7 +227,7 @@
     .detail-row td { padding-left: 1rem; }
     .details { grid-template-columns: minmax(0, 1fr); gap: 0; dd { margin-bottom: .625rem; } }
     .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-    .login-brand { flex-direction: row; align-items: center; padding: 1rem 1.5rem; span { font-size: 2.5rem; } }
+    .login-brand { gap: .5rem; min-height: 190px; padding: 1rem 1.5rem; .login-logo { width: 130px; } }
     .login-form { align-self: start; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

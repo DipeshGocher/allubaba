@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, ScrollView, StyleSheet, View } from 'react-native';
@@ -69,61 +70,78 @@ export function PaperSections() {
 }
 
 /** A paper drawn like a front page: its own logo at the top, the date, and the top story from its public feed. */
-function FrontPage({ paper, day, onPress }) {
+function FrontPage({ paper, day, saved, onSave, onPress }) {
   const { t } = useApp();
   return (
-    <Pressy accessibilityRole="button" accessibilityLabel={paper.access === 'login' || paper.access === 'subscription' ? `${paper.name}, ${t(`papers.access.${paper.access}`)}` : paper.name} onPress={onPress} scaleTo={0.97} style={s.paper}>
-      <View style={s.sheet}>
-        <View style={s.masthead}>
-          {paper.logo_url ? <Image source={{ uri: paper.logo_url }} style={s.logo} resizeMode="contain" /> : null}
-          <Txt style={s.paperName} color="#1A1206" numberOfLines={2}>
-            {paper.name}
-          </Txt>
-        </View>
-        <View style={s.rule}>
-          <Txt style={s.small} color="#6B5B3E">
-            {day}
-          </Txt>
-        </View>
-        {paper.top?.image ? <Image source={{ uri: paper.top.image }} style={s.picture} /> : null}
-        {paper.top ? (
-          <Txt style={s.story} color="#1A1206" numberOfLines={(paper.top.image ? 3 : 8) - (paper.access === 'login' || paper.access === 'subscription' ? 1 : 0)}>
-            {paper.top.title}
-          </Txt>
-        ) : (
-          <View style={s.plain}>
-            {[96, 88, 92, 70, 94, 84, 90, 60].map((width, i) => (
-              <View key={i} style={[s.line, { width: `${width}%` }]} />
-            ))}
+    <View style={s.paper}>
+      <Pressy accessibilityRole="button" accessibilityLabel={paper.access === 'login' || paper.access === 'subscription' ? `${paper.name}, ${t(`papers.access.${paper.access}`)}` : paper.name} onPress={onPress} scaleTo={0.97}>
+        <View style={s.sheet}>
+          <View style={s.masthead}>
+            {paper.logo_url ? <Image source={{ uri: paper.logo_url }} style={s.logo} resizeMode="contain" /> : null}
+            <Txt style={s.paperName} color="#1A1206" numberOfLines={2}>
+              {paper.name}
+            </Txt>
           </View>
-        )}
-      </View>
-      {paper.access === 'login' || paper.access === 'subscription' ? (
-        <View style={s.access}>
-          <Icon name={paper.access === 'login' ? 'lock' : 'crown'} size={12} color={colors.accent} />
-          <Txt style={s.accessText} color={colors.accent}>
-            {t(`papers.access.${paper.access}`)}
-          </Txt>
+          <View style={s.rule}>
+            <Txt style={s.small} color="#6B5B3E">
+              {day}
+            </Txt>
+          </View>
+          {paper.top?.image ? <Image source={{ uri: paper.top.image }} style={s.picture} /> : null}
+          {paper.top ? (
+            <Txt style={s.story} color="#1A1206" numberOfLines={(paper.top.image ? 3 : 8) - (paper.access === 'login' || paper.access === 'subscription' ? 1 : 0)}>
+              {paper.top.title}
+            </Txt>
+          ) : (
+            <View style={s.plain}>
+              {[96, 88, 92, 70, 94, 84, 90, 60].map((width, i) => (
+                <View key={i} style={[s.line, { width: `${width}%` }]} />
+              ))}
+            </View>
+          )}
         </View>
-      ) : null}
+        {paper.access === 'login' || paper.access === 'subscription' ? (
+          <View style={s.access}>
+            <Icon name={paper.access === 'login' ? 'lock' : 'crown'} size={12} color={colors.accent} />
+            <Txt style={s.accessText} color={colors.accent}>
+              {t(`papers.access.${paper.access}`)}
+            </Txt>
+          </View>
+        ) : null}
+      </Pressy>
       <View style={s.foot}>
-        <Icon name={paper.epaper_url ? 'book-open' : 'file-text'} size={15} color={colors.accent} />
-        <Txt kind="small" color={colors.cream} numberOfLines={1} style={s.footText}>
-          {t(paper.epaper_url ? 'papers.read' : 'movienews.headlines')}
-        </Txt>
+        {/* The same as tapping the paper, so screen readers skip it. */}
+        <Pressy onPress={onPress} accessible={false} importantForAccessibility="no" style={s.read}>
+          <Icon name={paper.epaper_url ? 'book-open' : 'file-text'} size={15} color={colors.accent} />
+          <Txt kind="small" color={colors.cream} numberOfLines={1} style={s.footText}>
+            {t(paper.epaper_url ? 'papers.read' : 'movienews.headlines')}
+          </Txt>
+        </Pressy>
+        <IconButton icon="bookmark" size={18} color={saved ? colors.accent : colors.muted} label={t(saved ? 'papers.unsave' : 'papers.save', { name: paper.name })} onPress={onSave} />
       </View>
-    </Pressy>
+    </View>
   );
 }
 
-/** Today's papers in one section, with the other sections one tap away. */
-/** The given day (YYYY-MM-DD) and the days before it, newest first. */
-const lastDays = (today, n) => {
-  if (!today) return [];
-  const start = new Date(`${today}T00:00:00Z`).getTime();
-  return Array.from({ length: n }, (_, i) => new Date(start - i * 86_400_000).toISOString().slice(0, 10));
-};
+const SAVED = 'saved_papers';
 
+/** The papers a member keeps in My papers, on this phone. */
+function useSavedPapers() {
+  const [ids, setIds] = useState([]);
+  useEffect(() => {
+    AsyncStorage.getItem(SAVED)
+      .then(value => value && setIds(JSON.parse(value)))
+      .catch(() => {});
+  }, []);
+  const toggle = id => {
+    const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+    setIds(next);
+    AsyncStorage.setItem(SAVED, JSON.stringify(next)).catch(() => {});
+  };
+  return [ids, toggle];
+}
+
+/** Today's papers in one section, with the other sections and My papers one tap away. */
 export function PapersScreen() {
   const { t, language } = useApp();
   const { date } = useFormat();
@@ -131,19 +149,14 @@ export function PapersScreen() {
   const result = usePapers();
   const sections = inOrder(result.data?.sections ?? [], language);
   const [chosen, setChosen] = useState(useRoute().params?.section ?? null);
-  const section = sections.find(x => x.key === chosen) ?? sections[0];
-  // The day to read (the client's testing sheet, 19 Dec 2026). Papers with an address for each day open that day;
-  // the others open today's e-paper, where the date can be changed on the paper's own page.
-  const days = lastDays(result.data?.date, 7);
-  const [day, setDay] = useState(0);
-  const onDay = paper => {
-    if (!day || !paper.epaper_date_url) return paper;
-    const [yyyy, mm, dd] = days[day].split('-');
-    return { ...paper, epaper_url: paper.epaper_date_url.replace('{yyyy}', yyyy).replace('{mm}', mm).replace('{dd}', dd) };
-  };
+  // My papers comes first, once there is one. A paper can be in two sections, so it is listed once here.
+  const [saved, toggle] = useSavedPapers();
+  const mine = [...new Map(sections.flatMap(x => x.papers).filter(p => saved.includes(p.id)).map(p => [p.id, p])).values()];
+  const all = mine.length ? [{ key: 'mine', papers: mine }, ...sections] : sections;
+  const section = all.find(x => x.key === chosen) ?? sections[0];
   const open = paper =>
     paper.epaper_url
-      ? navigation.navigate('Epaper', { paper: onDay(paper) })
+      ? navigation.navigate('Epaper', { paper })
       : paper.has_headlines
         ? navigation.navigate('Newspaper', { id: paper.id, name: paper.name })
         : openLink(paper.url, t('error.link'));
@@ -151,21 +164,15 @@ export function PapersScreen() {
     <Page result={result}>
       {section ? (
         <>
-          <Choices scroll options={sections.map(({ key }) => ({ id: key, name: t(`papers.${key}`) }))} value={section.key} onChange={setChosen} />
-          {days.length > 0 && (
-            <Choices
-              scroll
-              label={t('papers.date')}
-              options={days.map((d, i) => ({ id: i, name: i === 0 ? t('papers.today') : i === 1 ? t('papers.yesterday') : date(d) }))}
-              value={day}
-              onChange={setDay}
-            />
-          )}
+          <Choices scroll options={all.map(({ key }) => ({ id: key, name: t(`papers.${key}`) }))} value={section.key} onChange={setChosen} />
           <View style={s.grid}>
             {section.papers.map(paper => (
-              <FrontPage key={paper.id} paper={paper} day={date(days[day] ?? result.data.date)} onPress={() => open(paper)} />
+              <FrontPage key={paper.id} paper={paper} day={date(result.data.date)} saved={saved.includes(paper.id)} onSave={() => toggle(paper.id)} onPress={() => open(paper)} />
             ))}
           </View>
+          <Txt kind="small" color={colors.muted}>
+            {t('papers.keep')}
+          </Txt>
           <Txt kind="small" color={colors.muted}>
             {t('papers.note')}
           </Txt>
@@ -288,7 +295,7 @@ const s = StyleSheet.create({
   access: {
     position: 'absolute',
     right: 8,
-    bottom: 48,
+    bottom: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -298,7 +305,8 @@ const s = StyleSheet.create({
     backgroundColor: colors.onAccent,
   },
   accessText: { fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, paddingHorizontal: 8 },
+  foot: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  read: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, paddingLeft: 8 },
   footText: { flexShrink: 1, fontWeight: '700' },
   actions: { gap: 0 },
   reader: { flex: 1, backgroundColor: colors.page },

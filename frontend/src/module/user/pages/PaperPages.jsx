@@ -38,7 +38,7 @@ export function PaperSections() {
 }
 
 /** A paper drawn like a front page: its own logo at the top, the date, and the top story from its public feed. */
-function FrontPage({ paper, day }) {
+function FrontPage({ paper, day, saved, onSave }) {
   const { t } = useApp()
   const target = paper.epaper_url ? { href: paper.epaper_url } : paper.has_headlines ? { to: `/newspapers/${paper.id}` } : { href: paper.url }
   const access = paper.access === 'login' || paper.access === 'subscription' ? t(`papers.access.${paper.access}`) : null
@@ -54,41 +54,47 @@ function FrontPage({ paper, day }) {
       <div className="front-foot">
         <Press {...target} className="front-action"><Icon name={paper.epaper_url ? 'book-open' : 'file-text'} size={15} color="accent" /><Txt kind="small" color="cream" lines={1}>{t(paper.epaper_url ? 'papers.read' : 'movienews.headlines')}</Txt></Press>
         {paper.epaper_url && paper.has_headlines ? <Press to={`/newspapers/${paper.id}`} label={`${t('movienews.headlines')}, ${paper.name}`} className="front-more"><Icon name="file-text" size={16} color="muted" /></Press> : null}
+        <Press onClick={onSave} aria-pressed={saved} label={t(saved ? 'papers.unsave' : 'papers.save', { name: paper.name })} className="front-more"><Icon name="bookmark" size={17} color={saved ? 'accent' : 'muted'} /></Press>
       </div>
     </div>
   )
 }
 
-/** Today's papers in one section, with the other sections one tap away. */
-/** The given day (YYYY-MM-DD) and the days before it, newest first. */
-const lastDays = (today, n) => {
-  if (!today) return []
-  const start = new Date(`${today}T00:00:00Z`).getTime()
-  return Array.from({ length: n }, (_, i) => new Date(start - i * 86_400_000).toISOString().slice(0, 10))
+const SAVED = 'allubaba.papers'
+const readSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED) ?? '[]') } catch { return [] } }
+
+/** The papers a member keeps in My papers, on this browser. */
+function useSavedPapers() {
+  const [ids, setIds] = useState(readSaved)
+  const toggle = (id) => {
+    const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+    setIds(next)
+    try { localStorage.setItem(SAVED, JSON.stringify(next)) } catch { /* private window: kept until the page closes */ }
+  }
+  return [ids, toggle]
 }
 
+/** Today's papers in one section, with the other sections and My papers one tap away. */
 export function PapersPage() {
   const { t, language } = useApp()
   const { date } = useFormat()
   const [params, setParams] = useSearchParams()
   const result = usePapers()
   const sections = inOrder(result.data?.sections ?? [], language)
-  const section = sections.find((x) => x.key === params.get('section')) ?? sections[0]
-  // The day to read (the client's testing sheet, 19 Dec 2026). Papers with an address for each day open that day.
-  const days = lastDays(result.data?.date, 7)
-  const [day, setDay] = useState(0)
-  const onDay = (paper) => {
-    if (!day || !paper.epaper_date_url) return paper
-    const [yyyy, mm, dd] = days[day].split('-')
-    return { ...paper, epaper_url: paper.epaper_date_url.replace('{yyyy}', yyyy).replace('{mm}', mm).replace('{dd}', dd) }
-  }
+  // My papers comes first, once there is one. A paper can be in two sections, so it is listed once here.
+  const [saved, toggle] = useSavedPapers()
+  const mine = [...new Map(sections.flatMap((x) => x.papers).filter((p) => saved.includes(p.id)).map((p) => [p.id, p])).values()]
+  const all = mine.length ? [{ key: 'mine', papers: mine }, ...sections] : sections
+  const section = all.find((x) => x.key === params.get('section')) ?? sections[0]
   return (
     <Page result={result}>
       {section ? (
         <>
-          <Choices scroll options={sections.map(({ key }) => ({ id: key, name: t(`papers.${key}`) }))} value={section.key} onChange={(key) => setParams({ section: key }, { replace: true })} />
-          {days.length > 0 && <Choices scroll label={t('papers.date')} options={days.map((d, i) => ({ id: i, name: i === 0 ? t('papers.today') : i === 1 ? t('papers.yesterday') : date(d) }))} value={day} onChange={setDay} />}
-          <div className="front-pages">{section.papers.map((paper) => <FrontPage key={paper.id} paper={onDay(paper)} day={date(days[day] ?? result.data.date)} />)}</div>
+          <Choices scroll options={all.map(({ key }) => ({ id: key, name: t(`papers.${key}`) }))} value={section.key} onChange={(key) => setParams({ section: key }, { replace: true })} />
+          <div className="front-pages">
+            {section.papers.map((paper) => <FrontPage key={paper.id} paper={paper} day={date(result.data.date)} saved={saved.includes(paper.id)} onSave={() => toggle(paper.id)} />)}
+          </div>
+          <Txt kind="small" color="muted">{t('papers.keep')}</Txt>
           <Txt kind="small" color="muted">{t('papers.note')}</Txt>
         </>
       ) : <Empty text={t('papers.empty')} />}

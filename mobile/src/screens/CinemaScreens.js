@@ -1,7 +1,6 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
 import { BrandIcon } from '../components/brand';
@@ -789,44 +788,29 @@ function OttRow({ release }) {
   );
 }
 
-/** The OTT platforms the client listed, each opening its own app or site. */
-function OttPlatforms({ platforms }) {
-  const { t } = useApp();
-  return (
-    <View style={s.ottGrid}>
-      <Txt kind="heading">{t('ott.platforms')}</Txt>
-      <LogoGrid items={platforms.map(p => ({ ...p, detail: p.tagline }))} onPress={p => openLink(p.homepage_url, t('error.link'))} />
-    </View>
-  );
-}
-
 /**
- * OTT platforms in India, then one-day OTT seats that members sell or want (the client's testing sheet, 19 Dec 2026).
- * The release search and its filters were removed at the client's request.
+ * OTT Subscription Sharing: one-day OTT seats that members sell or want. The release search and the list of platforms
+ * were removed at the client's request.
  */
 export function OttScreen() {
   const { t, settings } = useApp();
   const sides = useSides();
-  const platforms = useGet('/ott-platforms').data?.items ?? [];
   const [side, setSide] = useState('');
   const market = settings.market_enabled !== false;
   const listings = usePaged('/market', { kind: 'ott_seat', side }, { enabled: market });
   return (
     <PagedList
       result={market ? listings : { ...listings, isPending: false, error: null }}
-      empty={market ? t('market.empty') : null}
+      empty={t('market.empty')}
       renderItem={({ item }) => <ListingRow item={item} />}
       header={
-        <View style={s.search}>
-          <OttPlatforms platforms={platforms} />
-          {market && (
-            <>
-              <Txt kind="heading">{t('market.ottTitle')}</Txt>
-              <MarketTools kind="ott_seat" />
-              <Choices scroll options={sides} value={side} onChange={setSide} />
-            </>
-          )}
-        </View>
+        market ? (
+          <View style={s.search}>
+            <Txt kind="heading">{t('market.ottTitle')}</Txt>
+            <MarketTools kind="ott_seat" />
+            <Choices scroll options={sides} value={side} onChange={setSide} />
+          </View>
+        ) : null
       }
     />
   );

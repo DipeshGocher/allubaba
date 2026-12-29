@@ -39,3 +39,7 @@ jest.mock('react-native-video', () => ({ __esModule: true, default: 'Video' }));
 jest.mock('react-native-webview', () => ({ __esModule: true, default: 'WebView', WebView: 'WebView' }));
 jest.mock('react-native-razorpay', () => ({ __esModule: true, default: { open: async () => ({}) } }));
 jest.mock('@react-native-vector-icons/lucide/static', () => ({ Lucide: 'Lucide' }));
+jest.mock('@react-native-community/geolocation', () => ({
+  __esModule: true,
+  default: { getCurrentPosition: done => done({ coords: { latitude: 17.4483, longitude: 78.3915 } }) },
+}));

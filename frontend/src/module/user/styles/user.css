@@ -170,6 +170,7 @@
   .appbar-no-back { padding-left: 16px; padding-right: 8px; }
   .appbar-title { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cream); font-size: 24px; line-height: 35px; text-overflow: ellipsis; white-space: nowrap; }
   .appbar-small { font-size: 20px; line-height: 30px; }
+  .appbar-long { font-size: 16px; }
   .appbar-brand { color: var(--accent); }
   .appbar-actions { gap: 4px; padding-right: 8px; }
   .tabbar { position: sticky; bottom: 0; z-index: 5; flex-direction: row; padding: 6px 0 env(safe-area-inset-bottom); border-top-width: 1px; background: var(--surface); }
@@ -984,7 +985,6 @@ html:has(.web .sheet-wrap) { overflow: hidden; scrollbar-gutter: stable; }
     input { flex: 1 1 0; min-width: 0; min-height: 48px; border: 0; background: transparent; color: var(--cream); font: inherit; font-size: 15px; outline: none; &::placeholder { color: var(--muted); } }
   }
   .pill-search-flush { margin: 0; }
-  .city-row { flex-direction: row; gap: 8px; padding: 0 12px 6px; overflow-x: auto; scrollbar-width: none; > * { flex: none; } }
   .poster-row { flex-direction: row; gap: 10px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
   .poster-card { flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; }
   .poster-art { width: 112px; height: 168px; }
@@ -1077,8 +1077,7 @@ html:has(.web .sheet-wrap) { overflow: hidden; scrollbar-gutter: stable; }
   .reg-plan-note { font-size: 11px; line-height: 14px; }
   .reg-recommended { position: absolute; top: -9px; padding: 0 8px; border-radius: 8px; background: var(--accent); color: var(--onAccent); font-size: 10px; line-height: 16px; font-weight: 800; }
 
-  /* OTT platforms */
-  .ott-grid { gap: 10px; padding: 0 16px; h2 { margin: 0; } }
+  /* Cards with a logo, such as film news websites */
   .ott-cells { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ott-card { flex-direction: row; align-items: center; gap: 10px; padding: 10px; border: 1px solid rgba(245, 184, 58, .5); border-radius: 14px; background: var(--surface); text-align: left; }
   .ott-tagline { font-size: 11px; line-height: 14px; }
@@ -1215,8 +1214,10 @@ html:has(.web .sheet-wrap) { overflow: hidden; scrollbar-gutter: stable; }
   .front-lines { display: block; flex: 1; margin-top: 8px; background: repeating-linear-gradient(to bottom, #DDD2B8 0 5px, transparent 5px 14px); }
   .front-access { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 10px; background: var(--onAccent); color: var(--accent); font-size: 11px; line-height: 15px; font-weight: 700; }
   .front-foot { display: flex; flex-direction: row; align-items: center; min-height: 40px; }
-  .front-action { display: flex; flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 40px; padding: 0 8px; font-weight: 700; }
-  .front-more { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-left: 1px solid var(--line); }
+  .front-action { display: flex; flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 40px; padding: 0 4px; font-weight: 700; }
+  /* With both small buttons there is only room for the words. */
+  .front-foot:has(.front-more + .front-more) .front-action .icon { display: none; }
+  .front-more { display: flex; align-items: center; justify-content: center; width: 34px; height: 40px; border-left: 1px solid var(--line); }
   @media (min-width: 700px) { .paper-tiles { grid-template-columns: repeat(4, 1fr); } .front-pages { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
 }
 
@@ -1265,3 +1266,33 @@ html:has(.web .sheet-wrap) { overflow: hidden; scrollbar-gutter: stable; }
 .poster-title { display: block; width: 112px; font-size: 12px; line-height: 16px; font-weight: 700; margin-top: 4px; }
 .movie-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
 @keyframes user-pulse { to { opacity: .35; } }
+
+/* ── Live TV player, listing cards, plans and saved papers (the client's testing sheet, 29 Dec 2026). ── */
+.web {
+  .live-top { scroll-margin-top: 72px; }
+  .head-switch { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; h2 { margin: 0; min-width: 0; } .mini-switch { flex: none; align-self: center; } }
+
+  .listing-card { display: flex; flex-direction: column; gap: 12px; margin: 0 16px; padding: 14px; border: 1px solid rgba(245, 184, 58, .5); border-radius: 18px; background: var(--surface); text-align: left; }
+  .listing-top { align-items: center; gap: 8px; }
+  .listing-ago { text-align: right; }
+  .side-badge { padding: 3px 10px; border: 1px solid currentColor; border-radius: 10px; font-size: 11px; line-height: 15px; font-weight: 800; }
+  .side-sell { color: var(--good); }
+  .side-buy { color: var(--accent); }
+  .listing-main { align-items: center; gap: 12px; h1 { margin: 0; } }
+  .platform-logo { flex: none; border-radius: 23%; background: #fff; object-fit: contain; }
+  .listing-facts { flex-wrap: wrap; align-items: center; gap: 8px; }
+  .listing-price { margin-right: 4px; font-size: 22px; line-height: 28px; font-weight: 800; }
+  .listing-fact { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; background: var(--raised); }
+  .listing-foot { align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .listing-open { display: inline-flex; flex: none; flex-direction: row; align-items: center; gap: 2px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--accent); color: var(--onAccent); .txt { color: inherit; font-weight: 800; } }
+
+  .platform-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .platform-choice { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: center; }
+  .platform-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .plan-card { border: 1px solid var(--border); border-radius: 18px; }
+  .plan-super { border-color: var(--accent); box-shadow: var(--glow-soft); }
+  .plan-name { align-items: center; gap: 8px; h2 { margin: 0; } }
+
+  @media (min-width: 1000px) { .listing-card { margin: 0; } }
+}

@@ -32,7 +32,7 @@ export function AppHeader({ navigation, route, options, back }) {
           accessibilityRole="header"
           numberOfLines={1}
           color={brand ? colors.accent : colors.cream}
-          style={[s.title, back && s.titleSmall]}
+          style={[s.title, back && s.titleSmall, back && options.title?.length > 20 && s.titleLong]}
         >
           {options.title ?? route.name}
         </Txt>
@@ -179,6 +179,7 @@ const s = StyleSheet.create({
   noBack: { paddingLeft: 16, paddingRight: 8 },
   title: { flex: 1, fontSize: 24, lineHeight: 35 },
   titleSmall: { fontSize: 20, lineHeight: 30 },
+  titleLong: { fontSize: 16 },
   tabs: {
     flexDirection: 'row',
     alignItems: 'flex-end',

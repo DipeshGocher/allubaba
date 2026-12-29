@@ -79,6 +79,7 @@ async function housekeeping() {
   const now = new Date()
   await db.updateMany('users', { status: 'restricted', restricted_until: { $lte: now } }, { $set: { status: 'active', status_reason: null, restricted_until: null } })
   await db.removeMany('otp_challenges', { created_at: { $lt: new Date(now - 2 * DAY) } })
+  await db.removeMany('admin_login_attempts', { created_at: { $lt: new Date(now - DAY) } })
   await db.removeMany('user_sessions', { $or: [{ expires_at: { $lt: new Date(now - 30 * DAY) } }, { revoked_at: { $lt: new Date(now - 30 * DAY) } }] })
 }
 

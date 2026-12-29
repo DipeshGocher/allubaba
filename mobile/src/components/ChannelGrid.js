@@ -19,7 +19,8 @@ export const groupName = group => {
   return name.charAt(0).toUpperCase() + name.slice(1);
 };
 
-export function ChannelGrid({ items }) {
+/** With onPick, a channel that plays in the app is handed to it instead of opening its own page. */
+export function ChannelGrid({ items, onPick }) {
   const { t } = useApp();
   const openLive = useOpenLive();
   const { width } = useWindowDimensions();
@@ -35,7 +36,7 @@ export function ChannelGrid({ items }) {
             accessibilityRole="link"
             accessibilityLabel={open ? item.name : `${item.name}, ${t('live.noLink')}`}
             disabled={!open}
-            onPress={() => openLive(item)}
+            onPress={() => (onPick && item.stream_url ? onPick(item) : openLive(item))}
             scaleTo={0.95}
             style={[s.card, { width: size }, !open && s.dim]}
           >

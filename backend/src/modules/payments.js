@@ -358,6 +358,7 @@ s.get('/subscriptions/plans', { summary: 'Available plans, benefits and terms, w
     items: (await db.find('subscription_plans', { is_active: true }, { sort: { sort_order: 1, name: 1 } })).map((p) => ({
       id: p.id, key: p.key, name: p.name, name_te: p.name_te, name_hi: p.name_hi ?? '', price: p.price, your_price: discount ? discounted(p.price, discount.percent) : p.price,
       validity_days: p.validity_days, benefits: p.benefits, benefits_te: p.benefits_te, benefits_hi: p.benefits_hi ?? [], fotd_discount_percent: p.fotd_discount_percent, terms: p.terms,
+      description: p.description ?? '', description_te: p.description_te ?? '', description_hi: p.description_hi ?? '',
     })),
   }
 })

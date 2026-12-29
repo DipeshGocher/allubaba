@@ -39,23 +39,15 @@ function LiveBadge() {
   );
 }
 
-export function LivePlayerScreen() {
+/** Plays a channel, with what is needed to show how it is going. onFail is told when it can't play. */
+function useStream(item, onFail) {
   const { t } = useApp();
-  const navigation = useNavigation();
   const focused = useIsFocused();
-  const { width } = useWindowDimensions();
-  const { item } = useRoute().params;
   const radio = item.kind === 'fm';
-  const all = useGet(`/live-links?kind=${item.kind}`, { enabled: !radio }).data?.items ?? [];
-  const others = inLanguage(all, item.language ?? (/hindi/i.test(item.group ?? '') ? 'hi' : 'te')).filter(x => x.id !== item.id && !/sport/i.test(x.group ?? ''));
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [paused, setPaused] = useState(false);
   const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    navigation.setOptions({ title: item.name });
-  }, [navigation, item.name]);
 
   const source = {
     uri: item.stream_url,
@@ -81,6 +73,7 @@ export function LivePlayerScreen() {
       onError={() => {
         setLoading(false);
         setFailed(true);
+        onFail?.();
       }}
     />
   );
@@ -99,49 +92,17 @@ export function LivePlayerScreen() {
     </View>
   );
 
-  if (radio) {
-    return (
-      <View style={s.radioPage}>
-        {!failed && player}
-        <View style={s.radioArt}>
-          <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={160} />
-        </View>
-        <Txt kind="title" color={colors.cream} style={s.center}>
-          {item.name}
-        </Txt>
-        {item.group ? (
-          <Txt color={colors.muted} style={s.center}>
-            {item.group}
-          </Txt>
-        ) : null}
-        <LiveBadge />
-        {failed ? (
-          problem
-        ) : (
-          <Pressy
-            accessibilityRole="button"
-            accessibilityLabel={t(paused ? 'live.play' : 'live.pause')}
-            onPress={() => setPaused(!paused)}
-            style={s.playButton}
-          >
-            {loading && !paused ? (
-              <ActivityIndicator color={colors.onAccent} size="large" />
-            ) : (
-              <Icon name={paused ? 'play' : 'pause'} size={40} color={colors.onAccent} />
-            )}
-          </Pressy>
-        )}
-        <Txt kind="small" color={colors.muted} style={s.center}>
-          {t('live.radioNote')}
-        </Txt>
-      </View>
-    );
-  }
+  return { player: failed ? null : player, problem, failed, loading, paused, setPaused };
+}
 
+/** A TV or news channel playing, with its name below. */
+export function TvPlayer({ item, onFail }) {
+  const { width } = useWindowDimensions();
+  const { player, problem, failed, loading } = useStream(item, onFail);
   return (
-    <View style={s.page}>
+    <>
       <View style={[s.screen, { height: Math.round((width * 9) / 16) }]}>
-        {!failed && player}
+        {player}
         {loading && !failed && <ActivityIndicator color={colors.accent} size="large" style={s.spinner} />}
         {problem}
       </View>
@@ -159,6 +120,67 @@ export function LivePlayerScreen() {
         </View>
         <LiveBadge />
       </View>
+    </>
+  );
+}
+
+function RadioPlayer({ item }) {
+  const { t } = useApp();
+  const { player, problem, failed, loading, paused, setPaused } = useStream(item);
+  return (
+    <View style={s.radioPage}>
+      {player}
+      <View style={s.radioArt}>
+        <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={160} />
+      </View>
+      <Txt kind="title" color={colors.cream} style={s.center}>
+        {item.name}
+      </Txt>
+      {item.group ? (
+        <Txt color={colors.muted} style={s.center}>
+          {item.group}
+        </Txt>
+      ) : null}
+      <LiveBadge />
+      {failed ? (
+        problem
+      ) : (
+        <Pressy
+          accessibilityRole="button"
+          accessibilityLabel={t(paused ? 'live.play' : 'live.pause')}
+          onPress={() => setPaused(!paused)}
+          style={s.playButton}
+        >
+          {loading && !paused ? (
+            <ActivityIndicator color={colors.onAccent} size="large" />
+          ) : (
+            <Icon name={paused ? 'play' : 'pause'} size={40} color={colors.onAccent} />
+          )}
+        </Pressy>
+      )}
+      <Txt kind="small" color={colors.muted} style={s.center}>
+        {t('live.radioNote')}
+      </Txt>
+    </View>
+  );
+}
+
+export function LivePlayerScreen() {
+  const { t } = useApp();
+  const navigation = useNavigation();
+  const { item } = useRoute().params;
+  const radio = item.kind === 'fm';
+  const all = useGet(`/live-links?kind=${item.kind}`, { enabled: !radio }).data?.items ?? [];
+  const others = inLanguage(all, item.language ?? (/hindi/i.test(item.group ?? '') ? 'hi' : 'te')).filter(x => x.id !== item.id && !/sport/i.test(x.group ?? ''));
+
+  useEffect(() => {
+    navigation.setOptions({ title: item.name });
+  }, [navigation, item.name]);
+
+  if (radio) return <RadioPlayer item={item} />;
+  return (
+    <View style={s.page}>
+      <TvPlayer item={item} />
       {/* The other channels below, so the next one is one tap away (the client's testing sheet, 19 Dec 2026). */}
       <ScrollView contentContainerStyle={s.more}>
         <Txt kind="heading">{t('live.more')}</Txt>

@@ -82,6 +82,13 @@ export const requestOtp = (phone) => send('POST', '/auth/otp/request', { phone }
 export async function verifyOtp(challengeId, code) {
   accessToken = (await send('POST', '/auth/otp/verify', { challengeId, code, deviceName: 'Admin panel' })).accessToken
 }
+export async function passwordLogin(loginId, password) {
+  accessToken = (await send('POST', '/auth/admin/login', { login_id: loginId, password, deviceName: 'Admin panel' })).accessToken
+}
+export const myCredentials = () => send('GET', '/auth/admin/credentials')
+export const saveCredentials = (loginId, password) => send('PUT', '/auth/admin/credentials', { login_id: loginId, password })
+/** The picture for the sign-in page, or null. */
+export const getSignInPicture = async () => (await send('GET', '/app/bootstrap')).banners.find((b) => b.placement === 'admin_login' && b.image_url)?.image_url ?? null
 export const clearToken = () => { accessToken = null }
 
 /** Builds a query string without the empty values. */

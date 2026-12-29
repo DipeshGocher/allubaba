@@ -43,6 +43,7 @@ export function Logo({ size = 40, tagline }) {
 const BRAND_ICONS = {
   youtube: require('../assets/brands/youtube.png'),
   instagram: require('../assets/brands/instagram.png'),
+  facebook: require('../assets/brands/facebook.png'),
 };
 export function BrandIcon({ name, size = 28, round }) {
   return (

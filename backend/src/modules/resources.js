@@ -213,11 +213,12 @@ const RESOURCES = {
       can_post_in_clubs: bool, animated_reactions: bool, can_hide_club_posts: bool, verified_badge: bool,
       key: z.string().regex(/^[a-z0-9_]{2,30}$/), name: text(60), name_te: opt(60), name_hi: opt(60), price: z.number().int().min(100), validity_days: z.number().int().min(1).max(3650),
       benefits: z.array(text(200)).max(20).optional(), benefits_te: z.array(text(200)).max(20).optional(), benefits_hi: z.array(text(200)).max(20).optional(),
+      description: opt(300), description_te: opt(300), description_hi: opt(300),
       fotd_discount_percent: z.number().int().min(0).max(90).optional(), terms: opt(2000), is_active: bool, sort_order: order,
     },
     defaults: {
       can_post_in_clubs: true, animated_reactions: true, can_hide_club_posts: false, verified_badge: true, name_te: '', name_hi: '', benefits: [], benefits_te: [], benefits_hi: [], fotd_discount_percent: 0,
-      terms: '', is_active: false, sort_order: 0,
+      description: '', description_te: '', description_hi: '', terms: '', is_active: false, sort_order: 0,
     },
     check: (_tx, row) => {
       if (row.is_active && !(row.benefits.length && row.terms)) throw badRequest('Add the benefits and terms before turning this plan on.')
@@ -252,7 +253,7 @@ const RESOURCES = {
   banners: {
     permission: 'settings', title: 'title', media: 'media_id',
     schema: {
-      title: text(120), title_te: opt(120), placement: z.enum(['home', 'login', 'tickets', 'clubs', 'discover', 'logo']).optional(), link_url: httpsUrl.nullish(), media_id: optId,
+      title: text(120), title_te: opt(120), placement: z.enum(['home', 'login', 'tickets', 'clubs', 'discover', 'logo', 'admin_login']).optional(), link_url: httpsUrl.nullish(), media_id: optId,
       starts_at: when.nullish(), ends_at: when.nullish(), is_active: bool, sort_order: order,
     },
     defaults: { title_te: '', placement: 'home', link_url: null, media_id: null, starts_at: null, ends_at: null, is_active: false, sort_order: 0 },

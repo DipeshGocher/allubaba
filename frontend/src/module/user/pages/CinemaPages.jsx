@@ -4,7 +4,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import tmdbLogo from '@app/assets/brands/tmdb.png'
 import { youtubeId, youtubeThumb } from '@app/lib/video'
 import { api } from '../api/client'
-import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { BrandIcon } from '../components/brand'
@@ -411,43 +410,26 @@ function OttRow({ release }) {
   )
 }
 
-/** The OTT platforms the client listed, each opening its own app or site. */
-function OttPlatforms({ platforms }) {
-  const { t } = useApp()
-  return (
-    <div className="ott-grid">
-      <Txt kind="heading" as="h2">{t('ott.platforms')}</Txt>
-      <LogoGrid items={platforms.map((p) => ({ ...p, detail: p.tagline }))} target={(p) => ({ href: p.homepage_url })} />
-    </div>
-  )
-}
-
 /**
- * OTT platforms in India, then one-day OTT seats that members sell or want (the client's testing sheet, 19 Dec 2026).
- * The release search and its filters were removed at the client's request.
+ * OTT Subscription Sharing: one-day OTT seats that members sell or want. The release search and the list of platforms
+ * were removed at the client's request.
  */
 export function OttPage() {
   const { t, settings } = useApp()
   const sides = useMarketSides()
-  const platforms = useGet('/ott-platforms').data?.items ?? []
   const [side, setSide] = useState('')
   const market = settings.market_enabled !== false
   const listings = usePaged('/market', { kind: 'ott_seat', side }, { enabled: market })
   return (
-    <PagedList grid result={market ? listings : { ...listings, isPending: false, error: null }} empty={market ? t('market.empty') : null}
+    <PagedList grid result={market ? listings : { ...listings, isPending: false, error: null }} empty={t('market.empty')}
       renderItem={(item) => <ListingRow item={item} />}
-      header={
+      header={market ? (
         <div className="market-header">
-          <OttPlatforms platforms={platforms} />
-          {market && (
-            <>
-              <Txt kind="heading" as="h2">{t('market.ottTitle')}</Txt>
-              <MarketTools kind="ott_seat" />
-              <Choices scroll options={sides} value={side} onChange={setSide} />
-            </>
-          )}
+          <Txt kind="heading" as="h2">{t('market.ottTitle')}</Txt>
+          <MarketTools kind="ott_seat" />
+          <Choices scroll options={sides} value={side} onChange={setSide} />
         </div>
-      } />
+      ) : null} />
   )
 }
 

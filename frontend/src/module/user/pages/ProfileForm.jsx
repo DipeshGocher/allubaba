@@ -211,6 +211,24 @@ export function ProfileForm({ mode, guest = false, onRegistered }) {
     }))
   }, [found])
 
+  // New members get the pincode of where they are, once the browser allows it. There is no button: without permission,
+  // or when they have typed one already, nothing changes (the client's testing sheet). Matches the app.
+  const [located, setLocated] = useState({ finding: false, pincode: '' })
+  const askLocation = register && !user.pincode
+  useEffect(() => {
+    if (!askLocation || !navigator.geolocation) return undefined
+    let gone = false
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      if (gone) return
+      setLocated({ finding: true, pincode: '' })
+      const here = await api.post('/pincodes/nearest', { lat: coords.latitude, lng: coords.longitude }).catch(() => null)
+      if (gone) return
+      setLocated({ finding: false, pincode: here?.pincode ?? '' })
+      if (here) setForm((current) => (current.pincode ? current : { ...current, pincode: here.pincode }))
+    }, () => {}, { timeout: 15_000, maximumAge: 60_000 })
+    return () => { gone = true }
+  }, [askLocation])
+
   const designationId = form.designation_id
 
   const uploadPhoto = async (file) => {
@@ -384,6 +402,8 @@ export function ProfileForm({ mode, guest = false, onRegistered }) {
         </FormRow>
         {/* Only the pincode: the city and state come from it (the client's testing sheet, 19 Dec 2026). */}
         {form.city ? <Txt kind="small" color="cream" className="form-place">{[form.city, form.state].filter(Boolean).join(', ')}</Txt> : null}
+        {located.finding && !form.pincode ? <Txt kind="small" color="muted" className="form-place">{t('reg.pincodeFinding')}</Txt> : null}
+        {located.pincode && form.pincode === located.pincode ? <Txt kind="small" color="muted" className="form-place">{t('reg.pincodeFound')}</Txt> : null}
         <Txt kind="small" color="muted">{t('reg.addressNote')}</Txt>
         {/* Two small switches side by side instead of two tall rows. */}
         <div className="form-switches">
