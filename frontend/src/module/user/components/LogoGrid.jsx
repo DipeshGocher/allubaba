@@ -1,20 +1,23 @@
-import { Avatar, Press, Txt } from './ui'
+import { useState } from 'react'
+import { Press, Txt } from './ui'
+
+function SiteLogo({ item }) {
+  const [failed, setFailed] = useState(false)
+  if (!item.logo_url || failed) return <span className="site-logo"><span className="site-letter">{item.name.charAt(0)}</span></span>
+  return <span className="site-logo"><img src={item.logo_url} alt="" loading="lazy" onError={() => setFailed(true)} /></span>
+}
 
 /**
- * Gold cards, each with a logo, a name and a short line, as in the client's OTT platforms picture.
- * Used for OTT platforms, film news websites and newspapers. items: [{ id, name, logo_url, detail }].
- * target(item) returns { to } or { href }. Matches LogoGrid.js in the app.
+ * Film news websites, two to a row, with the logo filling the card (the client's testing sheet, 29 Dec 2026).
+ * items: [{ id, name, logo_url, url }]. Matches LogoGrid.js in the app.
  */
-export default function LogoGrid({ items, target }) {
+export default function LogoGrid({ items }) {
   return (
-    <div className="ott-cells">
+    <div className="site-cells">
       {items.map((item) => (
-        <Press key={item.id} {...target(item)} className="ott-card">
-          <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={44} />
-          <span className="flex">
-            <Txt className="logo-name" color="cream" lines={item.detail ? 1 : 2}>{item.name}</Txt>
-            {item.detail ? <Txt className="ott-tagline" color="muted" lines={1}>{item.detail}</Txt> : null}
-          </span>
+        <Press key={item.id} href={item.url} className="site-card">
+          <SiteLogo item={item} />
+          <Txt className="site-name" color="cream" lines={1}>{item.name}</Txt>
         </Press>
       ))}
     </div>

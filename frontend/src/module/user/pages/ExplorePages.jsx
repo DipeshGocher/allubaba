@@ -1,7 +1,9 @@
+import videosPicture from '@app/assets/tiles/videos.jpg'
 import { ownFirst } from '@app/lib/language'
 import { discoverTiles } from '@app/lib/sections'
 import { useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { api, query } from '../api/client'
 import { GoldCard, Logo, Pill, Script } from '../components/brand'
 import BannerSlider from '../components/BannerSlider'
@@ -17,14 +19,19 @@ import { TvPlayer } from './LivePlayerPage'
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
 // Matches mobile/src/screens/ExploreScreens.js, so change both together.
 
+// Tiles that show a picture instead of an icon (the client's testing sheet, 29 Dec 2026).
+const PICTURES = { videos: videosPicture }
+
 function Tile({ tone, icon, title, hint, live, to }) {
   const { t } = useApp()
+  const picture = PICTURES[tone]
   return (
-    <Press to={to} label={title} className={`discover-tile tile-${tone}`}>
-      <span className="tile-icon"><Icon name={icon} size={34} color="onImage" /></span>
+    <Press to={to} label={title} className={`discover-tile ${picture ? 'tile-picture' : `tile-${tone}`}`}>
+      {picture ? <><img className="tile-picture-image" src={picture} alt="" /><span className="tile-picture-shade" /></>
+        : <span className="tile-icon"><Icon name={icon} size={34} color="onImage" /></span>}
       <span className="flex">
         {live && <span className="tile-live">{t('discover.live')}</span>}
-        <Txt className="tile-title" lines={2}>{title}</Txt>
+        <Txt className={title.length > 20 ? 'tile-title tile-title-long' : 'tile-title'} lines={title.length > 20 ? 3 : 2}>{title}</Txt>
         <Txt className="tile-hint" lines={1}>{hint}</Txt>
       </span>
       <span className="tile-arrow"><Icon name="chevron-right" size={16} /></span>
@@ -70,13 +77,14 @@ export function DiscoverPage() {
 const Logomark = ({ item, size = 46 }) => <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={size} />
 
 /**
- * Live TV, Live News and Live Radio (the client's sheets of 19 and 26 Dec 2026): a Telugu / Hindi dropdown, then the
- * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket. It also starts playing a
+ * Live TV, Live News and Live Radio (the client's sheets of 19 and 26 Dec 2026): a Telugu / Hindi dropdown above the
+ * heading, then the channels three to a row. Live TV leaves out Sports, which has its own place under Cricket. It also starts playing a
  * channel at the top, with the others below to switch to (the client's testing sheet). Matches LiveScreen.
  */
 export function LivePage() {
   const { t } = useApp()
   const { kind } = useParams()
+  const above = useOutletContext()
   const [language, setLanguage] = useContentLanguage()
   const result = useGet(`/live-links?kind=${kind}`)
   const items = inLanguage(result.data?.items ?? [], language).filter((x) => kind !== 'tv' || !/sport/i.test(x.group ?? ''))
@@ -92,7 +100,8 @@ export function LivePage() {
   const groups = [...new Set(others.map((x) => x.group || ''))]
   return (
     <Page result={result}>
-      <Dropdown label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+      {/* The language is above the page's heading (the client's testing sheet, row 78). */}
+      {above && createPortal(<Dropdown label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />, above)}
       {playing && <div ref={top} className="live-top"><TvPlayer key={playing.id} item={playing} onFail={tryNext} /></div>}
       {items.length === 0 && <Empty text={t('live.empty')} />}
       {groups.map((group) => (
@@ -136,7 +145,7 @@ export function MovieNewsPage() {
           <Txt kind="heading" as="h2">{t(language === 'hi' ? 'movienews.bollywood' : 'movienews.tollywood')}</Txt>
           <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
         </div>
-        {tab === 'websites' ? <LogoGrid items={items} target={(site) => ({ href: site.url })} /> : (
+        {tab === 'websites' ? <LogoGrid items={items} /> : (
           <>
             {news.data?.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
             <FilmStories items={news.data?.items ?? []} />

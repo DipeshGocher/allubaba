@@ -135,6 +135,7 @@ const INDEXES = [
   ['fan_clubs', { category_id: 1 }],
   ['users', { last_seen_at: 1 }],
   ['live_links', { kind: 1, group: 1, sort_order: 1 }],
+  ['feed_copies', { key: 1 }, { unique: true }],
   ['user_profiles', { designation_id: 1 }],
   ['post_shares', { post_id: 1, user_id: 1 }, { unique: true }],
   ['job_applications', { user_id: 1, job_id: 1 }, { unique: true }],
@@ -811,6 +812,10 @@ const ONCE = [
     // the English page. A page that someone has edited stays.
     await db.removeMany('legal_pages', { slug: 'terms', language: 'te', body: 'ముసాయిదా మాత్రమే. ప్రారంభానికి ముందు సమీక్షించిన నిబంధనలు ప్రచురించాలి.' })
     await db.removeMany('legal_pages', { slug: 'privacy', language: 'te', body: 'ముసాయిదా మాత్రమే. ప్రారంభానికి ముందు సమీక్షించిన విధానం ప్రచురించాలి.' })
+  }],
+  ['2026-12-29-telugu-cricket-videos', async () => {
+    // Telugu highlights come from Star Sports Telugu's own channel (the client's testing sheet). A channel an admin has added stays.
+    await db.updateMany('app_settings', { key: 'cricket_video_channels', 'value.te': [] }, { $set: { 'value.te': ['UCRSgG6dLT2x2WuIy2AmJOgA'] } })
   }],
 ]
 

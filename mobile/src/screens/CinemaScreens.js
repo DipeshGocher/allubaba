@@ -36,6 +36,7 @@ import {
 } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
+import { tilePicture } from '../lib/tilePictures';
 import { youtubeId, youtubeThumb } from '../lib/video';
 import { colors, posterColors } from '../theme';
 import { useDelayed } from './FeedScreens';
@@ -978,16 +979,9 @@ export function NewsItemScreen() {
   );
 }
 
-// An icon for each tile, by its topic.
-const TILE_ICONS = [
-  [/trailer/i, 'clapperboard'], [/review/i, 'star'], [/troll|comedy/i, 'laugh'], [/behind/i, 'camera'], [/interview/i, 'mic'],
-  [/dubbed/i, 'languages'], [/short film/i, 'film'], [/podcast/i, 'podcast'], [/catch/i, 'hand'], [/ipl/i, 'trophy'], [/highlight/i, 'tv'],
-];
-const tileIcon = title => TILE_ICONS.find(([re]) => re.test(title))?.[1] ?? 'circle-play';
-
 /**
  * ALLU BABA Videos (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
- * then tiles that open YouTube on each topic. Live TV, free OTT and radio have their own places, so they're not here.
+ * then picture tiles that open YouTube on each topic. Live TV, free OTT and radio have their own places, so they're not here.
  */
 export function WatchScreen() {
   const { t, pick } = useApp();
@@ -1003,25 +997,22 @@ export function WatchScreen() {
         <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
       </View>
       <View style={s.shortcuts}>
-        {(shortcuts.data?.items ?? []).map((item, index) => {
-          const [background, text] = posterColors[1 + (index % (posterColors.length - 1))];
-          return (
-            <Pressy
-              key={item.id}
-              accessibilityRole="link"
-              onPress={() => openLink(item.url, t('error.link'))}
-              style={({ pressed }) => [s.shortcut, { backgroundColor: background }, pressed && s.dim]}
-            >
-              <View style={s.tileTop}>
-                <Icon name={tileIcon(item.title)} size={26} color={text} />
-                <BrandIcon name="youtube" size={22} />
-              </View>
-              <Txt kind="label" color={text} numberOfLines={2}>
+        {(shortcuts.data?.items ?? []).map(item => (
+          <Pressy
+            key={item.id}
+            accessibilityRole="link"
+            onPress={() => openLink(item.url, t('error.link'))}
+            style={({ pressed }) => [s.shortcut, pressed && s.dim]}
+          >
+            <Image source={item.image_url ? { uri: item.image_url } : tilePicture(item.title)} style={s.shortcutPicture} resizeMode="cover" />
+            <View style={s.shortcutText}>
+              <Txt style={s.shortcutTitle} color={colors.cream} numberOfLines={2}>
                 {pick(item, 'title')}
               </Txt>
-            </Pressy>
-          );
-        })}
+              <BrandIcon name="youtube" size={18} />
+            </View>
+          </Pressy>
+        ))}
       </View>
       {field === 'movies' && videos.length > 0 && (
         <Section title={t('watch.videos')}>
@@ -1055,7 +1046,6 @@ const s = StyleSheet.create({
   movieHead: { padding: 16, paddingBottom: 4, gap: 10 },
   matches: { padding: 16, gap: 12 },
   switches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ottGrid: { gap: 10, paddingHorizontal: 16 },
   flex: { flex: 1 },
   dim: { opacity: 0.6 },
@@ -1089,14 +1079,10 @@ const s = StyleSheet.create({
   heroText: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 2 },
   article: { fontSize: 17, lineHeight: 27 },
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  shortcut: {
-    width: '47%',
-    flexGrow: 1,
-    minHeight: 112,
-    padding: 16,
-    borderRadius: 16,
-    justifyContent: 'space-between',
-  },
+  shortcut: { width: '48%', overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  shortcutPicture: { width: '100%', height: undefined, aspectRatio: 16 / 10 },
+  shortcutText: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6, paddingHorizontal: 10 },
+  shortcutTitle: { flex: 1, fontSize: 13, lineHeight: 17, fontWeight: '600' },
   liveIcon: {
     width: 44,
     height: 44,

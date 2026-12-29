@@ -166,7 +166,7 @@ export function useCountdown() {
 export function useContentLanguage(withEnglish) {
   const { language: app } = useApp()
   const [choice, setChoice] = useState(null)
-  const setLanguage = (language) => setChoice({ app, language })
+  const setLanguage = useCallback((language) => setChoice({ app, language }), [app])
   return [choice?.app === app ? choice.language : contentLanguage(app, withEnglish), setLanguage]
 }
 

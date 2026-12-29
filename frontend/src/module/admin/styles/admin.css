@@ -108,6 +108,7 @@
   th, td { padding: .625rem .75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
   th { color: var(--muted); font-size: .9375rem; font-weight: 600; white-space: nowrap; vertical-align: bottom; }
   td { max-width: 340px; }
+  .cell-link { display: block; width: 190px; font-size: .875rem; overflow-wrap: anywhere; }
   tbody tr:last-child td, .is-open td { border-bottom: 0; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .nowrap { white-space: nowrap; }

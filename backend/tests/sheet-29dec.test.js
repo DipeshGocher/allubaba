@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { close } from '../src/db/index.js'
 import { setup as setupDb } from '../src/db/setup.js'
+import { clearCricketCache, cricketFeeds } from '../src/lib/cricket.js'
 import { ago, as, db, member, MINUTE, setup, staff } from './helpers.js'
 
 // What was still open in the client's testing sheet on 29 Dec 2026.
@@ -92,6 +93,74 @@ describe('Admin user ID and password', () => {
     await seller.put('/auth/admin/credentials', { login_id: 'just.a.fan', password: 'Another123' }, 403)
     await db.removeMany('user_roles', { user_id: editor.id })
     await login('moderator.one', 'Another123', 401) // no longer staff
+  })
+})
+
+describe('Admin lists, clubs and video pictures', () => {
+  // The tests above sign the first admin out.
+  let admin
+  before(async () => { admin = await staff('super_admin') })
+
+  test('each kind of live link has its own list', async () => {
+    const { id } = (await admin.post('/admin/live-links', { kind: 'fm', name: 'Test FM', group: 'Telugu radio', language: 'te' }, 201)).body
+    const list = async (kind) => (await admin.get(`/admin/live-links?limit=50&kind=${kind}`, 200)).body.items
+    for (const kind of ['tv', 'news', 'fm', 'website', 'newspaper']) {
+      const rows = await list(kind)
+      assert.ok(rows.every((x) => x.kind === kind), kind)
+      assert.equal(rows.some((x) => x.id === id), kind === 'fm')
+    }
+    assert.equal((await admin.get('/admin/live-links?kind=fm&q=test%20fm', 200)).body.items.length, 1)
+    await admin.get('/admin/live-links?kind=nothing', 400)
+  })
+
+  test('an admin can edit a club, and its name stays unique', async () => {
+    const [first, second] = await Promise.all(['Night Show Club', 'Matinee Club'].map((name) => db.insert('fan_clubs', {
+      name, name_key: name.toLowerCase(), description: 'A club for the test', rules: '', category: 'topic', visibility: 'public', status: 'approved', is_official: false, created_by: admin.id,
+    })))
+    const url = `/admin/clubs/${first.id}`
+    await admin.patch(url, { name: 'Late Night Show Club', description: 'Fans of the late show', rules: 'Be kind' }, 200)
+    const { body } = await guest.get(`/fan-clubs/${first.id}`, 200)
+    assert.deepEqual([body.name, body.description, body.rules], ['Late Night Show Club', 'Fans of the late show', 'Be kind'])
+    assert.equal((await admin.patch(url, { name: 'matinee club' }, 409)).body.error.code, 'CLUB_EXISTS')
+    await admin.patch(url, { name: 'late night show club' }, 200) // the same name in small letters is still its own
+    await admin.patch(`/admin/clubs/${second.id}`, { name: 'Night Show Club' }, 200) // the old name is free again
+    await admin.patch(url, { description: 'short' }, 400)
+    await seller.patch(url, { name: 'Taken over' }, 403)
+    await admin.patch('/admin/clubs/11111111-1111-4111-8111-111111111111', { name: 'Nobody here' }, 404)
+    assert.ok(await db.exists('audit_logs', { action: 'club.update', target_id: first.id }))
+  })
+
+  test('a video tile shows the picture an admin gave it, or none', async () => {
+    const tile = await db.one('youtube_shortcuts', { title: 'Trailers', language: 'te' })
+    const shown = async () => (await guest.get('/youtube/shortcuts?language=te&field=movies', 200)).body.items.find((x) => x.id === tile.id)
+    assert.equal((await shown()).image_url, null)
+    await db.update('youtube_shortcuts', { id: tile.id }, { $set: { image_media_id: '11111111-1111-4111-8111-111111111111' } })
+    assert.match((await shown()).image_url, /11111111/)
+  })
+
+  test('Telugu highlights have a channel, and the last good list is used while YouTube is down', async () => {
+    const { value } = await db.one('app_settings', { key: 'cricket_video_channels' })
+    assert.deepEqual(value.te, ['UCRSgG6dLT2x2WuIy2AmJOgA'])
+    const real = globalThis.fetch
+    let up = true
+    let tries = 0
+    globalThis.fetch = async (url, options) => {
+      if (!String(url).includes('youtube.com/feeds')) return String(url).startsWith('http://127.0.0.1') || String(url).startsWith('http://localhost') ? real(url, options) : new Response('', { status: 503 })
+      tries += 1
+      return up ? new Response('<feed><entry><yt:videoId>abc123xyz00</yt:videoId><title>Telugu highlight</title><published>2026-12-29T06:00:00+00:00</published></entry></feed>') : new Response('', { status: 404 })
+    }
+    try {
+      clearCricketCache()
+      assert.equal((await cricketFeeds(value.te)).videos[0].title, 'Telugu highlight')
+      up = false
+      tries = 0
+      clearCricketCache() // as after a restart
+      assert.equal((await cricketFeeds(value.te)).videos[0]?.title, 'Telugu highlight')
+      assert.equal(tries, 2)
+    } finally {
+      globalThis.fetch = real
+      clearCricketCache()
+    }
   })
 })
 

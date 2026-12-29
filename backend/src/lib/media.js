@@ -90,7 +90,7 @@ export async function attachMedia(tx, ownerId, mediaId, purpose) {
 const PICTURE_USES = [
   ['club_categories', 'banner_media_id'], ['fan_clubs', 'cover_media_id'], ['celebrities', 'photo_media_id'], ['movies', 'poster_media_id'],
   ['ott_platforms', 'logo_media_id'], ['ott_releases', 'poster_media_id'], ['ticket_providers', 'logo_media_id'], ['live_links', 'logo_media_id'],
-  ['banners', 'media_id'], ['stickers', 'media_id'],
+  ['banners', 'media_id'], ['stickers', 'media_id'], ['youtube_shortcuts', 'image_media_id'],
 ]
 /**
  * Marks a file for deletion. A picture that is still shown somewhere else is kept, so for catalogue pictures and

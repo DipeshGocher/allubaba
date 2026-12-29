@@ -1,7 +1,8 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import videosPicture from '../assets/tiles/videos.jpg';
 import { GoldCard, Logo, Pill, Script } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
 import BannerSlider from '../components/BannerSlider';
@@ -33,15 +34,25 @@ function Backdrop({ uri, style, children }) {
   );
 }
 
-/** A coloured tile on Discover. */
-function Tile({ gradient, icon, title, hint, live, onPress, index }) {
+// Tiles that show a picture instead of an icon (the client's testing sheet, 29 Dec 2026).
+const PICTURES = { videos: videosPicture };
+
+/** A coloured tile on Discover. With a picture, small words sit over it instead of an icon (the client's testing sheet, 29 Dec 2026). */
+function Tile({ gradient, icon, picture, title, hint, live, onPress, index }) {
   const { t } = useApp();
   return (
     <FadeIn index={index} style={s.tileCell}>
-      <Pressy accessibilityRole="button" accessibilityLabel={title} onPress={onPress} scaleTo={0.96} style={[s.tile, { backgroundImage: gradient }]}>
-        <View style={s.tileIcon}>
-          <Icon name={icon} size={34} color="#fff" />
-        </View>
+      <Pressy accessibilityRole="button" accessibilityLabel={title} onPress={onPress} scaleTo={0.96} style={[s.tile, picture ? s.tilePicture : { backgroundImage: gradient }]}>
+        {picture ? (
+          <>
+            <Image source={picture} style={s.tileImage} resizeMode="cover" />
+            <View style={[s.fill, s.tileShade]} />
+          </>
+        ) : (
+          <View style={s.tileIcon}>
+            <Icon name={icon} size={34} color="#fff" />
+          </View>
+        )}
         <View style={[s.flex, s.tileText]}>
           {live && (
             <View style={s.live}>
@@ -50,7 +61,7 @@ function Tile({ gradient, icon, title, hint, live, onPress, index }) {
               </Txt>
             </View>
           )}
-          <Txt style={s.tileTitle} color="#fff" numberOfLines={2}>
+          <Txt style={[s.tileTitle, picture && s.tileTitleSmall, title.length > 20 && s.tileTitleLong]} color="#fff" numberOfLines={title.length > 20 ? 3 : 2}>
             {title}
           </Txt>
           <Txt style={s.tileHint} color="rgba(255,255,255,0.85)" numberOfLines={1}>
@@ -120,6 +131,7 @@ export function DiscoverScreen() {
             index={i}
             gradient={gradients[image]}
             icon={icon}
+            picture={PICTURES[image]}
             live={live}
             title={t(`discover.${key}`)}
             hint={t(`discover.${key}Hint`)}
@@ -145,6 +157,7 @@ function Logomark({ item, size = 46 }) {
 export function LiveScreen() {
   const { t } = useApp();
   const { kind } = useRoute().params;
+  const navigation = useNavigation();
   const [language, setLanguage] = useContentLanguage();
   const result = useGet(`/live-links?kind=${kind}`);
   const items = inLanguage(result.data?.items ?? [], language).filter(x => kind !== 'tv' || !/sport/i.test(x.group ?? ''));
@@ -158,24 +171,23 @@ export function LiveScreen() {
   };
   const others = items.filter(x => x !== playing);
   const groups = [...new Set(others.map(x => x.group || ''))];
-  const choice = (
-    <Dropdown
-      label={t('switch.language')}
-      options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
-      value={language}
-      onChange={setLanguage}
-    />
-  );
+  // The language is above the screen's heading (the client's testing sheet, row 78).
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      aboveTitle: (
+        <Dropdown
+          label={t('switch.language')}
+          options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
+          value={language}
+          onChange={setLanguage}
+        />
+      ),
+    });
+  }, [navigation, t, language, setLanguage]);
   return (
     <View style={s.flexPage}>
-      {playing && (
-        <>
-          <View style={s.liveChoice}>{choice}</View>
-          <TvPlayer key={playing.id} item={playing} onFail={tryNext} />
-        </>
-      )}
+      {playing && <TvPlayer key={playing.id} item={playing} onFail={tryNext} />}
       <Page result={result} style={playing && s.liveList}>
-        {!playing && choice}
         {items.length === 0 && <Empty text={t('live.empty')} />}
         {groups.map(group => (
           <View key={group} style={s.liveGroup}>
@@ -575,7 +587,12 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.18)',
   },
-  tileTitle: { fontSize: 16, lineHeight: 20, fontWeight: '800' },
+  tileTitle: { fontSize: 15, lineHeight: 19, fontWeight: '800' },
+  tileTitleSmall: { fontSize: 14, lineHeight: 18 },
+  tileTitleLong: { fontSize: 13, lineHeight: 16 },
+  tilePicture: { alignItems: 'flex-end', backgroundColor: '#140A22' },
+  tileImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  tileShade: { backgroundImage: 'linear-gradient(180deg, rgba(10, 5, 18, 0) 20%, rgba(10, 5, 18, 0.88) 100%)' },
   tileHint: { fontSize: 11, lineHeight: 15 },
   tileText: { paddingRight: 18 },
   tileArrow: {
@@ -594,7 +611,6 @@ const s = StyleSheet.create({
   more: { marginTop: 18 },
   moreTitle: { paddingHorizontal: 16, paddingBottom: 6 },
   liveGroup: { gap: 8 },
-  liveChoice: { alignItems: 'flex-start', paddingHorizontal: 16, paddingVertical: 8 },
   liveList: { paddingTop: 0 },
   headSwitch: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   liveCard: {

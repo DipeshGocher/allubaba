@@ -161,12 +161,15 @@ const RESOURCES = {
   },
   'youtube-shortcuts': {
     collection: 'youtube_shortcuts', permission: 'discovery', title: 'title',
-    schema: { title: text(80), title_te: opt(80), title_hi: opt(80), url: httpsUrl, language: z.enum(['te', 'hi']).nullish(), field: z.enum(['movies', 'cricket']).optional(), is_active: bool, sort_order: order },
-    defaults: { title_te: '', title_hi: '', language: null, field: 'movies', is_active: true, sort_order: 0 },
+    media: 'image_media_id', // Without a picture, the apps show their own one for the topic.
+    schema: { title: text(80), title_te: opt(80), title_hi: opt(80), url: httpsUrl, language: z.enum(['te', 'hi']).nullish(), field: z.enum(['movies', 'cricket']).optional(), image_media_id: optId, is_active: bool, sort_order: order },
+    defaults: { title_te: '', title_hi: '', language: null, field: 'movies', image_media_id: null, is_active: true, sort_order: 0 },
     check: (_tx, row) => assertAllowedUrl(row.url, YOUTUBE_DOMAINS, 'The YouTube link'),
   },
   'live-links': {
     collection: 'live_links', permission: 'discovery', title: 'name', media: 'logo_media_id',
+    // The admin panel has a list for each kind: Live TV, Live radio, Newspapers and so on (the client's testing sheet, 29 Dec 2026).
+    filters: { kind: z.enum(LIVE_KINDS).optional() }, sort: { group: 1, sort_order: 1, name: 1, id: 1 },
     schema: {
       kind: z.enum(LIVE_KINDS), group: opt(80), name: text(120), description: opt(300), url: httpsUrl.nullish(), language: language.nullish(),
       // The address of the live stream itself (HLS .m3u8 or an audio stream), which the apps play in place.
@@ -293,7 +296,7 @@ const RESOURCES = {
 }
 
 for (const [path, def] of Object.entries(RESOURCES)) {
-  const { collection = path, permission, readPermission = permission, title, schema, virtual = {}, links = {}, media, check, after, extra, names = {}, defaults = {}, convert = (b) => b } = def
+  const { collection = path, permission, readPermission = permission, title, schema, virtual = {}, links = {}, media, check, after, extra, names = {}, defaults = {}, filters = {}, convert = (b) => b } = def
   const fields = Object.keys(schema)
   const linkSchema = Object.fromEntries(Object.keys(links).map((k) => [k, z.array(id).max(100).optional()]))
   const create = z.strictObject({ ...schema, ...virtual, ...linkSchema })
@@ -341,8 +344,8 @@ for (const [path, def] of Object.entries(RESOURCES)) {
     }
   }
 
-  r.get(url, { summary: `List ${name}`, permission: readPermission, query: pageQuery.extend({ q: text(80, 0).optional() }), paginated: true }, ({ query }) =>
-    paginate(collection, where({ [title]: like(query.q) }), query, { sort: def.sort ?? { [title]: 1, id: 1 }, map: present }))
+  r.get(url, { summary: `List ${name}`, permission: readPermission, query: pageQuery.extend({ q: text(80, 0).optional(), ...filters }), paginated: true }, ({ query }) =>
+    paginate(collection, where({ [title]: like(query.q), ...Object.fromEntries(Object.keys(filters).map((k) => [k, query[k]])) }), query, { sort: def.sort ?? { [title]: 1, id: 1 }, map: present }))
 
   r.post(url, { summary: `Add to ${name}`, permission, status: 201, body: create }, ({ req, user, body }) => save(async (tx) => {
     if (media) await attachMedia(tx, user.id, body[media], 'catalogue')

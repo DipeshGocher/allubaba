@@ -17,12 +17,22 @@ const rights = { name: 'image_rights', label: 'Image owner or permission', max: 
 const availability = { name: 'availability', label: 'Availability', type: 'select', required: true, initial: 'available', options: options('available', 'region_restricted', 'unavailable') }
 const link = (key, text, extra) => ({ name: key, label: text, url: true, max: 1000, required: true, hint: 'A full https:// link on an approved domain.', ...extra })
 
-const LIVE_KINDS = { tv: 'Live TV', news: 'Live news', fm: 'Live radio', ott: 'Free OTT', website: 'Film news website', newspaper: 'Newspaper' }
 const PROFESSIONS = options('actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'cricketer', 'other')
 const logo = { name: 'logo_media_id', label: 'Logo', type: 'media', nullable: true }
 
 const c = (key, text, type) => ({ key, label: text, type })
 const live = c('is_active', 'Shown', 'bool')
+
+const stream = link('stream_url', 'Live stream', { required: false, nullable: true, hint: 'The .m3u8 or audio address. With it, the channel plays inside the app. Only use streams the channel itself offers for free.' })
+/** A list of one kind of live link. New ones are saved with that kind. */
+const liveLinks = (kind, title, one, description, extra) => ({
+  title, one, api: 'live-links', fixed: { kind },
+  description: `${description} Only add links the client has confirmed are official.`,
+  columns: [c('media_url', 'Logo', 'image'), c('name', 'Name'), c('group', 'Group'), c('language', 'Language'), c('url', 'Link', 'link'), c('sort_order', 'Position', 'number'), live],
+  fields: [name, { name: 'group', label: 'Group', max: 80, hint: 'Such as “Telugu news”. Items with the same group are shown together.' },
+    { ...language, required: false, nullable: true, initial: '' }, { name: 'description', label: 'Description', max: 300 },
+    link('url', 'Link', { required: false, nullable: true, hint: 'A full https:// link to the official site. Leave blank until you have one.' }), ...extra, order, active],
+})
 
 /** Columns and form fields for data that only needs a list, add, edit and delete. */
 export const RESOURCES = {
@@ -114,26 +124,24 @@ export const RESOURCES = {
   },
   'youtube-shortcuts': {
     title: 'YouTube shortcuts', one: 'shortcut', description: 'The ALLU BABA Videos tiles, such as “Trailers” or “Best catches”. Each opens YouTube. Members see the tiles for their language: Telugu tiles for Telugu and English, Hindi tiles for Hindi.',
-    columns: [c('title', 'Title'), c('language', 'Language', 'label'), c('url', 'Link'), c('sort_order', 'Position', 'number'), live],
+    columns: [c('media_url', 'Picture', 'image'), c('title', 'Title'), c('field', 'Shown under', 'label'), c('language', 'Language', 'label'), c('url', 'Link', 'link'), c('sort_order', 'Position', 'number'), live],
     fields: [{ ...title, max: 80 }, { ...titleTe, max: 80 }, { name: 'title_hi', label: 'Title in Hindi', max: 80 },
       { name: 'language', label: 'Shown to', type: 'select', nullable: true, options: [{ id: 'te', name: 'Telugu and English readers' }, { id: 'hi', name: 'Hindi readers' }], hint: 'Leave empty to show it to everyone.' },
       { name: 'field', label: 'Movies or cricket', type: 'select', initial: 'movies', options: [{ id: 'movies', name: 'Movies' }, { id: 'cricket', name: 'Cricket' }], hint: 'Which side of ALLU BABA Videos it shows on.' },
-      link('url', 'YouTube link', { hint: 'A youtube.com or youtu.be link, such as a playlist or search.' }), order, active],
+      link('url', 'YouTube link', { hint: 'A youtube.com or youtu.be link, such as a playlist or search.' }),
+      { name: 'image_media_id', label: 'Picture', type: 'media', nullable: true, hint: 'Optional. A wide picture you have the right to use. Without one, the built-in picture for the topic shows.' }, order, active],
   },
-  'live-links': {
-    title: 'Live TV, news, radio, websites and newspapers', one: 'link',
-    description: 'Discover lists these in groups. Members open them outside ALLU BABA. Only add links the client has confirmed are official. A channel without a link shows “Link coming soon”.',
-    columns: [{ key: 'kind', label: 'Type', render: (r) => LIVE_KINDS[r.kind] }, c('group', 'Group'), c('name', 'Name'), c('url', 'Link'), c('language', 'Language'), c('sort_order', 'Position', 'number'), live],
-    fields: [{ name: 'kind', label: 'Type', type: 'select', required: true, initial: 'tv', options: Object.entries(LIVE_KINDS).map(([id, name]) => ({ id, name })) },
-      { name: 'group', label: 'Group', max: 80, hint: 'Such as “Telugu news”. Items with the same group are shown together.' },
-      name, { name: 'description', label: 'Description', max: 300 }, link('url', 'Link', { required: false, nullable: true, hint: 'A full https:// link to the official stream or site. Leave blank until you have one.' }),
-      link('stream_url', 'Live stream', { required: false, nullable: true, hint: 'For TV and radio: the .m3u8 or audio address. With it, the channel plays inside the app. Only use streams the channel itself offers for free.' }),
-      link('epaper_url', 'E-paper site', { required: false, nullable: true, hint: 'For newspapers: the paper’s own e-paper address. It opens inside the app.' }),
-      { name: 'sections', label: 'Newspaper sections', type: 'checks', options: [{ id: 'ap', name: 'Andhra Pradesh' }, { id: 'ts', name: 'Telangana' }, { id: 'hi', name: 'Hindi papers' }, { id: 'en', name: 'English papers' }], hint: 'For newspapers only. A paper can be in more than one.' },
-      { name: 'access', label: 'Reading the newspaper', type: 'select', initial: 'free', options: [{ id: 'free', name: 'Free' }, { id: 'login', name: 'Login needed' }, { id: 'subscription', name: 'Subscription' }], hint: 'For newspapers: what the paper’s own site asks for. It shows a label and puts the paper after the free ones.' },
-      link('feed_url', 'Headlines feed (RSS)', { required: false, nullable: true, hint: 'For newspapers: the paper’s own public RSS feed. Without it, the paper opens its website.' }),
-      { ...language, required: false, nullable: true, initial: '' }, logo, order, active],
-  },
+  // One list for each kind of link (the client's testing sheet, 29 Dec 2026). They share the API's live-links.
+  'live-tv': liveLinks('tv', 'Live TV channels', 'channel', 'The channels on Live TV. The first one that plays starts by itself. DD Sports, in the group “Sports”, shows under Cricket.', [stream, logo]),
+  'live-news': liveLinks('news', 'Live news channels', 'channel', 'The channels on Live News.', [stream, logo]),
+  'live-radio': liveLinks('fm', 'Live radio stations', 'station', 'The stations on Live Radio.', [stream, logo]),
+  newspapers: liveLinks('newspaper', 'Newspapers', 'newspaper', 'The papers on E Paper.', [
+    link('epaper_url', 'E-paper site', { required: false, nullable: true, hint: 'The paper’s own e-paper address. It opens inside the app.' }),
+    { name: 'sections', label: 'Sections', type: 'checks', options: [{ id: 'ap', name: 'Andhra Pradesh' }, { id: 'ts', name: 'Telangana' }, { id: 'hi', name: 'Hindi papers' }, { id: 'en', name: 'English papers' }], hint: 'A paper can be in more than one.' },
+    { name: 'access', label: 'Reading the newspaper', type: 'select', initial: 'free', options: [{ id: 'free', name: 'Free' }, { id: 'login', name: 'Login needed' }, { id: 'subscription', name: 'Subscription' }], hint: 'What the paper’s own site asks for. It shows a label and puts the paper after the free ones.' },
+    link('feed_url', 'Headlines feed (RSS)', { required: false, nullable: true, hint: 'The paper’s own public RSS feed. Without it, the paper opens its website.' }), logo,
+  ]),
+  'film-websites': liveLinks('website', 'Film news websites', 'website', 'The websites on Movie News. They show as large logos, so upload a square one of at least 512 × 512.', [logo]),
   'youtube-channels': {
     title: 'YouTube channels', one: 'channel', columns: [c('name', 'Name'), c('url', 'Link'), c('is_featured', 'Featured', 'bool'), c('sort_order', 'Position', 'number'), live],
     fields: [name, link('url', 'Channel link', { hint: 'Official channels on youtube.com only.' }), { name: 'description', label: 'Description', type: 'textarea', max: 500 }, order, featured, active],
