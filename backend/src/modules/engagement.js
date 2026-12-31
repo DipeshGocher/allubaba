@@ -150,6 +150,10 @@ const s = api('app')
 export const appRouter = s.router
 s.get('/app/bootstrap', { summary: 'Public settings, languages, active banners and text changes, for when an app starts' }, async () => {
   const now = new Date()
+  const professions = await db.find('professions', {}, { sort: { sort_order: 1, name: 1 } })
+  // Profession names are sent as text the apps already look up, so apps released earlier show new ones too.
+  const strings = Object.fromEntries(['en', 'te', 'hi'].map((l) => [l, Object.fromEntries(professions.map((p) => [`profession.${p.key}`, p[`name_${l}`] || p.name]))]))
+  for (const x of await db.find('language_strings')) (strings[x.language] ??= {})[x.key] = x.value
   return {
     settings: { ...Object.fromEntries((await db.find('app_settings', { is_public: true })).map((x) => [x.key, x.value])), rooms_enabled: config.roomsEnabled },
     languages: (await db.find('languages', { ui_enabled: true }, { sort: { sort_order: 1 } })).map((l) => ({ code: l.code, name: l.name, native_name: l.native_name })),
@@ -157,7 +161,8 @@ s.get('/app/bootstrap', { summary: 'Public settings, languages, active banners a
       is_active: true, $and: [{ $or: [{ starts_at: null }, { starts_at: { $lte: now } }] }, { $or: [{ ends_at: null }, { ends_at: { $gt: now } }] }],
     }, { sort: { sort_order: 1, id: 1 }, limit: 30 }))
       .map((b) => ({ id: b.id, title: b.title, title_te: b.title_te, placement: b.placement ?? 'home', link_url: b.link_url ?? null, image_url: publicMediaUrl(b.media_id) })),
-    strings: (await db.find('language_strings')).reduce((all, x) => { (all[x.language] ??= {})[x.key] = x.value; return all }, {}),
+    professions: professions.map((p) => p.key),
+    strings,
   }
 })
 s.get('/app/legal/:slug', {

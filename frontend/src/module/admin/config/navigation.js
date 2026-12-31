@@ -31,6 +31,7 @@ export const SECTIONS = [
   { title: 'Movies and stars', icon: Clapperboard, items: [
     { path: 'movies', label: 'Movies', permission: 'movies', resource: true },
     { path: 'celebrities', label: 'Celebrities', permission: 'movies', resource: true },
+    { path: 'professions', label: 'Professions', permission: 'movies', resource: true },
     { path: 'genres', label: 'Genres', permission: 'movies', resource: true },
   ] },
   { title: 'Ticket Hub', icon: Ticket, items: [

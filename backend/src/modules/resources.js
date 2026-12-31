@@ -1,10 +1,11 @@
+import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { db, isDuplicate, lock, transaction } from '../db/index.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { api } from '../lib/route.js'
 import { assertAllowedUrl, audit, badRequest, byId, conflict, domain, httpsUrl, id, like, notFound, pageQuery, paginate, text, where } from '../lib/util.js'
 import { ACHIEVEMENT_ICONS, ACHIEVEMENT_RULES } from '../lib/achievements.js'
-import { LIVE_KINDS, PAPER_ACCESS, PAPER_SECTIONS, PROFESSIONS, YOUTUBE_DOMAINS } from './content.js'
+import { LIVE_KINDS, PAPER_ACCESS, PAPER_SECTIONS, YOUTUBE_DOMAINS, professionKey } from './content.js'
 
 /*
  * Audited create, read, update and delete for simple admin data. Collection and field names only ever
@@ -28,6 +29,16 @@ const LIVE_BOOKING = { status: { $in: ['held', 'confirmed', 'completed'] } }
 const needRights = (field) => (_tx, row) => {
   if (row[field] && !row.image_rights) throw badRequest('Add who owns this image, or the permission to use it.', 'IMAGE_RIGHTS_REQUIRED')
 }
+/** The profession must be one of those admins have set up. */
+const needProfession = async (tx, _row, body) => {
+  if (body.profession && !(await tx.exists('professions', { key: body.profession }))) throw badRequest('Choose a profession from the list.', 'UNKNOWN_PROFESSION')
+}
+const withProfessionName = async (rows) => {
+  const names = new Map((await db.find('professions')).map((p) => [p.key, p.name]))
+  return rows.map((x) => ({ ...x, profession_name: names.get(x.profession) ?? null }))
+}
+/** The cricket pages and the profile form look for these, so they can be renamed but not deleted. */
+const BUILT_IN_PROFESSIONS = ['cricketer', 'director']
 const domainsOf = async (tx, collection, recordId) => (await tx.one(collection, { id: recordId }))?.domains ?? []
 
 /*
@@ -48,9 +59,29 @@ const RESOURCES = {
     permission: 'movies', title: 'name', schema: { name: text(60), name_te: opt(60), name_hi: opt(60) }, defaults: { name_te: '', name_hi: '' },
     onDelete: { cascade: [['movie_genres', 'genre_id'], ['user_favourites', 'genre_id']], clear: [['ott_releases', 'genre_id']] },
   },
+  // Celebrities and club categories refer to a profession by its key, which never changes, so renaming one is safe.
+  professions: {
+    permission: 'movies', title: 'name', sort: { sort_order: 1, name: 1, id: 1 },
+    schema: { name: text(60), name_te: opt(60), name_hi: opt(60), sort_order: order },
+    defaults: { name_te: '', name_hi: '', sort_order: 100 },
+    // name_key keeps names unique, whatever their capitals.
+    convert: (body) => (body.name === undefined ? body : { ...body, name_key: body.name.toLowerCase() }),
+    onCreate: async (tx, body) => {
+      const key = body.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+      const taken = !key || await tx.exists('professions', { key })
+      return { key: taken ? `${key || 'profession'}_${randomBytes(4).toString('hex')}`.slice(-60).replace(/^_+/, '') : key }
+    },
+    beforeDelete: async (tx, row) => {
+      if (BUILT_IN_PROFESSIONS.includes(row.key)) throw conflict('The apps need this profession, so it cannot be deleted. You can rename it.', 'BUILT_IN')
+      for (const [collection, what] of [['celebrities', 'celebrities'], ['club_categories', 'club categories']]) {
+        if (await tx.exists(collection, { profession: row.key })) throw conflict(`Some ${what} still use this profession. Change them first.`, 'IN_USE')
+      }
+    },
+  },
   celebrities: {
-    permission: 'movies', title: 'name', media: 'photo_media_id', check: needRights('photo_media_id'),
-    schema: { name: text(120), name_te: opt(120), profession: z.enum(PROFESSIONS), bio: opt(2000), photo_media_id: optId, image_rights: opt(300), is_active: bool },
+    permission: 'movies', title: 'name', media: 'photo_media_id', extra: withProfessionName,
+    check: async (tx, row, body) => { needRights('photo_media_id')(tx, row); await needProfession(tx, row, body) },
+    schema: { name: text(120), name_te: opt(120), profession: professionKey, bio: opt(2000), photo_media_id: optId, image_rights: opt(300), is_active: bool },
     defaults: { name_te: '', bio: '', photo_media_id: null, image_rights: '', is_active: true },
     onDelete: {
       cascade: [['movie_cast', 'celebrity_id'], ['user_favourites', 'celebrity_id']],
@@ -130,10 +161,10 @@ const RESOURCES = {
     onDelete: { cascade: [['ott_release_sources', 'release_id']] },
   },
   'club-categories': {
-    collection: 'club_categories', permission: 'clubs', title: 'name', media: 'banner_media_id',
+    collection: 'club_categories', permission: 'clubs', title: 'name', media: 'banner_media_id', check: needProfession, extra: withProfessionName,
     schema: {
       key: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(), name: text(60), name_te: opt(60), name_hi: opt(60), tagline: opt(120),
-      profession: z.enum(PROFESSIONS).nullish(), field: z.enum(['movies', 'cricket']).optional(), banner_media_id: optId, club_id: optId, is_active: bool, sort_order: order,
+      profession: professionKey.nullish(), field: z.enum(['movies', 'cricket']).optional(), banner_media_id: optId, club_id: optId, is_active: bool, sort_order: order,
     },
     // Clubs and their new posts are listed by the club's own field, so it follows the category's.
     after: async (tx, row, body) => { if (body.field) await tx.updateMany('fan_clubs', { category_id: row.id }, { $set: { field: body.field } }) },
@@ -345,7 +376,7 @@ for (const [path, def] of Object.entries(RESOURCES)) {
 
   r.post(url, { summary: `Add to ${name}`, permission, status: 201, body: create }, ({ req, user, body }) => save(async (tx) => {
     if (media) await attachMedia(tx, user.id, body[media], 'catalogue')
-    const row = await tx.insert(collection, { ...defaults, ...fieldsOf(body) })
+    const row = await tx.insert(collection, { ...defaults, ...fieldsOf(body), ...(await def.onCreate?.(tx, body)) })
     await check?.(tx, row, body, null)
     return finish(tx, req, 'create', row, body)
   }))
@@ -368,6 +399,7 @@ for (const [path, def] of Object.entries(RESOURCES)) {
     r.del(`${url}/:id`, { summary: `Delete from ${name}. Refused while the item is in use.`, permission, params }, ({ req, params: p }) => transaction(async (tx) => {
       const row = await tx.one(collection, { id: p.id })
       if (!row) throw notFound()
+      await def.beforeDelete?.(tx, row)
       const { block = [], cascade = [], clear = [] } = def.onDelete ?? {}
       for (const [other, field] of block) {
         if (await tx.exists(other, { [field]: p.id })) throw conflict(`This ${name.replace(/s$/, '')} is still in use, so it cannot be deleted.`, 'IN_USE')
@@ -385,6 +417,7 @@ for (const [path, def] of Object.entries(RESOURCES)) {
 const OPTIONS = {
   movies: () => db.find('movies', {}, { projection: { id: 1, title: 1 } }).then((rows) => rows.map((x) => ({ id: x.id, name: x.title }))),
   celebrities: () => db.find('celebrities', {}, { projection: { id: 1, name: 1 } }),
+  professions: () => db.find('professions', {}, { projection: { key: 1, name: 1 } }).then((rows) => rows.map((x) => ({ id: x.key, name: x.name }))),
   genres: () => db.find('genres', {}, { projection: { id: 1, name: 1 } }),
   'ott-platforms': () => db.find('ott_platforms', {}, { projection: { id: 1, name: 1 } }),
   'club-categories': () => db.find('club_categories', {}, { projection: { id: 1, name: 1 } }),

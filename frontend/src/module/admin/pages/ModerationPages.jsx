@@ -1,15 +1,79 @@
+import { X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import ListPage from '../components/ListPage'
+import Status from '../components/Status'
 import { options } from '../config/resources'
 import { useAuth } from '../hooks'
-import { date, dateTime, label } from '../utils/format'
+import { date, dateTime, label, number } from '../utils/format'
 
 const reason = { name: 'reason', label: 'Reason', type: 'textarea', required: true, max: 500, hint: 'Saved in the audit log. Members may see it.' }
 const days = { name: 'days', label: 'Number of days', type: 'number', min: 1, hint: 'Leave blank for no end date.', showIf: (v) => v.action === 'restrict' }
 
+function ReportViewDialog({ report, onClose }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const dialog = ref.current
+    if (report && dialog && !dialog.open) dialog.showModal()
+  }, [report])
+  if (!report) return null
+
+  const ev = report.evidence ?? {}
+  const rows = [
+    ['Reported', label(report.target_type)],
+    ['Reason', label(report.category)],
+    ['Member', report.subject || '–'],
+    ['Total reports', number(report.total_reports)],
+    ['Assigned to', report.assignee || 'Unassigned'],
+    ['Reported by', report.reporter || '–'],
+    ['Past actions on member', number(report.prior_actions ?? 0)],
+    ['Sent', dateTime(report.created_at)],
+    ['Reporter’s note', report.details],
+    ['Link', ev.link],
+    ['Contact', ev.contact],
+    ['Outcome', report.outcome && label(report.outcome)],
+    ['Outcome reason', report.outcome_reason],
+  ].filter(([, val]) => val !== null && val !== undefined && val !== '')
+
+  return (
+    <dialog ref={ref} className="dialog" aria-labelledby="report-view-title" onClose={onClose}
+      onClick={(e) => { if (e.target === ref.current) onClose() }}>
+      <form method="dialog">
+        <header>
+          <div>
+            <h2 id="report-view-title">Report details</h2>
+            <div style={{ marginTop: '.35rem' }}><Status value={report.status} /></div>
+          </div>
+          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}><X size={20} /></button>
+        </header>
+        <div className="dialog-body">
+          {(ev.text || ev.name) && (
+            <div className="report-evidence">
+              <small>Reported content</small>
+              <p>{ev.text || ev.name}</p>
+            </div>
+          )}
+          <dl className="details">
+            {rows.map(([name, val]) => (
+              <div key={name} className="report-detail-item">
+                <dt>{name}</dt>
+                <dd>{val}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <footer>
+          <button type="button" className="button primary" onClick={onClose}>Close</button>
+        </footer>
+      </form>
+    </dialog>
+  )
+}
+
 export function ReportsPage() {
   const { can, user } = useAuth()
   const admin = can('*')
+  const [viewing, setViewing] = useState(null)
   const outcomes = (type) => [
     ...options('no_action', 'warning'),
     ...(type === 'profile' ? [] : [{ id: 'remove', name: type === 'club' ? 'Suspend the club' : type === 'job' ? 'Take down the job' : 'Remove the content' }]),
@@ -17,28 +81,52 @@ export function ReportsPage() {
     { id: 'restrict', name: 'Restrict the account' }, { id: 'suspend', name: 'Suspend the account' },
   ]
   return (
-    <ListPage title="Reports" description="The most serious reports come first. Take a report before deciding it." path="/admin/reports"
-      filters={[{ name: 'status', label: 'Status', options: ['open', 'in_review', 'resolved'] }]} emptyText="There are no reports here."
-      columns={[
-        { key: 'target_type', label: 'Reported', type: 'label' }, { key: 'category', label: 'Reason', type: 'label' }, { key: 'subject', label: 'Member' },
-        { key: 'total_reports', label: 'Reports', type: 'number' }, { key: 'assignee', label: 'Assigned to' }, { key: 'status', label: 'Status', type: 'status' }, { key: 'created_at', label: 'Sent', type: 'datetime' },
-      ]}
-      details={(r) => [
-        ['Reported text', r.evidence.text], ['Name', r.evidence.name], ['Link', r.evidence.link], ['Contact', r.evidence.contact], ['Reporter’s note', r.details],
-        ['Reported by', r.reporter], ['Past actions on this member', r.prior_actions], ['Outcome', r.outcome && label(r.outcome)], ['Outcome reason', r.outcome_reason],
-      ]}
-      actions={(r) => r.status === 'resolved' ? [] : [
-        !r.assigned_to && { label: 'Take', dialog: { title: 'Take this report?', intro: 'It will be assigned to you.', success: 'Assigned to you', onSubmit: () => api.post(`/admin/reports/${r.id}/assign`) } },
-        admin && { label: 'Assign', dialog: {
-          title: 'Assign this report', fields: [{ name: 'user_id', label: 'Moderator', type: 'remote', source: '/admin/moderators', required: true }], success: 'Report assigned',
-          onSubmit: (body) => api.post(`/admin/reports/${r.id}/assign`, body),
-        } },
-        (admin || r.assigned_to === user.id) && { label: 'Decide', dialog: {
-          title: 'Decide this report', intro: r.evidence.text ? `“${r.evidence.text}”` : r.evidence.name,
-          fields: [{ name: 'action', label: 'Decision', type: 'select', required: true, options: outcomes(r.target_type) }, days, reason],
-          success: 'Decision saved', onSubmit: (body) => api.post(`/admin/reports/${r.id}/decision`, body),
-        } },
-      ]} />
+    <>
+      <ListPage title="Reports" description="The most serious reports come first. Take a report before deciding it." path="/admin/reports"
+        filters={[{ name: 'status', label: 'Status', options: ['open', 'in_review', 'resolved'] }]} emptyText="There are no reports here."
+        columns={[
+          {
+            key: 'target_type', label: 'Reported', render: (r) => {
+              const preview = r.evidence?.text || r.evidence?.name
+              return (
+                <div className="report-target">
+                  <span className="report-type">{label(r.target_type)}</span>
+                  {preview && <small className="report-preview">{preview}</small>}
+                </div>
+              )
+            },
+          },
+          { key: 'category', label: 'Reason', render: (r) => <span className="report-reason">{label(r.category)}</span> },
+          {
+            key: 'subject', label: 'Member', render: (r) => (
+              <div>
+                <strong>{r.subject || '–'}</strong>
+                {r.prior_actions > 0 && <small className="warn" style={{ display: 'block' }}>{r.prior_actions} past actions</small>}
+              </div>
+            ),
+          },
+          { key: 'total_reports', label: 'Reports', type: 'number', render: (r) => <span className="report-count">{number(r.total_reports)}</span> },
+          { key: 'assignee', label: 'Assigned to', render: (r) => r.assignee || <span className="muted">Unassigned</span> },
+          { key: 'status', label: 'Status', type: 'status' },
+          { key: 'created_at', label: 'Sent', type: 'datetime' },
+        ]}
+        actions={(r) => [
+          { label: 'View', onClick: () => setViewing(r) },
+          ...(r.status === 'resolved' ? [] : [
+            !r.assigned_to && { label: 'Take', dialog: { title: 'Take this report?', intro: 'It will be assigned to you.', success: 'Assigned to you', onSubmit: () => api.post(`/admin/reports/${r.id}/assign`) } },
+            admin && { label: 'Assign', dialog: {
+              title: 'Assign this report', fields: [{ name: 'user_id', label: 'Moderator', type: 'remote', source: '/admin/moderators', required: true }], success: 'Report assigned',
+              onSubmit: (body) => api.post(`/admin/reports/${r.id}/assign`, body),
+            } },
+            (admin || r.assigned_to === user.id) && { label: 'Decide', dialog: {
+              title: 'Decide this report', intro: r.evidence.text ? `“${r.evidence.text}”` : r.evidence.name,
+              fields: [{ name: 'action', label: 'Decision', type: 'select', required: true, options: outcomes(r.target_type) }, days, reason],
+              success: 'Decision saved', onSubmit: (body) => api.post(`/admin/reports/${r.id}/decision`, body),
+            } },
+          ]),
+        ]} />
+      <ReportViewDialog report={viewing} onClose={() => setViewing(null)} />
+    </>
   )
 }
 

@@ -337,14 +337,14 @@ export function MoviePage() {
 }
 
 export function CelebritiesPage() {
-  const { t, pick } = useApp()
+  const { t, pick, professions } = useApp()
   const [text, setText] = useState('')
   const [profession, setProfession] = useState('')
   return (
     <PagedList grid result={usePaged('/celebrities', { q: useDelayed(text.trim()), profession })} gap={false} empty={t('celebrities.empty')}
       header={
         <SearchHeader text={text} setText={setText} placeholder={t('celebrities.search')}>
-          <Choices scroll optional options={['actor', 'actress', 'director', 'other'].map((id) => ({ id, name: t(`profession.${id}`) }))} value={profession} onChange={setProfession} />
+          <Choices scroll optional options={professions.map((id) => ({ id, name: t(`profession.${id}`) }))} value={profession} onChange={setProfession} />
         </SearchHeader>
       }
       renderItem={(person) => <MenuItem icon="star" title={pick(person, 'name')} detail={t(`profession.${person.profession}`)} to={`/stars/${person.id}`} />} />

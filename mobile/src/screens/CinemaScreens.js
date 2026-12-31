@@ -657,7 +657,7 @@ export function MovieScreen() {
 }
 
 export function CelebritiesScreen() {
-  const { t, pick } = useApp();
+  const { t, pick, professions } = useApp();
   const navigation = useNavigation();
   const [text, setText] = useState('');
   const [profession, setProfession] = useState('');
@@ -678,7 +678,7 @@ export function CelebritiesScreen() {
           <Choices
             scroll
             optional
-            options={['actor', 'actress', 'director', 'other'].map(id => ({
+            options={professions.map(id => ({
               id,
               name: t(`profession.${id}`),
             }))}
