@@ -13,8 +13,8 @@ export const LIVE_KINDS = ['tv', 'news', 'fm', 'ott', 'website', 'newspaper']
 export const PAPER_SECTIONS = ['ap', 'ts', 'hi', 'en']
 /** What a paper asks of its readers on its own e-paper site, in the order papers are listed. */
 export const PAPER_ACCESS = ['free', 'login', 'subscription']
-/** Kinds of stars. Club categories use these to list the top stars of each kind. */
-export const PROFESSIONS = ['actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'cricketer', 'other']
+/** The key of a profession. Admins manage the professions themselves. */
+export const professionKey = z.string().regex(/^[a-z0-9_]{1,60}$/)
 
 const search = pageQuery.extend({ q: text(80, 0).optional() })
 /** Matches the name or Telugu name, for search boxes. */
@@ -50,7 +50,7 @@ c.get('/celebrities', {
   summary: 'Search stars. fan_club=true lists only stars with an official fan club, for signing up. field=cricket lists cricketers, field=movies everyone else; language=te or hi keeps one film industry.',
   paginated: true,
   query: search.extend({
-    profession: z.enum(PROFESSIONS).optional(), fan_club: z.enum(['true']).optional(), field: z.enum(['movies', 'cricket']).optional(), language: z.enum(['te', 'hi']).optional(),
+    profession: professionKey.optional(), fan_club: z.enum(['true']).optional(), field: z.enum(['movies', 'cricket']).optional(), language: z.enum(['te', 'hi']).optional(),
   }),
 }, async ({ user, query }) => {
   const filter = { is_active: true, ...where({ profession: query.profession }), ...named(query.q, 'name', 'name_te') }

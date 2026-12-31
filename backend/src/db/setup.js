@@ -30,6 +30,8 @@ const INDEXES = [
   ['otp_challenges', { ip_hash: 1, created_at: -1 }],
   ['account_deletion_requests', { pending_key: 1 }, { unique: true, partialFilterExpression: has('pending_key') }],
   ['genres', { name: 1 }, { unique: true }],
+  ['professions', { key: 1 }, { unique: true }],
+  ['professions', { name_key: 1 }, { unique: true }],
   ['movies', { release_date: -1 }],
   ['movie_genres', { movie_id: 1, genre_id: 1 }, { unique: true }],
   ['movie_cast', { movie_id: 1, celebrity_id: 1 }, { unique: true }],
@@ -183,6 +185,20 @@ const CLUB_CATEGORIES = [
   ['villain', 'Villain', 'విలన్', 'विलेन', 'villain', 'Love to Hate'],
   ['youtuber', 'YouTuber', 'యూట్యూబర్', 'यूट्यूबर', null, 'Made for YouTube'],
   ['movie_lovers', 'Movie Lovers', 'సినిమా ప్రేమికులు', 'मूवी लवर्स', null, 'Live Cinema… Forever'],
+]
+// What stars do. Admins add more in Movies and stars, Professions.
+const PROFESSIONS = [
+  ['actor', 'Actor', 'నటుడు', 'अभिनेता'],
+  ['actress', 'Actress', 'నటి', 'अभिनेत्री'],
+  ['director', 'Director', 'దర్శకుడు', 'डायरेक्टर'],
+  ['music_director', 'Music director', 'సంగీత దర్శకుడు', 'संगीत निर्देशक'],
+  ['singer', 'Singer', 'గాయకులు', 'गायक'],
+  ['dancer', 'Dancer', 'డ్యాన్సర్', 'डांसर'],
+  ['producer', 'Producer', 'నిర్మాత', 'निर्माता'],
+  ['comedian', 'Comedian', 'కమెడియన్', 'कॉमेडियन'],
+  ['villain', 'Villain', 'విలన్', 'विलेन'],
+  ['cricketer', 'Cricketer', 'క్రికెటర్', 'क्रिकेटर'],
+  ['other', 'Other', 'ఇతర', 'अन्य'],
 ]
 const DESIGNATIONS = [
   ['fan', 'Fan', 'అభిమాని', 'प्रशंसक', null],
@@ -795,6 +811,12 @@ const ONCE = [
     ])
     await db.update('app_settings', { key: 'fotd_rules', 'value.en': 'Fan of the Day rules have not been published yet.', 'value.hi': { $exists: false } },
       { $set: { 'value.hi': 'फ़ैन ऑफ़ द डे के नियम अभी प्रकाशित नहीं हुए हैं।' } })
+  }],
+  ['2026-12-31-professions', async () => {
+    // Professions move to the database so admins can add more. Added once, so one an admin deletes doesn't come back.
+    for (const [i, [key, name, name_te, name_hi]] of PROFESSIONS.entries()) {
+      await db.insertIfNew('professions', { key }, { name, name_key: name.toLowerCase(), name_te, name_hi, sort_order: i + 1 })
+    }
   }],
   ['2026-12-29-plan-text', async () => {
     // Real descriptions and features in place of the demo ones. Words an admin has written are left alone.

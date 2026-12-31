@@ -1,7 +1,9 @@
-import { ChevronRight } from 'lucide-react'
+import {
+  CheckCircle2, ChevronRight, Crown, IndianRupee, MessageSquareText, UserPlus, Users,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth, useGet } from '../hooks'
-import { money, number } from '../utils/format'
+import { label, money, number } from '../utils/format'
 
 const QUEUES = {
   reports: ['Reports to review', 'reports'],
@@ -26,26 +28,61 @@ export default function DashboardPage() {
   if (error) return <div className="state" role="alert"><p>{error.message}</p><button className="button" onClick={() => refetch()}>Try again</button></div>
 
   const waiting = Object.entries(data.queues).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1])
+  const totalWaiting = waiting.reduce((sum, [, count]) => sum + count, 0)
   const t = data.totals
+
+  const stats = t ? [
+    { label: 'Total members', value: number(t.members), icon: Users },
+    { label: 'New members (7d)', value: number(t.new_members), icon: UserPlus },
+    { label: 'Posts (7d)', value: number(t.posts), icon: MessageSquareText },
+    { label: 'Active subscribers', value: number(t.subscribers), icon: Crown },
+    { label: 'Revenue (30d)', value: money(t.revenue), icon: IndianRupee },
+  ] : []
+
   return (
     <>
-      <header className="page-header"><div><h1>Namaste, {user.display_name}</h1></div></header>
-      {t && (
+      <header className="page-header">
+        <div>
+          <h1>Namaste, {user.display_name}</h1>
+          <p>{user.roles.map((r) => label(r.role)).join(', ')} · Overview of members, pending reviews, and activity</p>
+        </div>
+      </header>
+      {stats.length > 0 && (
         <dl className="totals">
-          <div><dt>Members</dt><dd>{number(t.members)}</dd></div>
-          <div><dt>New members, last 7 days</dt><dd>{number(t.new_members)}</dd></div>
-          <div><dt>Posts, last 7 days</dt><dd>{number(t.posts)}</dd></div>
-          <div><dt>Active subscribers</dt><dd>{number(t.subscribers)}</dd></div>
-          <div><dt>Paid, last 30 days</dt><dd>{money(t.revenue)}</dd></div>
+          {stats.map((s) => (
+            <div key={s.label} className="stat-card">
+              <div className="stat-head">
+                <dt>{s.label}</dt>
+                <span className="stat-icon" aria-hidden="true"><s.icon size={18} /></span>
+              </div>
+              <dd>{s.value}</dd>
+            </div>
+          ))}
         </dl>
       )}
-      <section aria-labelledby="queue-title">
-        <h2 id="queue-title">Waiting for you</h2>
-        {waiting.length === 0 ? <div className="state">You’re all caught up.</div> : (
+      <section className="dash-panel" aria-labelledby="queue-title">
+        <div className="dash-panel-head">
+          <h2 id="queue-title">Waiting for you</h2>
+          {totalWaiting > 0 && <span className="dash-badge">{number(totalWaiting)} pending</span>}
+        </div>
+        {waiting.length === 0 ? (
+          <div className="dash-empty">
+            <CheckCircle2 size={28} aria-hidden="true" />
+            <p>You’re all caught up. Nothing needs review right now.</p>
+          </div>
+        ) : (
           <ul className="queue">
             {waiting.map(([key, count]) => {
               const [text, path] = QUEUES[key]
-              return <li key={key}><Link to={`/admin/${path}`}><strong>{number(count)}</strong><span>{text}</span><ChevronRight size={20} aria-hidden="true" /></Link></li>
+              return (
+                <li key={key}>
+                  <Link to={`/admin/${path}`}>
+                    <strong className="queue-count">{number(count)}</strong>
+                    <span>{text}</span>
+                    <ChevronRight size={18} className="queue-arrow" aria-hidden="true" />
+                  </Link>
+                </li>
+              )
             })}
           </ul>
         )}

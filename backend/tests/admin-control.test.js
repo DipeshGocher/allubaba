@@ -24,6 +24,35 @@ test('admins hide and move sections, and the apps are told', async () => {
   for (const id of app.SECTIONS) await admin.put('/admin/settings/app_sections', { value: { hidden: [id], order: app.SECTIONS } }, 200)
 })
 
+test('admins add professions, and the apps are told their names', async () => {
+  const boot = async () => (await guest.get('/app/bootstrap', 200)).body
+  assert.equal((await boot()).strings.en['profession.singer'], 'Singer')
+  const row = (await admin.post('/admin/professions', { name: 'Stunt Master', name_te: 'స్టంట్ మాస్టర్' }, 201)).body
+  assert.equal(row.key, 'stunt_master')
+  await admin.post('/admin/professions', { name: 'stunt master' }, 409)
+  await (await member('Fan')).post('/admin/professions', { name: 'Lyricist' }, 403)
+  assert.ok((await admin.get('/admin/options/professions', 200)).body.items.some((x) => x.id === row.key && x.name === 'Stunt Master'))
+
+  await admin.post('/admin/celebrities', { name: 'Nobody', profession: 'not_listed' }, 400)
+  const star = (await admin.post('/admin/celebrities', { name: 'Stunt Star', profession: row.key }, 201)).body
+  assert.equal(star.profession_name, 'Stunt Master')
+  assert.deepEqual((await guest.get(`/celebrities?profession=${row.key}`, 200)).body.items.map((x) => x.id), [star.id])
+
+  // Renaming keeps the key, so celebrities keep their profession.
+  assert.equal((await admin.patch(`/admin/professions/${row.id}`, { name: 'Action Director' }, 200)).body.key, row.key)
+  const { strings, professions } = await boot()
+  assert.ok(professions.includes(row.key))
+  assert.deepEqual(['en', 'te', 'hi'].map((l) => strings[l]['profession.stunt_master']), ['Action Director', 'స్టంట్ మాస్టర్', 'Action Director'])
+  // The old name is free again, and names without Latin letters work.
+  assert.match((await admin.post('/admin/professions', { name: 'Stunt Master' }, 201)).body.key, /^stunt_master_[0-9a-f]{8}$/)
+  assert.match((await admin.post('/admin/professions', { name: 'రచయిత' }, 201)).body.key, /^profession_[0-9a-f]{8}$/)
+
+  await admin.del(`/admin/professions/${row.id}`, null, 409) // in use
+  await admin.del(`/admin/celebrities/${star.id}`)
+  await admin.del(`/admin/professions/${row.id}`)
+  await admin.del(`/admin/professions/${(await db.one('professions', { key: 'cricketer' })).id}`, null, 409)
+})
+
 test('admins change the words of an earning rule', async () => {
   await rule('post_published', { description: 'Share something', description_te: 'షేర్ చేయండి' })
   const user = await member('Reader')

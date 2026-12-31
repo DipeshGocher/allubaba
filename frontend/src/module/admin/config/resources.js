@@ -17,7 +17,6 @@ const rights = { name: 'image_rights', label: 'Image owner or permission', max: 
 const availability = { name: 'availability', label: 'Availability', type: 'select', required: true, initial: 'available', options: options('available', 'region_restricted', 'unavailable') }
 const link = (key, text, extra) => ({ name: key, label: text, url: true, max: 1000, required: true, hint: 'A full https:// link on an approved domain.', ...extra })
 
-const PROFESSIONS = options('actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'cricketer', 'other')
 const logo = { name: 'logo_media_id', label: 'Logo', type: 'media', nullable: true }
 
 const c = (key, text, type) => ({ key, label: text, type })
@@ -63,9 +62,14 @@ export const RESOURCES = {
   },
   celebrities: {
     title: 'Celebrities', one: 'celebrity',
-    columns: [c('name', 'Name'), c('name_te', 'Telugu name'), c('profession', 'Profession', 'label'), live],
-    fields: [name, nameTe, { name: 'profession', label: 'Profession', type: 'select', required: true, options: PROFESSIONS },
+    columns: [c('name', 'Name'), c('name_te', 'Telugu name'), c('profession_name', 'Profession'), live],
+    fields: [name, nameTe, { name: 'profession', label: 'Profession', type: 'remote', required: true, source: from('professions'), hint: 'Not in the list? Add it on the Professions tab.' },
       { name: 'bio', label: 'Short bio', type: 'textarea', max: 2000 }, { name: 'photo_media_id', label: 'Photo', type: 'media', nullable: true }, rights, active],
+  },
+  professions: {
+    title: 'Professions', one: 'profession', description: 'What a celebrity does, such as Actor or Singer. A profession can’t be deleted while celebrities or club categories use it.',
+    columns: [c('name', 'Name'), c('name_te', 'Telugu name'), c('name_hi', 'Hindi name'), c('sort_order', 'Position', 'number')],
+    fields: [{ ...name, max: 60 }, { ...nameTe, max: 60, hint: 'If blank, members see the English name.' }, { ...nameHi, max: 60, hint: 'If blank, members see the English name.' }, { ...order, initial: 100 }],
   },
   genres: { title: 'Genres', one: 'genre', columns: [c('name', 'Name'), c('name_te', 'Telugu name'), c('name_hi', 'Hindi name')], fields: [{ ...name, max: 60 }, { ...nameTe, max: 60 }, { ...nameHi, max: 60 }] },
   'ticket-providers': {
@@ -101,10 +105,10 @@ export const RESOURCES = {
   },
   'club-categories': {
     title: 'Club categories', one: 'category', description: 'The categories on the Clubs tab, such as Hero or Movie Lovers. “Top” lists the official clubs of stars with the chosen profession.',
-    columns: [c('name', 'Name'), c('tagline', 'Tagline'), c('field', 'Movies or cricket', 'label'), c('profession', 'Top stars', 'label'), c('sort_order', 'Position', 'number'), live],
+    columns: [c('name', 'Name'), c('tagline', 'Tagline'), c('field', 'Movies or cricket', 'label'), c('profession_name', 'Top stars'), c('sort_order', 'Position', 'number'), live],
     fields: [name, nameTe, { name: 'name_hi', label: 'Name in Hindi', max: 60 }, { name: 'tagline', label: 'Tagline', max: 120 },
       { name: 'field', label: 'Movies or cricket', type: 'select', required: true, initial: 'movies', options: options('movies', 'cricket'), hint: 'Which side of the Clubs tab it shows on. The clubs in it move with it.' },
-      { name: 'profession', label: 'Top stars are', type: 'select', nullable: true, options: PROFESSIONS, hint: 'Leave empty for categories without stars, such as Movie Lovers.' },
+      { name: 'profession', label: 'Top stars are', type: 'remote', nullable: true, source: from('professions'), hint: 'Leave empty for categories without stars, such as Movie Lovers.' },
       { name: 'club_id', label: 'The category’s own club', type: 'remote', source: from('clubs'), nullable: true, hint: 'Members join this club from the category page.' },
       { name: 'banner_media_id', label: 'Banner', type: 'media', nullable: true }, order, active],
   },

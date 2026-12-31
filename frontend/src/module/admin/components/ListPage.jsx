@@ -129,7 +129,7 @@ export default function ListPage({ title, description, path, columns, search, fi
                         <td className="row-actions">
                           {actions(row).filter(Boolean).map((a) => (
                             <button key={a.label} className={`button small${a.danger ? ' danger-text' : ''}`}
-                              onClick={() => setDialog({ key: `${key}:${a.label}`, danger: a.danger, submitLabel: a.label, ...a.dialog })}>{a.label}</button>
+                              onClick={() => (a.onClick ? a.onClick() : setDialog({ key: `${key}:${a.label}`, danger: a.danger, submitLabel: a.label, ...a.dialog }))}>{a.label}</button>
                           ))}
                         </td>
                       )}

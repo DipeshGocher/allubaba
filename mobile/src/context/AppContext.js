@@ -94,6 +94,7 @@ export function AppProvider({ children }) {
         { code: 'hi', native_name: 'हिन्दी' },
       ],
       banners: bootstrap?.banners ?? [],
+      professions: bootstrap?.professions ?? ['actor', 'actress', 'director', 'other'],
       /** Picks the value in the member's language when there is one, such as title_te or name_hi, or else the English one. */
       pick: (item, field) =>
         (language !== 'en' && item?.[`${field}_${language}`]) || item?.[field] || '',
