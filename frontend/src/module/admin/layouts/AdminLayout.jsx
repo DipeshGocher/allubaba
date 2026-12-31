@@ -33,7 +33,7 @@ export default function AdminLayout() {
   const sections = SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => can(i.permission)) })).filter((s) => s.items.length)
   const current = pathname.split('/')[2] ?? ''
   const section = sections.find((s) => s.items.some((i) => i.path === current))
-  const SIDEBAR_GROUPS = new Set(['Reports', 'Settings'])
+  const SIDEBAR_GROUPS = new Set(['Reports', 'Fan clubs', 'Settings'])
   const [openGroups, setOpenGroups] = useState(() => (section && SIDEBAR_GROUPS.has(section.title) ? { [section.title]: true } : {}))
   const toggleGroup = (title) => setOpenGroups((g) => ({ ...g, [title]: !g[title] }))
 

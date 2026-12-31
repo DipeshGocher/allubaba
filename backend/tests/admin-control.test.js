@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import { setup as setupDb } from '../src/db/setup.js'
 import { db, guest, member, setup, staff, teardown } from './helpers.js'
 
 // Sections, earning rules and rewards that admins manage themselves (asked for on 26 Dec 2026).
@@ -51,6 +52,69 @@ test('admins add professions, and the apps are told their names', async () => {
   await admin.del(`/admin/celebrities/${star.id}`)
   await admin.del(`/admin/professions/${row.id}`)
   await admin.del(`/admin/professions/${(await db.one('professions', { key: 'cricketer' })).id}`, null, 409)
+})
+
+test('admins make video categories and add YouTube videos under them', async () => {
+  const shown = async (params = '') => (await guest.get(`/youtube/categories?language=te${params}`, 200)).body.items
+  const add = (body, status = 201) => admin.post('/admin/youtube-videos', { language: 'te', ...body }, status)
+  const link = (n) => `https://www.youtube.com/watch?v=video${String(n).padStart(6, '0')}`
+  // The old tiles became the first categories, one for each topic. Empty ones aren't shown.
+  const trailers = await db.one('video_categories', { field: 'movies', title: 'Trailers' })
+  assert.ok(trailers.title_te && trailers.title_hi && await db.exists('video_categories', { field: 'cricket' }))
+  assert.equal(await db.count('video_categories', { field: 'movies', title: 'Trailers' }), 1)
+  assert.deepEqual(await shown(), [])
+
+  const songs = (await admin.post('/admin/video-categories', { title: 'Lyric Songs' }, 201)).body
+  assert.match((await admin.post('/admin/video-categories', { title: 'lyric songs' }, 409)).body.error.message, /video category already/)
+  const catches = (await admin.post('/admin/video-categories', { title: 'Lyric Songs', field: 'cricket' }, 201)).body // the same name on the other side
+  await (await member('Fan')).post('/admin/video-categories', { title: 'Mine' }, 403)
+
+  // No channel is needed, and every form of a video's link counts as the same video.
+  const first = (await add({ title: 'One', url: 'https://youtu.be/video000001?si=x', category_id: songs.id })).body
+  assert.deepEqual([first.url, first.category, first.channel], [link(1), 'Lyric Songs', null])
+  await add({ title: 'Again', url: 'https://www.youtube.com/shorts/video000001' }, 409)
+  for (const url of ['https://www.youtube.com/@channel', 'https://www.youtube.com/playlist?list=PL123', 'https://www.youtube.com/results?search_query=x', 'https://youtu.be/short', 'https://evil.com/watch?v=video000009']) await add({ title: 'Bad', url }, 400)
+  await add({ title: 'Lost', url: link(8), category_id: first.id }, 404) // not a category
+
+  await add({ title: 'Hindi', url: link(2), category_id: songs.id, language: 'hi' })
+  await add({ title: 'Tamil', url: link(3), category_id: songs.id, language: 'ta' })
+  await add({ title: 'Catch', url: link(4), category_id: catches.id })
+  await add({ title: 'Loose', url: link(5) })
+  const titles = (items) => items.map((c) => [c.id, c.videos.map((v) => v.title).sort()])
+  assert.deepEqual(titles(await shown('&field=movies')), [[songs.id, ['One', 'Tamil']], ['latest', ['Loose']]])
+  assert.deepEqual(titles(await shown('&field=cricket')), [[catches.id, ['Catch']]])
+  assert.deepEqual((await guest.get('/youtube/categories?language=hi&field=movies', 200)).body.items[0].videos.map((v) => v.title).sort(), ['Hindi', 'Tamil'])
+
+  // More than ten: the rest are on the category's own page.
+  for (let n = 10; n < 20; n++) await add({ title: `Song ${n}`, url: link(n), category_id: songs.id })
+  const [strip] = await shown('&field=movies')
+  assert.deepEqual([strip.videos.length, strip.has_more], [10, true])
+  const list = async (id, status = 200) => (await guest.get(`/youtube/videos?category_id=${id}&language=te&limit=50`, status)).body
+  assert.equal((await list(songs.id)).items.length, 12)
+  assert.deepEqual((await list('latest')).items.map((v) => v.title), ['Loose'])
+  // Older apps list movie videos without asking for a category.
+  assert.ok(!(await guest.get('/youtube/videos?limit=50', 200)).body.items.some((v) => v.title === 'Catch'))
+
+  // Hiding a channel hides its videos, and deleting it keeps them.
+  const channel = (await admin.post('/admin/youtube-channels', { name: 'Music', url: 'https://www.youtube.com/@music' }, 201)).body
+  await admin.patch(`/admin/youtube-videos/${first.id}`, { channel_id: channel.id }, 200)
+  await admin.patch(`/admin/youtube-channels/${channel.id}`, { is_active: false }, 200)
+  assert.equal((await list(songs.id)).items.length, 11)
+  await admin.del(`/admin/youtube-channels/${channel.id}`)
+  assert.equal((await list(songs.id)).items.length, 12)
+
+  // A category with videos can be hidden but not deleted.
+  await admin.del(`/admin/video-categories/${songs.id}`, null, 409)
+  await admin.patch(`/admin/video-categories/${songs.id}`, { is_active: false }, 200)
+  assert.deepEqual((await shown('&field=movies')).map((c) => c.id), ['latest'])
+  await list(songs.id, 404)
+  assert.ok(!(await guest.get('/youtube/videos?limit=50', 200)).body.items.some((v) => v.title === 'One'))
+
+  // A deleted category doesn't come back when the server restarts.
+  await admin.del(`/admin/video-categories/${trailers.id}`)
+  await setupDb()
+  assert.equal(await db.exists('video_categories', { id: trailers.id }), false)
+  assert.equal(await db.exists('video_categories', { field: 'movies', title: 'Trailers' }), false)
 })
 
 test('admins change the words of an earning rule', async () => {

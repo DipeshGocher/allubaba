@@ -205,7 +205,7 @@ export function SettingsPage() {
 }
 
 const SECTION_NAMES = {
-  tv: 'Live TV', radio: 'Live Radio', news: 'Live News', movienews: 'Movie News', papers: 'E-Paper', videos: 'ALLU BABA Videos', movies: 'Movies', ott: 'OTT platforms',
+  tv: 'Live TV', radio: 'Live Radio', news: 'Live News', movienews: 'Movie News', papers: 'E-Paper', videos: 'Watch Videos', movies: 'Movies', ott: 'OTT platforms',
   jobs: 'Film jobs', market: 'Sale/Purchase', cricket: 'Cricket', rooms: 'Meeting rooms', fotd: 'Fan of the Day', membership: 'Membership', referral: 'AB coins and referrals',
   nearby: 'Fans near you', cinemanews: 'Cinema news',
 }

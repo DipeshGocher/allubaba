@@ -36,7 +36,6 @@ import {
 } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
-import { tilePicture } from '../lib/tilePictures';
 import { youtubeId, youtubeThumb } from '../lib/video';
 import { colors, posterColors } from '../theme';
 import { useDelayed } from './FeedScreens';
@@ -979,66 +978,93 @@ export function NewsItemScreen() {
   );
 }
 
+/** A video that plays in the app. wide fills the screen, for a category's own list. */
+function VideoCard({ video, wide }) {
+  const { t } = useApp();
+  const navigation = useNavigation();
+  const id = youtubeId(video.url);
+  return (
+    <Pressy
+      accessibilityRole="button"
+      accessibilityLabel={`${t('player.play')}: ${video.title}`}
+      onPress={() => navigation.navigate('Player', { id, title: video.title, movieId: video.movie_id ?? undefined })}
+      style={wide ? s.videoWide : s.videoCard}
+    >
+      <View style={s.videoFrame}>
+        <Image source={{ uri: youtubeThumb(id) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <BrandIcon name="youtube" size={40} />
+      </View>
+      <Txt kind="small" color={colors.cream} numberOfLines={2} style={s.videoTitle}>
+        {video.title}
+      </Txt>
+    </Pressy>
+  );
+}
+
 /**
- * ALLU BABA Videos (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
- * then picture tiles that open YouTube on each topic. Live TV, free OTT and radio have their own places, so they're not here.
+ * Watch Videos (the client's testing sheet, 31 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch, then
+ * the admins' categories, whose videos play in the app. Live TV, free OTT and radio have their own places, so they're not here.
  */
 export function WatchScreen() {
   const { t, pick } = useApp();
   const navigation = useNavigation();
   const [field, setField] = useState('movies');
   const [language, setLanguage] = useContentLanguage();
-  const shortcuts = useGet(`/youtube/shortcuts?language=${language}&field=${field}`);
-  const videos = (useGet(`/youtube/videos?limit=10&language=${language}`, { enabled: field === 'movies' }).data?.items ?? []).filter(v => youtubeId(v.url));
+  const result = useGet(`/youtube/categories?language=${language}&field=${field}`);
   return (
-    <Page result={shortcuts}>
-      <View style={s.switches}>
+    <View style={s.flex}>
+      <View style={[s.switches, s.watchSwitches]}>
         <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
         <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
       </View>
-      <View style={s.shortcuts}>
-        {(shortcuts.data?.items ?? []).map(item => (
-          <Pressy
-            key={item.id}
-            accessibilityRole="link"
-            onPress={() => openLink(item.url, t('error.link'))}
-            style={({ pressed }) => [s.shortcut, pressed && s.dim]}
+      <Page result={result}>
+        {(result.data?.items ?? []).map(category => (
+          <Section
+            key={category.id}
+            title={pick(category, 'title') || t('watch.videos')}
+            action={
+              category.has_more && (
+                <Pressy
+                  accessibilityRole="button"
+                  hitSlop={12}
+                  onPress={() => navigation.navigate('VideoCategory', { category, language })}
+                >
+                  <Txt kind="label" color={colors.accent}>
+                    {t('common.seeAll')}
+                  </Txt>
+                </Pressy>
+              )
+            }
           >
-            <Image source={item.image_url ? { uri: item.image_url } : tilePicture(item.title)} style={s.shortcutPicture} resizeMode="cover" />
-            <View style={s.shortcutText}>
-              <Txt style={s.shortcutTitle} color={colors.cream} numberOfLines={2}>
-                {pick(item, 'title')}
-              </Txt>
-              <BrandIcon name="youtube" size={18} />
-            </View>
-          </Pressy>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.videoRow}>
+              {category.videos.map(video => (
+                <VideoCard key={video.id} video={video} />
+              ))}
+            </ScrollView>
+          </Section>
         ))}
-      </View>
-      {field === 'movies' && videos.length > 0 && (
-        <Section title={t('watch.videos')}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.videoRow}>
-            {videos.map(video => (
-              <Pressy
-                key={video.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('player.play')}: ${video.title}`}
-                onPress={() => navigation.navigate('Player', { id: youtubeId(video.url), title: video.title, movieId: video.movie_id ?? undefined })}
-                style={s.videoCard}
-              >
-                <Image source={{ uri: youtubeThumb(youtubeId(video.url)) }} style={s.videoThumb} />
-                <View style={s.videoPlay}>
-                  <BrandIcon name="youtube" size={40} />
-                </View>
-                <Txt kind="small" color={colors.cream} numberOfLines={2} style={s.videoTitle}>
-                  {video.title}
-                </Txt>
-              </Pressy>
-            ))}
-          </ScrollView>
-        </Section>
-      )}
-      {shortcuts.data?.items.length === 0 && <Txt color={colors.muted}>{t('watch.empty')}</Txt>}
-    </Page>
+        {result.data?.items.length === 0 && <Txt color={colors.muted}>{t('watch.empty')}</Txt>}
+      </Page>
+    </View>
+  );
+}
+
+/** Every video in one category. */
+export function VideoCategoryScreen() {
+  const { t, pick } = useApp();
+  const { category, language } = useRoute().params;
+  return (
+    <PagedList
+      result={usePaged('/youtube/videos', { category_id: category.id, language })}
+      padded
+      empty={t('watch.empty')}
+      header={
+        <Txt kind="heading" accessibilityRole="header" style={s.videoHeading}>
+          {pick(category, 'title') || t('watch.videos')}
+        </Txt>
+      }
+      renderItem={({ item }) => <VideoCard video={item} wide />}
+    />
   );
 }
 
@@ -1078,11 +1104,6 @@ const s = StyleSheet.create({
   hero: { marginHorizontal: -16, aspectRatio: 4 / 5 },
   heroText: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 2 },
   article: { fontSize: 17, lineHeight: 27 },
-  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  shortcut: { width: '48%', overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  shortcutPicture: { width: '100%', height: undefined, aspectRatio: 16 / 10 },
-  shortcutText: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6, paddingHorizontal: 10 },
-  shortcutTitle: { flex: 1, fontSize: 13, lineHeight: 17, fontWeight: '600' },
   liveIcon: {
     width: 44,
     height: 44,
@@ -1110,8 +1131,10 @@ const s = StyleSheet.create({
   off: { opacity: 0.6 },
   videoRow: { gap: 10 },
   videoCard: { width: 200, gap: 6 },
-  videoThumb: { width: 200, height: 112, borderRadius: 12, backgroundColor: '#000' },
-  videoPlay: { position: 'absolute', top: 36, left: 80 },
+  videoWide: { gap: 6 },
+  videoFrame: { aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', borderRadius: 12, overflow: 'hidden', backgroundColor: '#000' },
+  videoHeading: { marginBottom: 12 },
+  watchSwitches: { paddingHorizontal: 16, paddingTop: 16 },
   videoTitle: { fontWeight: '600' },
   ratingChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.accent },
   trailer: {

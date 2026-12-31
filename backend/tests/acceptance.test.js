@@ -312,7 +312,7 @@ describe('AC 6, 11, 12 and 13: content approval and links', () => {
     assert.equal((await guest.get(`/movies/${movie.id}`, 200)).body.ticket_links.length, 0)
     await admin.post('/admin/youtube-channels', { name: 'Bad', url: 'https://youtube.com.evil.com/@x' }, 400)
     const channel = (await admin.post('/admin/youtube-channels', { name: 'Good', url: 'https://www.youtube.com/@x' }, 201)).body
-    await admin.post('/admin/youtube-videos', { channel_id: channel.id, title: 'Teaser', url: 'https://youtu.be/abc', language: 'te' }, 201)
+    await admin.post('/admin/youtube-videos', { channel_id: channel.id, title: 'Teaser', url: 'https://youtu.be/abcdefghijk', language: 'te' }, 201)
     assert.equal((await guest.get('/youtube/videos?language=te', 200)).body.items.length, 1)
     const tv = (await admin.post('/admin/tv-channels', { name: 'TV', url: 'https://tv.example/live', domains: ['tv.example'], language: 'te' }, 201)).body
     await admin.post('/admin/tv-programmes', { channel_id: tv.id, title: 'Show', url: 'https://pirate.example/x' }, 400)

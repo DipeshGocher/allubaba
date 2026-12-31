@@ -5,7 +5,7 @@ import { tmdbImage } from '../lib/tmdb.js'
 import { cricketFeeds } from '../lib/cricket.js'
 import { filmNews, headlines, savedHeadlines } from '../lib/newspapers.js'
 import { api } from '../lib/route.js'
-import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, todayIST, urlAllowed, where, setting } from '../lib/util.js'
+import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, todayIST, urlAllowed, where, setting, YOUTUBE_VIDEO } from '../lib/util.js'
 
 /** tv and news are channels, fm is radio, ott is free streaming, website is a film news website, and newspaper is a newspaper. */
 export const LIVE_KINDS = ['tv', 'news', 'fm', 'ott', 'website', 'newspaper']
@@ -244,23 +244,55 @@ y.get('/youtube/channels', { summary: 'Official YouTube channels', query: search
     sort: { is_featured: -1, sort_order: 1, name: 1, id: 1 },
     map: (rows) => rows.map((x) => ({ id: x.id, name: x.name, url: x.url, description: x.description, is_featured: x.is_featured })),
   }))
-y.get('/youtube/videos', { summary: 'Official YouTube videos that are still available', query: discovery.extend({ movie_id: id.optional() }), paginated: true }, async ({ query }) => {
-  const channels = await db.find('youtube_channels', { is_active: true })
-  const match = {
-    is_active: true, availability: { $ne: 'unavailable' }, channel_id: { $in: channels.map((x) => x.id).filter((x) => !query.channel_id || x === query.channel_id) },
-    ...where({ title: like(query.q), language: query.language, movie_id: query.movie_id }),
-  }
-  return paginate('youtube_videos', match, query, {
-    sort: { is_featured: -1, created_at: -1, id: 1 },
-    map: (rows) => rows.map((v) => ({
-      id: v.id, title: v.title, url: v.url, language: v.language, availability: v.availability, is_featured: v.is_featured, movie_id: v.movie_id ?? null,
-      channel: channels.find((x) => x.id === v.channel_id)?.name, created_at: v.created_at,
-    })),
-  })
+/** Videos members may see: shown, still available, and not from a channel that is hidden. A video doesn't need a channel. */
+const visibleVideos = (channels) => ({ is_active: true, availability: { $ne: 'unavailable' }, channel_id: { $in: [null, ...channels.map((x) => x.id)] } })
+const toVideo = (v, channels) => ({
+  id: v.id, title: v.title, url: v.url, language: v.language, availability: v.availability, is_featured: v.is_featured, movie_id: v.movie_id ?? null,
+  category_id: v.category_id ?? null, channel: channels.find((x) => x.id === v.channel_id)?.name ?? null, created_at: v.created_at,
+})
+const NEWEST_VIDEOS = { is_featured: -1, created_at: -1, id: 1 }
+/** On Watch Videos, Telugu hides only Hindi videos and Hindi hides only Telugu ones, so a video in any other language is never lost. */
+const forReaders = (language) => (language === 'hi' ? { language: { $ne: 'te' } } : language ? { language: { $ne: 'hi' } } : {})
+/** Videos without a category show as "Latest videos", under Movies. */
+const LATEST = 'latest'
+const STRIP = 10
+
+y.get('/youtube/videos', {
+  summary: 'YouTube videos that are still available. category_id lists one category of Watch Videos, or latest for videos without one. Otherwise cricket videos and hidden categories are left out.',
+  query: discovery.extend({ movie_id: id.optional(), category_id: z.union([id, z.literal(LATEST)]).optional() }), paginated: true,
+}, async ({ query }) => {
+  const [channels, categories] = await Promise.all([db.find('youtube_channels', { is_active: true }), db.find('video_categories')])
+  const match = { ...visibleVideos(channels), ...where({ title: like(query.q), language: query.language, movie_id: query.movie_id }) }
+  if (query.channel_id) match.channel_id = channels.some((x) => x.id === query.channel_id) ? query.channel_id : { $in: [] }
+  if (query.category_id) {
+    const category = categories.find((x) => x.id === query.category_id && x.is_active)
+    if (query.category_id !== LATEST && !category) throw notFound('Video category')
+    Object.assign(match, forReaders(query.language), { category_id: category?.id ?? null, url: YOUTUBE_VIDEO })
+  } else match.category_id = { $nin: categories.filter((x) => !x.is_active || (x.field === 'cricket' && !query.movie_id)).map((x) => x.id) }
+  return paginate('youtube_videos', match, query, { sort: NEWEST_VIDEOS, map: (rows) => rows.map((v) => toVideo(v, channels)) })
 })
 
+y.get('/youtube/categories', {
+  summary: 'Watch Videos: each category with its first videos, and whether there are more. Categories with nothing to show are left out. The one with the id latest has no title: it holds the videos without a category.',
+  query: z.object({ language: z.enum(['en', 'te', 'hi']).optional(), field: z.enum(['movies', 'cricket']).optional() }),
+}, async ({ query }) => {
+  const [channels, categories] = await Promise.all([
+    db.find('youtube_channels', { is_active: true }), db.find('video_categories', { is_active: true, ...where({ field: query.field }) }, { sort: { sort_order: 1, title: 1 } }),
+  ])
+  if (query.field !== 'cricket') categories.push({ id: LATEST, title: null, field: 'movies' })
+  const items = await Promise.all(categories.map(async (c) => {
+    const rows = await db.find('youtube_videos', { ...visibleVideos(channels), ...forReaders(query.language), url: YOUTUBE_VIDEO, category_id: c.id === LATEST ? null : c.id }, { sort: NEWEST_VIDEOS, limit: STRIP + 1 })
+    return {
+      id: c.id, title: c.title, title_te: c.title_te ?? '', title_hi: c.title_hi ?? '', field: c.field,
+      videos: rows.slice(0, STRIP).map((v) => toVideo(v, channels)), has_more: rows.length > STRIP,
+    }
+  }))
+  return { items: items.filter((c) => c.videos.length) }
+})
+
+// Watch Videos no longer shows these. They stay for app versions released before the categories.
 y.get('/youtube/shortcuts', {
-  summary: 'Tiles that open YouTube on a topic, such as the latest trailers. With language, the tiles for that language (Telugu for English), plus tiles for every language.',
+  summary: 'For older app versions. Tiles that open YouTube on a topic, such as the latest trailers. With language, the tiles for that language (Telugu for English), plus tiles for every language.',
   query: z.object({ language: z.enum(['en', 'te', 'hi']).optional(), field: z.enum(['movies', 'cricket']).optional() }),
 }, async ({ query }) => {
   // Movies or cricket tiles (ALLU BABA Videos, the client's testing sheet of 19 Dec 2026). Tiles from before are movies.

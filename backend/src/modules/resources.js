@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { db, isDuplicate, lock, transaction } from '../db/index.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { api } from '../lib/route.js'
-import { assertAllowedUrl, audit, badRequest, byId, conflict, domain, httpsUrl, id, like, notFound, pageQuery, paginate, text, where } from '../lib/util.js'
+import { assertAllowedUrl, audit, badRequest, byId, conflict, domain, httpsUrl, id, like, notFound, pageQuery, paginate, text, videoUrl, where, YOUTUBE_VIDEO } from '../lib/util.js'
 import { ACHIEVEMENT_ICONS, ACHIEVEMENT_RULES } from '../lib/achievements.js'
 import { LIVE_KINDS, PAPER_ACCESS, PAPER_SECTIONS, YOUTUBE_DOMAINS, professionKey } from './content.js'
 
@@ -220,13 +220,39 @@ const RESOURCES = {
     schema: { name: text(120), url: httpsUrl, description: opt(500), is_featured: bool, is_active: bool, sort_order: order },
     defaults: { description: '', is_featured: false, is_active: true, sort_order: 0 },
     check: (_tx, row) => assertAllowedUrl(row.url, YOUTUBE_DOMAINS, 'The channel link'),
-    onDelete: { cascade: [['youtube_videos', 'channel_id']] },
+    onDelete: { clear: [['youtube_videos', 'channel_id']] }, // Its videos stay in their categories.
+  },
+  // The categories on Watch Videos, such as Trailers (the client's testing sheet, 31 Dec 2026).
+  'video-categories': {
+    collection: 'video_categories', permission: 'discovery', title: 'title', sort: { field: -1, sort_order: 1, title: 1, id: 1 },
+    schema: { title: text(80), title_te: opt(80), title_hi: opt(80), field: z.enum(['movies', 'cricket']).optional(), is_active: bool, sort_order: order },
+    defaults: { title_te: '', title_hi: '', field: 'movies', is_active: true, sort_order: 0 },
+    // title_key keeps titles unique within Movies and within Cricket, whatever their capitals.
+    convert: (body) => (body.title === undefined ? body : { ...body, title_key: body.title.toLowerCase() }),
+    extra: async (rows) => {
+      const used = await db.aggregate('youtube_videos', [{ $match: { category_id: { $in: rows.map((x) => x.id) } } }, { $group: { _id: '$category_id', n: { $sum: 1 } } }])
+      const count = new Map(used.map((u) => [u._id, u.n]))
+      return rows.map((x) => ({ ...x, videos: count.get(x.id) ?? 0 }))
+    },
+    beforeDelete: async (tx, row) => {
+      if (await tx.exists('youtube_videos', { category_id: row.id })) throw conflict('This category still has videos. Move or delete them first, or hide the category.', 'IN_USE')
+    },
   },
   'youtube-videos': {
-    collection: 'youtube_videos', permission: 'discovery', title: 'title', names: { channel: ['youtube_channels', 'channel_id', 'name'] },
-    schema: { channel_id: id, movie_id: optId, title: text(200), url: httpsUrl, language, availability, is_featured: bool, is_active: bool },
-    defaults: { movie_id: null, availability: 'available', is_featured: false, is_active: true },
-    check: (_tx, row) => assertAllowedUrl(row.url, YOUTUBE_DOMAINS, 'The video link'),
+    collection: 'youtube_videos', permission: 'discovery', title: 'title', sort: { created_at: -1, id: 1 },
+    names: { channel: ['youtube_channels', 'channel_id', 'name'], category: ['video_categories', 'category_id', 'title'] },
+    schema: { category_id: optId, channel_id: optId, movie_id: optId, title: text(200), url: httpsUrl, language, availability, is_featured: bool, is_active: bool },
+    defaults: { category_id: null, channel_id: null, movie_id: null, availability: 'available', is_featured: false, is_active: true },
+    convert: (body) => (body.url === undefined ? body : { ...body, url: videoUrl(body.url) }),
+    check: async (tx, row, body) => {
+      if (body.url) {
+        assertAllowedUrl(row.url, YOUTUBE_DOMAINS, 'The video link')
+        // Anything else would be saved but never shown, because the apps can't play it.
+        if (!YOUTUBE_VIDEO.test(row.url)) throw badRequest('Paste the link of one YouTube video or Short. Channel, playlist and search links can’t play in the app.', 'NOT_A_VIDEO')
+      }
+      if (body.category_id && !(await tx.exists('video_categories', { id: body.category_id }))) throw notFound('Video category')
+      if (body.channel_id && !(await tx.exists('youtube_channels', { id: body.channel_id }))) throw notFound('YouTube channel')
+    },
   },
   'tv-channels': {
     collection: 'tv_channels', permission: 'discovery', title: 'name',
@@ -335,6 +361,7 @@ for (const [path, def] of Object.entries(RESOURCES)) {
   const params = z.object({ id })
   const url = `/admin/${path}`
   const name = path.replaceAll('-', ' ')
+  const one = name.replace(/gories$/, 'gory').replace(/s$/, '')
 
   /** Adds linked ids, names of related records, media links and anything extra, as the admin panel expects. */
   const present = async (rows) => {
@@ -370,7 +397,7 @@ for (const [path, def] of Object.entries(RESOURCES)) {
       const row = await transaction(work)
       return (await present([row]))[0]
     } catch (e) {
-      if (isDuplicate(e)) throw conflict(`This ${name.replace(/s$/, '')} already exists.`, 'DUPLICATE')
+      if (isDuplicate(e)) throw conflict(`This ${one} already exists.`, 'DUPLICATE')
       throw e
     }
   }
@@ -406,7 +433,7 @@ for (const [path, def] of Object.entries(RESOURCES)) {
       await def.beforeDelete?.(tx, row)
       const { block = [], cascade = [], clear = [] } = def.onDelete ?? {}
       for (const [other, field] of block) {
-        if (await tx.exists(other, { [field]: p.id })) throw conflict(`This ${name.replace(/s$/, '')} is still in use, so it cannot be deleted.`, 'IN_USE')
+        if (await tx.exists(other, { [field]: p.id })) throw conflict(`This ${one} is still in use, so it cannot be deleted.`, 'IN_USE')
       }
       for (const [other, field] of cascade) await tx.removeMany(other, { [field]: p.id })
       for (const [other, field] of clear) await tx.updateMany(other, { [field]: p.id }, { $set: { [field]: null } })
@@ -427,6 +454,8 @@ const OPTIONS = {
   'club-categories': () => db.find('club_categories', {}, { projection: { id: 1, name: 1 } }),
   clubs: () => db.find('fan_clubs', { status: 'approved' }, { projection: { id: 1, name: 1 } }),
   'ticket-providers': () => db.find('ticket_providers', {}, { projection: { id: 1, name: 1 } }),
+  'video-categories': () => db.find('video_categories', {}, { projection: { id: 1, title: 1, field: 1 } })
+    .then((rows) => rows.map((x) => ({ id: x.id, name: `${x.field === 'cricket' ? 'Cricket' : 'Movies'}: ${x.title}` }))),
   'youtube-channels': () => db.find('youtube_channels', {}, { projection: { id: 1, name: 1 } }),
   'tv-channels': () => db.find('tv_channels', {}, { projection: { id: 1, name: 1 } }),
   'news-sources': () => db.find('news_sources', {}, { projection: { id: 1, name: 1 } }),

@@ -892,18 +892,22 @@ export const ToolBar = ({ tools }) => (
   </View>
 );
 
-export const Section = ({ title, children }) => (
+export const Section = ({ title, action, children }) => (
   <View style={s.section}>
     {title && (
-      <Txt kind="heading" accessibilityRole="header">
-        {title}
-      </Txt>
+      <Row>
+        <Txt kind="heading" accessibilityRole="header" style={s.sectionTitle}>
+          {title}
+        </Txt>
+        {action}
+      </Row>
     )}
     {children}
   </View>
 );
 
 const s = StyleSheet.create({
+  sectionTitle: { flex: 1 },
   mini: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.border, borderRadius: 999, padding: 3, gap: 2 },
   miniOption: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   dropdown: {

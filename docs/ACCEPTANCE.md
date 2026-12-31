@@ -32,7 +32,7 @@ Based on section 22 of the MVP Developer Handover.
 | Only members with a plan can post in fan clubs. Animated reactions are for members. | Tested |
 | Super members can hide club posts. The author can appeal, and club admins can restore them. | Tested |
 | News written by the team, with no outside source | Tested |
-| YouTube shortcuts, and free live TV, OTT and FM links | Tested. **The live links are placeholders until the client sends the real ones.** |
+| Watch Videos categories, and free live TV, OTT and FM links | Tested. **The live links are placeholders until the client sends the real ones.** |
 | AB coins for posting and referrals, used for movie ticket vouchers that the team sends | Built on the existing points system, which is tested. Vouchers are sent by hand. |
 | English first, Telugu kept, Hindi next | English is the default. The apps, notifications and built-in content have Hindi text. **A fluent Hindi speaker still needs to check it.** Legal pages have no Hindi version, so Hindi readers see English. |
 
@@ -55,7 +55,7 @@ Based on section 22 of the MVP Developer Handover.
 - The website doesn't have server-side rendering, so search engines may not read every page, and shared links don't show a preview. It also doesn't send push notifications.
 - There is no AI. Job warnings and news duplicate checks use fixed rules.
 - Uploads aren't scanned for viruses. Videos aren't compressed, there are no small thumbnails, and no CDN is set up.
-- Videos open on YouTube, not inside the app. Links that stop working are hidden by an admin, not automatically.
+- Video links that stop working are hidden by an admin, not automatically.
 - Plans don't renew automatically, and partial refunds aren't supported.
 - Referral links don't exist yet. Members share a code instead.
 - Sharing a post sends its text, not a link to the post.

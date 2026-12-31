@@ -61,9 +61,9 @@ export const SECTIONS = [
     { path: 'tv-channels', label: 'TV programme channels', permission: 'discovery', resource: true },
   ] },
   { title: 'YouTube links', icon: SquarePlay, items: [
-    { path: 'youtube-shortcuts', label: 'YouTube shortcuts', permission: 'discovery', resource: true },
-    { path: 'youtube-videos', label: 'YouTube videos', permission: 'discovery', resource: true },
-    { path: 'youtube-channels', label: 'YouTube channels', permission: 'discovery', resource: true },
+    { path: 'video-categories', label: 'Categories', permission: 'discovery', resource: true },
+    { path: 'youtube-videos', label: 'Videos', permission: 'discovery', resource: true },
+    { path: 'youtube-channels', label: 'Channels', permission: 'discovery', resource: true },
   ] },
   { title: 'Payments', icon: Banknote, items: [
     { path: 'payments', label: 'Payments', permission: 'payments' },

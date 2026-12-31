@@ -1,8 +1,7 @@
 import { posterColors } from '@app/theme'
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import tmdbLogo from '@app/assets/brands/tmdb.png'
-import { tilePicture } from '@app/lib/tilePictures'
 import { youtubeId, youtubeThumb } from '@app/lib/video'
 import { api } from '../api/client'
 import PagedList from '../components/PagedList'
@@ -526,45 +525,63 @@ export function NewsItemPage() {
   )
 }
 
+/** A video that plays on the site. Matches VideoCard in the app. */
+function VideoCard({ video }) {
+  const { t } = useApp()
+  const navigate = useNavigate()
+  const id = youtubeId(video.url)
+  return (
+    <Press label={`${t('player.play')}: ${video.title}`} onClick={() => navigate(`/play/${id}`, { state: { title: video.title, movieId: video.movie_id ?? undefined } })} className="video-card">
+      <span className="video-card-thumb"><img src={youtubeThumb(id)} alt="" loading="lazy" /><span className="video-play"><BrandIcon name="youtube" size={40} /></span></span>
+      <Txt kind="small" color="cream" lines={2} className="bold">{video.title}</Txt>
+    </Press>
+  )
+}
+
 /**
- * ALLU BABA Videos (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
- * then picture tiles that open YouTube on each topic. Matches WatchScreen in the app.
+ * Watch Videos (the client's testing sheet, 31 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch, then
+ * the admins' categories, whose videos play here. The switches are kept in the address, so going back from a video
+ * returns to the same list. Matches WatchScreen in the app.
  */
 export function WatchPage() {
   const { t, pick } = useApp()
-  const navigate = useNavigate()
-  const [field, setField] = useState('movies')
-  const [language, setLanguage] = useContentLanguage()
-  const shortcuts = useGet(`/youtube/shortcuts?language=${language}&field=${field}`)
-  const videos = (useGet(`/youtube/videos?limit=10&language=${language}`, { enabled: field === 'movies' }).data?.items ?? []).filter((v) => youtubeId(v.url))
+  const [params, setParams] = useSearchParams()
+  const [own] = useContentLanguage()
+  const field = params.get('field') === 'cricket' ? 'cricket' : 'movies'
+  const language = ['te', 'hi'].includes(params.get('language')) ? params.get('language') : own
+  const choose = (change) => setParams({ field, language, ...change }, { replace: true })
+  const result = useGet(`/youtube/categories?language=${language}&field=${field}`)
   return (
-    <Page result={shortcuts}>
+    <Page className="watch-page">
       <div className="club-switches">
-        <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
-        <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+        <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={(next) => choose({ field: next })} />
+        <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={(next) => choose({ language: next })} />
       </div>
-      <div className="shortcuts">
-        {(shortcuts.data?.items ?? []).map((item) => (
-          <Press key={item.id} href={item.url} className="shortcut">
-            <img className="shortcut-picture" src={item.image_url ?? tilePicture(item.title)} alt="" loading="lazy" />
-            <span className="shortcut-text"><Txt className="shortcut-title flex" color="cream" lines={2}>{pick(item, 'title')}</Txt><BrandIcon name="youtube" size={18} /></span>
-          </Press>
-        ))}
-      </div>
-      {field === 'movies' && videos.length > 0 && (
-        <Section title={t('watch.videos')}>
-          <div className="video-strip">
-            {videos.map((video) => (
-              <Press key={video.id} label={`${t('player.play')}: ${video.title}`} onClick={() => navigate(`/play/${youtubeId(video.url)}`, { state: { title: video.title, movieId: video.movie_id ?? undefined } })} className="video-card">
-                <span className="video-card-thumb"><img src={youtubeThumb(youtubeId(video.url))} alt="" loading="lazy" /><span className="video-play"><BrandIcon name="youtube" size={40} /></span></span>
-                <Txt kind="small" color="cream" lines={2} className="bold">{video.title}</Txt>
-              </Press>
-            ))}
-          </div>
+      {result.isPending && <Loading />}
+      {result.error && !result.data && <Problem error={result.error} onRetry={result.refetch} />}
+      {(result.data?.items ?? []).map((category) => (
+        <Section key={category.id} title={pick(category, 'title') || t('watch.videos')}
+          action={category.has_more && <Press to={`/watch/${category.id}?language=${language}`} className="see-all"><Txt kind="label" color="accent">{t('common.seeAll')}</Txt></Press>}>
+          <div className="video-strip">{category.videos.map((video) => <VideoCard key={video.id} video={video} />)}</div>
         </Section>
-      )}
-      {shortcuts.data?.items.length === 0 && <Txt color="muted">{t('watch.empty')}</Txt>}
+      ))}
+      {result.data?.items.length === 0 && <Txt color="muted">{t('watch.empty')}</Txt>}
     </Page>
+  )
+}
+
+/** Every video in one category. Matches VideoCategoryScreen in the app. */
+export function VideoCategoryPage() {
+  const { t, pick } = useApp()
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const [own] = useContentLanguage()
+  const language = ['te', 'hi'].includes(params.get('language')) ? params.get('language') : own
+  const category = useGet(`/youtube/categories?language=${language}`).data?.items.find((c) => c.id === id)
+  return (
+    <PagedList result={usePaged('/youtube/videos', { category_id: id, language })} padded itemsClass="video-grid" empty={t('watch.empty')}
+      header={category && <Txt kind="heading" as="h2" className="video-heading">{pick(category, 'title') || t('watch.videos')}</Txt>}
+      renderItem={(video) => <VideoCard video={video} />} />
   )
 }
 

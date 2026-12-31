@@ -99,6 +99,7 @@ const SCREENS = [
   ['News', Cinema.NewsScreen, 'discover.News'],
   ['NewsItem', Cinema.NewsItemScreen, 'discover.News'],
   ['Watch', Cinema.WatchScreen, 'discover.Watch'],
+  ['VideoCategory', Cinema.VideoCategoryScreen, 'discover.Watch'],
   ['Jobs', Jobs.JobsScreen, 'discover.Jobs'],
   ['Job', Jobs.JobScreen, 'screen.job'],
   ['MyJobs', Jobs.MyJobsScreen, 'jobs.mine'],

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { close, connect, db } from './index.js'
 import { STARTING_ACHIEVEMENTS } from '../lib/achievements.js'
+import { videoUrl } from '../lib/util.js'
 import { moviesAndCricket } from './moviesCricket.js'
 
 // Creates the indexes and reference data. Safe to run on every deploy: nothing is created twice.
@@ -107,6 +108,8 @@ const INDEXES = [
   ['news_review_history', { article_id: 1, created_at: 1 }],
   ['youtube_channels', { url: 1 }, { unique: true }],
   ['youtube_videos', { url: 1 }, { unique: true }],
+  ['youtube_videos', { category_id: 1, created_at: -1 }],
+  ['video_categories', { field: 1, title_key: 1 }, { unique: true }],
   ['tv_channels', { name: 1 }, { unique: true }],
   ['points_rules', { key: 1 }, { unique: true }],
   ['points_ledger', { user_id: 1, reference: 1 }, { unique: true }],
@@ -838,6 +841,23 @@ const ONCE = [
   ['2026-12-29-telugu-cricket-videos', async () => {
     // Telugu highlights come from Star Sports Telugu's own channel (the client's testing sheet). A channel an admin has added stays.
     await db.updateMany('app_settings', { key: 'cricket_video_channels', 'value.te': [] }, { $set: { 'value.te': ['UCRSgG6dLT2x2WuIy2AmJOgA'] } })
+  }],
+  ['2026-12-31-video-categories', async () => {
+    // Watch Videos (the client's testing sheet, 31 Dec 2026): admins add videos under categories, and they play in the app.
+    // The tiles that opened YouTube become the first categories. The Telugu and Hindi tiles for a topic make one category.
+    const next = { movies: 1, cricket: 1 }
+    for (const tile of await db.find('youtube_shortcuts', { is_active: true }, { sort: { sort_order: 1, title: 1 } })) {
+      const field = tile.field === 'cricket' ? 'cricket' : 'movies'
+      const made = await db.insertIfNew('video_categories', { field, title_key: tile.title.toLowerCase() }, {
+        title: tile.title, title_te: tile.title_te ?? '', title_hi: tile.title_hi ?? '', sort_order: next[field], is_active: true,
+      })
+      if (made) next[field] += 1
+    }
+    // Links saved before get the same spelling as new ones, unless that video is there twice already.
+    for (const video of await db.find('youtube_videos', {})) {
+      const url = videoUrl(video.url)
+      if (url !== video.url && !(await db.exists('youtube_videos', { url }))) await db.update('youtube_videos', { id: video.id }, { $set: { url } })
+    }
   }],
 ]
 

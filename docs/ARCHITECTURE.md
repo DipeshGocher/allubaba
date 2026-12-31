@@ -141,7 +141,8 @@ erDiagram
   users ||--o{ jobs : submits
   news_sources ||--o{ news_articles : publishes
   news_articles ||--o{ news_review_history : records
-  youtube_channels ||--o{ youtube_videos : has
+  youtube_channels |o--o{ youtube_videos : has
+  video_categories |o--o{ youtube_videos : groups
   movies ||--o{ youtube_videos : "is linked to"
   tv_channels ||--o{ tv_programmes : has
   youtube_shortcuts

@@ -53,6 +53,11 @@ export function assertAllowedUrl(url, domains, label) {
   if (!urlAllowed(url, domains)) throw badRequest(`${label} must be an https link on: ${domains.join(', ')}.`, 'UNAUTHORIZED_DESTINATION')
 }
 
+/** The links that play one YouTube video, as the apps read them (mobile/src/lib/video.js). Searches, channels and playlists don't match. */
+export const YOUTUBE_VIDEO = /^https:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i
+/** One spelling for each video's link, so the same video can't be added twice. Other links are left as they are. */
+export const videoUrl = (url) => { const m = YOUTUBE_VIDEO.exec(url); return m ? `https://www.youtube.com/watch?v=${m[1]}` : url }
+
 const pageOf = (rows, { page, limit }) => ({ items: rows.slice(0, limit), page, limit, hasMore: rows.length > limit })
 
 /**

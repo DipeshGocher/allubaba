@@ -316,12 +316,6 @@
   .hero { margin: 0 -16px; aspect-ratio: 4 / 5; }
   .hero-text { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 2px; }
   .article { font-size: 17px; line-height: 27px; }
-  .shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .shortcut { overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); text-align: left; }
-  .shortcut-picture { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-  .shortcut-text { display: flex; flex-direction: row; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; }
-  .shortcut-title { font-size: 13px; line-height: 17px; font-weight: 600; }
-  @media (min-width: 900px) { .shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .live-list { gap: 10px; }
   .live-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface); }
   .search-box { gap: 14px; padding: 10px 16px; }
@@ -375,7 +369,7 @@
   /* ── motion.js ── */
   --spring: cubic-bezier(.3, 1.5, .5, 1);
   /* Things you press shrink a little and spring back, like Pressy in the app. */
-  :is(.button, .ticket, .chip, .block, .club-card, .featured, .shortcut, .rail-item, .text-tab, .icon-button, .card-movie, .star, .menu-item, .tab, .watch, .dialog-button, .reaction, .see-all) {
+  :is(.button, .ticket, .chip, .block, .club-card, .featured, .rail-item, .text-tab, .icon-button, .card-movie, .star, .menu-item, .tab, .watch, .dialog-button, .reaction, .see-all) {
     transition: scale .3s var(--spring);
     &:active:not(:disabled) { scale: .96; transition-duration: .08s; }
   }
@@ -405,7 +399,7 @@
   @media (hover: hover) {
     .menu-item:hover, .tile:is(a):hover, .job:hover, .notification:hover { background: var(--raised); }
     .watch:is(a):hover .live-icon { background: var(--raised); }
-    .button:not(:disabled):hover, .ticket:is(a, button):hover, .block:hover, .shortcut:hover { filter: brightness(1.08); }
+    .button:not(:disabled):hover, .ticket:is(a, button):hover, .block:hover { filter: brightness(1.08); }
     .club-card:hover .art, .featured:hover .art { filter: brightness(1.08); }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -960,6 +954,10 @@ html:has(.web .sheet-wrap) { overflow: hidden; scrollbar-gutter: stable; }
   .video-card { flex: none; gap: 6px; width: 200px; text-align: left; }
   .video-card-thumb { position: relative; display: flex; align-items: center; justify-content: center; width: 200px; height: 112px; overflow: hidden; border-radius: 12px; background: #000;
     > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .video-play { border-radius: 10px; } }
+  .watch-page .section-head { padding-inline: 0; }
+  .video-heading { margin-bottom: 12px; }
+  .items.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; padding: 0; border: 0; background: none;
+    .video-card { width: 100%; } .video-card-thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; } }
   .player-frame { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: #000; iframe { width: 100%; height: 100%; border: 0; } }
   .player-posts { margin-top: 12px; }
   .tile-membership { background: linear-gradient(135deg, #E2A21B, #7A4A06); }

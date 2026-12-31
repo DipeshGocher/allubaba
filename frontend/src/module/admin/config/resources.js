@@ -126,14 +126,11 @@ export const RESOURCES = {
     fields: [name, domains, link('feed_url', 'Feed (RSS or Atom)', { required: false, nullable: true }),
       { name: 'permission_note', label: 'Permission to use the feed', type: 'textarea', max: 500, hint: 'Needed before you can import headlines.' }, { ...active, label: 'Approved for use' }],
   },
-  'youtube-shortcuts': {
-    title: 'YouTube shortcuts', one: 'shortcut', description: 'The ALLU BABA Videos tiles, such as “Trailers” or “Best catches”. Each opens YouTube. Members see the tiles for their language: Telugu tiles for Telugu and English, Hindi tiles for Hindi.',
-    columns: [c('media_url', 'Picture', 'image'), c('title', 'Title'), c('field', 'Shown under', 'label'), c('language', 'Language', 'label'), c('url', 'Link', 'link'), c('sort_order', 'Position', 'number'), live],
-    fields: [{ ...title, max: 80 }, { ...titleTe, max: 80 }, { name: 'title_hi', label: 'Title in Hindi', max: 80 },
-      { name: 'language', label: 'Shown to', type: 'select', nullable: true, options: [{ id: 'te', name: 'Telugu and English readers' }, { id: 'hi', name: 'Hindi readers' }], hint: 'Leave empty to show it to everyone.' },
-      { name: 'field', label: 'Movies or cricket', type: 'select', initial: 'movies', options: [{ id: 'movies', name: 'Movies' }, { id: 'cricket', name: 'Cricket' }], hint: 'Which side of ALLU BABA Videos it shows on.' },
-      link('url', 'YouTube link', { hint: 'A youtube.com or youtu.be link, such as a playlist or search.' }),
-      { name: 'image_media_id', label: 'Picture', type: 'media', nullable: true, hint: 'Optional. A wide picture you have the right to use. Without one, the built-in picture for the topic shows.' }, order, active],
+  'video-categories': {
+    title: 'Video categories', one: 'category', description: 'The headings on Watch Videos, such as “Trailers”. Add videos to them on the Videos tab. A category shows to members once it has a video.',
+    columns: [c('title', 'Title'), c('title_te', 'Telugu title'), c('title_hi', 'Hindi title'), c('field', 'Shown under', 'label'), c('videos', 'Videos', 'number'), c('sort_order', 'Position', 'number'), live],
+    fields: [{ ...title, max: 80 }, { ...titleTe, max: 80, hint: 'If blank, members see the English title.' }, { name: 'title_hi', label: 'Title in Hindi', max: 80, hint: 'If blank, members see the English title.' },
+      { name: 'field', label: 'Movies or cricket', type: 'select', required: true, initial: 'movies', options: options('movies', 'cricket'), hint: 'Which side of Watch Videos it shows on.' }, order, active],
   },
   // One list for each kind of link (the client's testing sheet, 29 Dec 2026). They share the API's live-links.
   'live-tv': liveLinks('tv', 'Live TV channels', 'channel', 'The channels on Live TV. The first one that plays starts by itself. DD Sports, in the group “Sports”, shows under Cricket.', [stream, logo]),
@@ -151,9 +148,13 @@ export const RESOURCES = {
     fields: [name, link('url', 'Channel link', { hint: 'Official channels on youtube.com only.' }), { name: 'description', label: 'Description', type: 'textarea', max: 500 }, order, featured, active],
   },
   'youtube-videos': {
-    title: 'YouTube videos', one: 'video', columns: [c('title', 'Title'), c('channel', 'Channel'), c('language', 'Language'), c('availability', 'Availability', 'status'), c('is_featured', 'Featured', 'bool'), live],
-    fields: [title, { name: 'channel_id', label: 'Channel', type: 'remote', source: from('youtube-channels'), required: true }, link('url', 'Video link', { hint: 'A youtube.com or youtu.be link.' }), language,
-      { name: 'movie_id', label: 'Related movie', type: 'remote', source: from('movies'), nullable: true }, availability, featured, active],
+    title: 'YouTube videos', one: 'video', description: 'These play inside the app, on Watch Videos.',
+    columns: [c('title', 'Title'), c('category', 'Category'), c('language', 'Language'), c('channel', 'Channel'), c('url', 'Link', 'link'), c('availability', 'Availability', 'status'), c('is_featured', 'Featured', 'bool'), live],
+    fields: [title, { name: 'category_id', label: 'Category', type: 'remote', source: from('video-categories'), nullable: true, hint: 'Without one, it shows in “Latest videos” under Movies. Add categories on the Categories tab.' },
+      link('url', 'Video link', { hint: 'The link of one YouTube video or Short, not a channel, playlist or search.' }),
+      { ...language, hint: 'Telugu videos show under Telugu and Hindi videos under Hindi. Videos in other languages show under both.' },
+      { name: 'channel_id', label: 'Channel', type: 'remote', source: from('youtube-channels'), nullable: true, hint: 'If you hide a channel, its videos are hidden too.' },
+      { name: 'movie_id', label: 'Related movie', type: 'remote', source: from('movies'), nullable: true, hint: 'Fan posts about the movie show below the video.' }, availability, { ...featured, hint: 'Featured videos come first.' }, active],
   },
   'tv-channels': {
     title: 'TV channels', one: 'channel', columns: [c('name', 'Name'), c('url', 'Link'), c('language', 'Language'), c('is_featured', 'Featured', 'bool'), c('sort_order', 'Position', 'number'), live],
