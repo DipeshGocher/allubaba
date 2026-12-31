@@ -250,13 +250,20 @@ export function MembershipScreen() {
       )}
       {plans.data?.items.map(plan => {
         const offer = promo?.results[plan.id];
-        const benefits =
-          plan[`benefits_${language}`]?.length
-            ? plan[`benefits_${language}`]
-            : plan.benefits;
+        const benefits = [
+          ...(plan[`benefits_${language}`]?.length ? plan[`benefits_${language}`] : plan.benefits),
+          ...(plan.fotd_discount_percent > 0 ? [t('membership.fotdOff', { n: plan.fotd_discount_percent })] : []),
+        ];
+        const description = pick(plan, 'description');
         return (
-          <View key={plan.id} style={s.panel}>
-            <Txt kind="heading">{pick(plan, 'name')}</Txt>
+          <View key={plan.id} style={[s.panel, s.plan, plan.key === 'super' && s.planSuper]}>
+            <Row style={s.planName}>
+              <Icon name={plan.key === 'super' ? 'crown' : 'star'} size={22} color={colors.accent} />
+              <Txt kind="heading" style={s.flex}>
+                {pick(plan, 'name')}
+              </Txt>
+            </Row>
+            {description ? <Txt color={colors.muted}>{description}</Txt> : null}
             <Txt>
               {(offer ? offer.price : plan.your_price) < plan.price && (
                 <Txt style={s.struck} color={colors.muted}>
@@ -1017,6 +1024,9 @@ const s = StyleSheet.create({
   top: { alignItems: 'flex-start' },
   noPadding: { padding: 0 },
   padded: { padding: 16 },
+  plan: { borderWidth: 1, borderColor: colors.border, borderRadius: 18 },
+  planSuper: { borderColor: colors.accent },
+  planName: { gap: 8, alignItems: 'center' },
   panel: {
     padding: 16,
     gap: 8,

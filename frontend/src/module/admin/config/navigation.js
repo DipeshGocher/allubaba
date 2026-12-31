@@ -1,4 +1,4 @@
-import { Banknote, Bell, Briefcase, Clapperboard, Coins, Flag, LayoutDashboard, Newspaper, ScrollText, Settings, Ticket, Trophy, Tv, TvMinimalPlay, Users, UsersRound } from 'lucide-react'
+import { Banknote, Bell, Briefcase, Clapperboard, Coins, Flag, LayoutDashboard, Newspaper, ScrollText, Settings, SquarePlay, Ticket, Trophy, Tv, TvMinimalPlay, Users, UsersRound } from 'lucide-react'
 
 /**
  * The menu only shows what the person may use. This is for convenience, not security:
@@ -51,13 +51,19 @@ export const SECTIONS = [
     { path: 'news', label: 'News', permission: 'news' },
     { path: 'news-sources', label: 'Approved sources', permission: 'news', resource: true },
   ] },
-  { title: 'Watch and listen', icon: Tv, items: [
+  { title: 'Live TV, radio and papers', icon: Tv, items: [
+    { path: 'live-tv', label: 'Live TV', permission: 'discovery', resource: true },
+    { path: 'live-news', label: 'Live news', permission: 'discovery', resource: true },
+    { path: 'live-radio', label: 'Live radio', permission: 'discovery', resource: true },
+    { path: 'newspapers', label: 'Newspapers', permission: 'discovery', resource: true },
+    { path: 'film-websites', label: 'Film news websites', permission: 'discovery', resource: true },
+    { path: 'tv-programmes', label: 'TV programmes', permission: 'discovery', resource: true },
+    { path: 'tv-channels', label: 'TV programme channels', permission: 'discovery', resource: true },
+  ] },
+  { title: 'YouTube links', icon: SquarePlay, items: [
     { path: 'youtube-shortcuts', label: 'YouTube shortcuts', permission: 'discovery', resource: true },
-    { path: 'live-links', label: 'Live TV, FM and newspapers', permission: 'discovery', resource: true },
     { path: 'youtube-videos', label: 'YouTube videos', permission: 'discovery', resource: true },
     { path: 'youtube-channels', label: 'YouTube channels', permission: 'discovery', resource: true },
-    { path: 'tv-channels', label: 'TV channels', permission: 'discovery', resource: true },
-    { path: 'tv-programmes', label: 'TV programmes', permission: 'discovery', resource: true },
   ] },
   { title: 'Payments', icon: Banknote, items: [
     { path: 'payments', label: 'Payments', permission: 'payments' },

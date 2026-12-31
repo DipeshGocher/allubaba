@@ -2,6 +2,7 @@ import { Alert } from '@app/lib/alert'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { BrandIcon } from '../components/brand'
 import PagedList from '../components/PagedList'
 import { Avatar, Button, Choices, Field, Icon, Loading, MiniSwitch, Notice, Page, Press, Problem, Row, Status, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
@@ -17,26 +18,69 @@ function usePrice() {
   return (price) => (price ? money(price * 100) : t('market.free'))
 }
 
+/** The logo of the platform a listing is for: the social app's own icon, or the OTT logo from the admin panel. */
+function PlatformLogo({ item, size }) {
+  if (SOCIAL.some((x) => x.id === item.platform)) return <BrandIcon name={item.platform} size={size} />
+  if (item.platform_logo_url) return <img src={item.platform_logo_url} alt="" width={size} height={size} className="platform-logo" />
+  return <Avatar person={{ display_name: item.platform_name }} size={size} />
+}
+
+const SideBadge = ({ side }) => {
+  const { t } = useApp()
+  return <span className={`side-badge side-${side}`}>{t(side === 'sell' ? 'market.sell' : 'market.buy')}</span>
+}
+
+const Fact = ({ icon, children }) => <span className="listing-fact"><Icon name={icon} size={14} color="accent" /><Txt kind="small">{children}</Txt></span>
+
+/** One listing as a card: the platform's logo, the price and the facts, then who posted it. Matches ListingRow in the app. */
 export function ListingRow({ item, mine }) {
   const { t } = useApp()
-  const { date } = useFormat()
+  const { date, ago } = useFormat()
   const price = usePrice()
   const social = SOCIAL.find((x) => x.id === item.platform)
   return (
-    <Press to={`/market/${item.id}`} className="job">
-      <Row className="job-top">
-        <Txt kind="small" color={item.side === 'sell' ? 'good' : 'accent'} className="strong">{t(item.side === 'sell' ? 'market.sell' : 'market.buy')}</Txt>
-        <Txt kind="small" color="muted" className="flex">{social?.name ?? item.platform_name}</Txt>
+    <Press to={`/market/${item.id}`} className="listing-card">
+      <Row className="listing-top">
+        <SideBadge side={item.side} />
+        <Txt kind="small" color="muted" className="flex listing-ago">{ago(item.created_at)}</Txt>
         {mine && item.status !== 'open' && <Status value={item.status} />}
       </Row>
-      <Txt kind="heading">{item.title}</Txt>
-      <Row className="job-top">
-        <Txt className="strong">{price(item.price)}</Txt>
-        <Txt kind="small" color="muted" className="flex">
-          {[item.day && date(item.day), item.followers != null && t('market.followersCount', { n: compact(item.followers) }), item.user?.display_name].filter(Boolean).join(' · ')}
-        </Txt>
+      <Row className="listing-main">
+        <PlatformLogo item={item} size={52} />
+        <span className="flex">
+          <Txt kind="label" color="cream" lines={2}>{item.title}</Txt>
+          <Txt kind="small" color="muted" lines={1}>{social?.name ?? item.platform_name}</Txt>
+        </span>
+      </Row>
+      <Row className="listing-facts">
+        <Txt className="listing-price" color="accent">{price(item.price)}</Txt>
+        {item.day && <Fact icon="calendar">{date(item.day)}</Fact>}
+        {item.followers != null && <Fact icon="users-round">{t('market.followersCount', { n: compact(item.followers) })}</Fact>}
+      </Row>
+      <Row className="listing-foot">
+        {item.user ? <Avatar person={item.user} size={28} /> : null}
+        <Txt kind="small" className="flex strong" lines={1}>{item.user?.display_name}</Txt>
+        <span className="listing-open"><Txt kind="small">{t('market.view')}</Txt><Icon name="chevron-right" size={16} /></span>
       </Row>
     </Press>
+  )
+}
+
+/** Choosing the platform by its logo, on the form. */
+function PlatformPicker({ platforms, value, onChange }) {
+  const { t } = useApp()
+  return (
+    <div className="field" role="radiogroup" aria-label={t('market.platform')}>
+      <Txt kind="label">{t('market.platform')}</Txt>
+      <div className="platform-picker">
+        {platforms.map((p) => (
+          <Press key={p.platform} role="radio" aria-checked={value === p.platform} onClick={() => onChange(p.platform)} className={`platform-choice${value === p.platform ? ' platform-on' : ''}`}>
+            <PlatformLogo item={p} size={40} />
+            <Txt kind="small" lines={2}>{p.platform_name}</Txt>
+          </Press>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -47,7 +91,7 @@ export function MarketTools({ kind }) {
   const memberOnly = useMemberOnly()
   return (
     <div className="market-tools">
-      <Notice>{t('market.disclaimer')}</Notice>
+      <Notice>{t('market.disclaimer')} {t('market.logoNote')}</Notice>
       <Row className="market-buttons">
         <Button className="flex" icon="plus" title={t('market.post')} onClick={() => memberOnly(() => navigate(`/market/new?kind=${kind}`))} />
         <Button kind="secondary" title={t('market.mine')} onClick={() => memberOnly(() => navigate('/market/mine'))} />
@@ -105,12 +149,17 @@ export function ListingPage() {
       {item && (
         <>
           <Row className="job-top">
-            <Txt color={item.side === 'sell' ? 'good' : 'accent'} className="strong">{t(item.side === 'sell' ? 'market.sell' : 'market.buy')}</Txt>
+            <SideBadge side={item.side} />
             <span className="flex" />
             {item.status !== 'open' && <Status value={item.status} />}
           </Row>
-          <Txt kind="title" as="h1">{item.title}</Txt>
-          <Txt kind="heading" color="accent">{price(item.price)}</Txt>
+          <Row className="listing-main">
+            <PlatformLogo item={item} size={64} />
+            <span className="flex">
+              <Txt kind="title" as="h1">{item.title}</Txt>
+              <Txt kind="heading" color="accent" as="div">{price(item.price)}</Txt>
+            </span>
+          </Row>
           <div className="job-details">
             <Detail icon={social?.icon ?? 'tv-minimal-play'} label={t('market.platform')} value={social?.name ?? item.platform_name} />
             <Detail icon="calendar" label={t('market.day')} value={item.day && date(item.day)} />
@@ -177,7 +226,8 @@ function ListingForm({ listing }) {
           onChange={(kind) => setForm((current) => ({ ...current, kind, platform: '' }))} />
       )}
       <Choices label={t('market.side')} options={[{ id: 'sell', name: t('market.sideSell') }, { id: 'buy', name: t('market.sideBuy') }]} value={form.side} onChange={set('side')} />
-      <Choices label={t('market.platform')} options={ott ? platforms.map((p) => ({ id: p.id, name: p.name })) : SOCIAL} value={form.platform} onChange={set('platform')} />
+      <PlatformPicker value={form.platform} onChange={set('platform')}
+        platforms={ott ? platforms.map((p) => ({ platform: p.id, platform_name: p.name, platform_logo_url: p.logo_url })) : SOCIAL.map((x) => ({ platform: x.id, platform_name: x.name }))} />
       <Field label={t('market.listingTitle')} value={form.title} onChange={set('title')} maxLength={120} placeholder={ott ? t('market.titleHint') : undefined} />
       <Field label={t('market.price')} value={form.price} onChange={digits('price')} inputMode="numeric" />
       {ott ? (

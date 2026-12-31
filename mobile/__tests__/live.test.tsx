@@ -80,6 +80,13 @@ live('with the local API', () => {
     }
   });
 
+  // Apart from the others, because Jest runs out of memory with more than 20 screens open at once.
+  test('guests can watch live channels, read papers and see listings', async () => {
+    await start();
+    for (const kind of ['tv', 'news', 'fm']) await open('Live', { kind });
+    for (const name of ['Papers', 'Market', 'Ott']) await open(name);
+  });
+
   test('members can open every screen', async () => {
     const phone = '9000000012';
     const request = () => api.post('/auth/otp/request', { phone });
@@ -133,6 +140,8 @@ live('with the local API', () => {
       ['Bookings'],
       ['Payments'],
       ['Membership'],
+      ['MarketForm', { kind: 'ott_seat' }],
+      ['MarketForm', { kind: 'social' }],
       ['Points'],
       ['PointsHistory'],
       ['NotificationSettings'],

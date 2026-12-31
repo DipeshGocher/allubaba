@@ -157,19 +157,9 @@ async function seed() {
   await job('Helper', 'Demo Movie', 'Registration fee ₹500, pay ₹800', 'pending', ['asks_for_money'])
   await db.col('locks').updateOne({ _id: 'job_no' }, { $set: { n: jobNo - 1000 } }, { upsert: true })
 
-  // Paid features are switched on for the demo, with placeholder prices and terms.
-  await db.updateMany('subscription_plans', {}, { $set: { is_active: true, terms: 'Demo terms. Prices and benefits are not final.' } })
-  await db.update('subscription_plans', { key: 'regular' }, {
-    $set: { benefits: ['Post in fan clubs', 'Animated reactions'], benefits_te: ['ఫ్యాన్ క్లబ్‌లలో పోస్ట్ చేయండి', 'యానిమేటెడ్ స్పందనలు'], benefits_hi: ['फ़ैन क्लब में पोस्ट करें', 'एनिमेटेड प्रतिक्रियाएँ'] },
-  })
-  await db.update('subscription_plans', { key: 'super' }, {
-    $set: {
-      fotd_discount_percent: 20,
-      benefits: ['Post in fan clubs', 'Animated reactions', 'Hide unfair posts in your clubs', '20% off Fan of the Day'],
-      benefits_te: ['ఫ్యాన్ క్లబ్‌లలో పోస్ట్ చేయండి', 'యానిమేటెడ్ స్పందనలు', 'మీ క్లబ్‌లలో అనుచిత పోస్ట్‌లను దాచండి', 'ఫ్యాన్ ఆఫ్ ది డేపై 20% తగ్గింపు'],
-      benefits_hi: ['फ़ैन क्लब में पोस्ट करें', 'एनिमेटेड प्रतिक्रियाएँ', 'अपने क्लब में अनुचित पोस्ट छिपाएँ', 'फ़ैन ऑफ़ द डे पर 20% की छूट'],
-    },
-  })
+  // Paid features are switched on for the demo. The prices are placeholders; the words come from setup.js.
+  await db.updateMany('subscription_plans', {}, { $set: { is_active: true } })
+  await db.update('subscription_plans', { key: 'super' }, { $set: { fotd_discount_percent: 20 } })
   for (const [key, points] of [['referral_rewarded', 100], ['profile_completed', 50], ['post_published', 5]]) {
     await db.update('points_rules', { key }, { $set: { is_active: true, points } })
   }

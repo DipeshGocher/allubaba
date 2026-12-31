@@ -79,7 +79,7 @@ These only work in development, after `npm run seed:demo`. The sign-in code is a
 | 90000 00011 | Fan (Asha), with a super membership |
 | 90000 00012 | Fan (Kiran), with no membership |
 
-The demo's live TV, OTT and FM links point to example.com. Replace them with the real links from the client in **Watch and listen** in the admin panel.
+The demo's live TV and FM links point to example.com. Replace them with the real links from the client in **Live TV, radio and papers** in the admin panel.
 
 To make someone the first Super Admin without demo data, run `npm run grant-admin -- +919876543210` in `backend/`.
 

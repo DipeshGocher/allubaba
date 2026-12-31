@@ -1,6 +1,8 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { BrandIcon } from '../components/brand';
+import { Pressy } from '../components/motion';
 import PagedList from '../components/PagedList';
 import {
   Avatar,
@@ -40,33 +42,107 @@ function usePrice() {
   return price => (price ? money(price * 100) : t('market.free'));
 }
 
+/** The logo of the platform a listing is for: the social app's own icon, or the OTT logo from the admin panel. */
+function PlatformLogo({ item, size }) {
+  if (SOCIAL.some(x => x.id === item.platform)) return <BrandIcon name={item.platform} size={size} />;
+  const shape = { width: size, height: size, borderRadius: size * 0.23 };
+  if (item.platform_logo_url) return <Image source={{ uri: item.platform_logo_url }} accessible={false} resizeMode="contain" style={[s.logo, shape]} />;
+  return <Avatar person={{ display_name: item.platform_name }} size={size} />;
+}
+
+function SideBadge({ side }) {
+  const { t } = useApp();
+  const color = side === 'sell' ? colors.good : colors.accent;
+  return (
+    <View style={[s.badge, { borderColor: color }]}>
+      <Txt style={s.badgeText} color={color}>
+        {t(side === 'sell' ? 'market.sell' : 'market.buy')}
+      </Txt>
+    </View>
+  );
+}
+
+const Fact = ({ icon, children }) => (
+  <View style={s.fact}>
+    <Icon name={icon} size={14} color={colors.accent} />
+    <Txt kind="small">{children}</Txt>
+  </View>
+);
+
+/** One listing as a card: the platform's logo, the price and the facts, then who posted it. Matches the website. */
 export function ListingRow({ item, mine }) {
   const { t } = useApp();
-  const { date } = useFormat();
+  const { date, ago } = useFormat();
   const price = usePrice();
   const navigation = useNavigation();
   const social = SOCIAL.find(x => x.id === item.platform);
   return (
-    <Pressable accessibilityRole="button" style={s.row} onPress={() => navigation.navigate('MarketListing', { id: item.id })}>
+    <Pressy accessibilityRole="button" scaleTo={0.98} style={s.card} onPress={() => navigation.navigate('MarketListing', { id: item.id })}>
       <Row style={s.rowTop}>
-        <Txt kind="small" color={item.side === 'sell' ? colors.good : colors.accent} style={s.strong}>
-          {t(item.side === 'sell' ? 'market.sell' : 'market.buy')}
-        </Txt>
-        <Txt kind="small" color={colors.muted} style={s.flex}>
-          {social?.name ?? item.platform_name}
+        <SideBadge side={item.side} />
+        <Txt kind="small" color={colors.muted} style={[s.flex, s.ago]}>
+          {ago(item.created_at)}
         </Txt>
         {mine && item.status !== 'open' && <Status value={item.status} />}
       </Row>
-      <Txt kind="heading">{item.title}</Txt>
-      <Row style={s.rowBottom}>
-        <Txt style={s.strong}>{price(item.price)}</Txt>
-        <Txt kind="small" color={colors.muted} style={s.flex}>
-          {[item.day && date(item.day), item.followers != null && t('market.followersCount', { n: compact(item.followers) }), item.user?.display_name]
-            .filter(Boolean)
-            .join(' · ')}
-        </Txt>
+      <Row style={s.main}>
+        <PlatformLogo item={item} size={52} />
+        <View style={s.flex}>
+          <Txt kind="label" color={colors.cream} numberOfLines={2}>
+            {item.title}
+          </Txt>
+          <Txt kind="small" color={colors.muted} numberOfLines={1}>
+            {social?.name ?? item.platform_name}
+          </Txt>
+        </View>
       </Row>
-    </Pressable>
+      <Row style={s.facts}>
+        <Txt style={s.price} color={colors.accent}>
+          {price(item.price)}
+        </Txt>
+        {item.day ? <Fact icon="calendar">{date(item.day)}</Fact> : null}
+        {item.followers != null && <Fact icon="users-round">{t('market.followersCount', { n: compact(item.followers) })}</Fact>}
+      </Row>
+      <Row style={s.foot}>
+        {item.user ? <Avatar person={item.user} size={28} /> : null}
+        <Txt kind="small" style={[s.flex, s.strong]} numberOfLines={1}>
+          {item.user?.display_name}
+        </Txt>
+        <View style={s.open}>
+          <Txt kind="small" color={colors.onAccent} style={s.strong}>
+            {t('market.view')}
+          </Txt>
+          <Icon name="chevron-right" size={16} color={colors.onAccent} />
+        </View>
+      </Row>
+    </Pressy>
+  );
+}
+
+/** Choosing the platform by its logo, on the form. */
+function PlatformPicker({ platforms, value, onChange }) {
+  const { t } = useApp();
+  return (
+    <View style={s.picker} accessibilityRole="radiogroup" accessibilityLabel={t('market.platform')}>
+      <Txt kind="label">{t('market.platform')}</Txt>
+      <View style={s.pickerGrid}>
+        {platforms.map(p => (
+          <Pressy
+            key={p.platform}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: value === p.platform }}
+            onPress={() => onChange(p.platform)}
+            scaleTo={0.95}
+            style={[s.choice, value === p.platform && s.choiceOn]}
+          >
+            <PlatformLogo item={p} size={40} />
+            <Txt kind="small" style={s.choiceName} numberOfLines={2}>
+              {p.platform_name}
+            </Txt>
+          </Pressy>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -77,7 +153,7 @@ export function MarketTools({ kind }) {
   const memberOnly = useMemberOnly();
   return (
     <View style={s.tools}>
-      <Notice>{t('market.disclaimer')}</Notice>
+      <Notice>{`${t('market.disclaimer')} ${t('market.logoNote')}`}</Notice>
       <Row style={s.buttons}>
         <View style={s.flex}>
           <Button icon="plus" title={t('market.post')} onPress={() => memberOnly(() => navigation.navigate('MarketForm', { kind }))} />
@@ -173,18 +249,21 @@ export function ListingScreen() {
       {item && (
         <>
           <Row style={s.rowTop}>
-            <Txt color={item.side === 'sell' ? colors.good : colors.accent} style={s.strong}>
-              {t(item.side === 'sell' ? 'market.sell' : 'market.buy')}
-            </Txt>
+            <SideBadge side={item.side} />
             <View style={s.flex} />
             {item.status !== 'open' && <Status value={item.status} />}
           </Row>
-          <Txt kind="title" accessibilityRole="header">
-            {item.title}
-          </Txt>
-          <Txt kind="heading" color={colors.accent}>
-            {price(item.price)}
-          </Txt>
+          <Row style={s.main}>
+            <PlatformLogo item={item} size={64} />
+            <View style={s.flex}>
+              <Txt kind="title" accessibilityRole="header">
+                {item.title}
+              </Txt>
+              <Txt kind="heading" color={colors.accent}>
+                {price(item.price)}
+              </Txt>
+            </View>
+          </Row>
           <View style={s.details}>
             <Detail icon={social?.icon ?? 'tv-minimal-play'} label={t('market.platform')} value={social?.name ?? item.platform_name} />
             <Detail icon="calendar" label={t('market.day')} value={item.day && date(item.day)} />
@@ -309,9 +388,8 @@ export function ListingFormScreen() {
         value={form.side}
         onChange={set('side')}
       />
-      <Choices
-        label={t('market.platform')}
-        options={ott ? platforms.map(p => ({ id: p.id, name: p.name })) : SOCIAL}
+      <PlatformPicker
+        platforms={ott ? platforms.map(p => ({ platform: p.id, platform_name: p.name, platform_logo_url: p.logo_url })) : SOCIAL.map(x => ({ platform: x.id, platform_name: x.name }))}
         value={form.platform}
         onChange={set('platform')}
       />
@@ -346,9 +424,23 @@ const s = StyleSheet.create({
   header: { padding: 16, paddingBottom: 4, gap: 12 },
   tools: { gap: 10 },
   buttons: { gap: 10, alignItems: 'center' },
-  row: { padding: 16, gap: 4, backgroundColor: colors.surface },
+  card: { marginHorizontal: 16, padding: 14, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(245, 184, 58, 0.5)', backgroundColor: colors.surface },
+  ago: { textAlign: 'right' },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, borderWidth: 1 },
+  badgeText: { fontSize: 11, lineHeight: 15, fontWeight: '800' },
+  main: { gap: 12, alignItems: 'center' },
+  logo: { backgroundColor: '#fff' },
+  facts: { flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  price: { fontSize: 22, lineHeight: 28, fontWeight: '800', marginRight: 4 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.raised },
+  foot: { gap: 8, alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 6, paddingLeft: 14, paddingRight: 8, borderRadius: 20, backgroundColor: colors.accent },
+  picker: { gap: 8 },
+  pickerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: { width: '31.5%', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  choiceOn: { borderColor: colors.accent, borderWidth: 2 },
+  choiceName: { textAlign: 'center' },
   rowTop: { gap: 8, alignItems: 'center' },
-  rowBottom: { gap: 10, alignItems: 'center' },
   strong: { fontWeight: '700' },
   flex: { flex: 1 },
   details: { gap: 12, paddingVertical: 4 },

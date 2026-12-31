@@ -1,4 +1,5 @@
 import { sectionShown, titleShown } from '@app/lib/sections'
+import { useState } from 'react'
 import { Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router-dom'
 import { query } from '../api/client'
 import DialogHost from '../components/DialogHost'
@@ -31,7 +32,7 @@ function AppBar({ title, isTab, isHome, isMe, plain }) {
       {!isTab && !plain && <IconButton icon="arrow-left" size={24} color="cream" label={t('common.back')} onClick={goBack} />}
       {isMe && <span className="appbar-crown"><Icon name="crown" size={24} color="accent" /></span>}
       {title === t('me.about') && <span className="appbar-crown-end"><Icon name="crown" size={24} color="accent" /></span>}
-      <span className={`appbar-title ${displayClass(title)}${brand ? ' appbar-brand' : ''}${!isTab && !plain ? ' appbar-small' : ''}`}>
+      <span className={`appbar-title ${displayClass(title)}${brand ? ' appbar-brand' : ''}${!isTab && !plain ? (title?.length > 20 ? ' appbar-small appbar-long' : ' appbar-small') : ''}`}>
         {isHome ? <><span className="mobile-only">{title}</span><span className="desktop-only">{t('tabs.Home')}</span></> : title}
       </span>
       {isMe && ready && (
@@ -134,6 +135,8 @@ function Rail() {
 export default function UserLayout() {
   const { t, status, user, ready, retry } = useApp()
   const { pathname, search } = useLocation()
+  // A place above the heading, which a page can fill with useOutletContext (Live TV puts its language there).
+  const [above, setAbove] = useState(null)
   const match = useMatches().at(-1)
   const handle = match?.handle ?? {}
   // Shares its data with the Alerts page, so this doesn't send extra requests.
@@ -157,9 +160,10 @@ export default function UserLayout() {
       <a className="skip" href="#content">{t('web.skip')}</a>
       {!onboarding && <Sidebar unread={unread} />}
       <div className={`column layout-${layout}`}>
+        <div ref={setAbove} className="above-heading" />
         {/* Home and signing up draw their own headers. */}
         {!onboarding && pathname !== '/' && <AppBar title={title} isTab={tab} isMe={pathname === '/me'} plain={false} />}
-        <main id="content" tabIndex={-1} className="main">{onboarding ? <OnboardingPage /> : <Outlet />}</main>
+        <main id="content" tabIndex={-1} className="main">{onboarding ? <OnboardingPage /> : <Outlet context={above} />}</main>
         {tab && <TabBar unread={unread} />}
       </div>
       {rail && <Rail />}

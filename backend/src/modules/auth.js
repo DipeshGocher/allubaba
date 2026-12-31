@@ -1,8 +1,10 @@
+import crypto from 'node:crypto'
+import { promisify } from 'node:util'
 import { z } from 'zod'
 import { config } from '../config.js'
-import { db, lock, newId, transaction } from '../db/index.js'
+import { db, isDuplicate, lock, newId, transaction } from '../db/index.js'
 import { api } from '../lib/route.js'
-import { ApiError, audit, badRequest, forbidden, hmac, id, idParams, log, notFound, randomCode, randomToken, safeEqual, text } from '../lib/util.js'
+import { ApiError, audit, badRequest, conflict, forbidden, hmac, id, idParams, log, notFound, randomCode, randomToken, safeEqual, text } from '../lib/util.js'
 import { signAccess } from '../middleware/auth.js'
 import { generateOtp, sendOtp } from '../providers/whatsapp.js'
 
@@ -97,6 +99,17 @@ export async function createAccount(tx, phoneNumber) {
   return user
 }
 
+/** Starts a session for this device. method is how they signed in: otp or password. */
+async function openSession(tx, { req, user, client, refreshToken, method, deviceId, deviceName }) {
+  const session = await tx.insert('user_sessions', {
+    user_id: user.id, client, method, token_hash: hmac(refreshToken), previous_hash: null, rotated_at: null,
+    device_hash: deviceId ? hmac(`device:${deviceId}`) : null, device_name: deviceName ?? null, ip_hash: hmac(`ip:${req.ip}`),
+    last_used_at: new Date(), expires_at: new Date(Date.now() + config.session.refreshDays[client] * 86_400_000), revoked_at: null, revoke_reason: null,
+  })
+  await audit(tx, { user }, 'auth.login', 'session', session.id, '', { client, method })
+  return session
+}
+
 r.post('/auth/otp/verify', {
   summary: 'Check the code and sign in. Creates an account for a new number, except on the admin portal.', limit: 'strict',
   body: z.object({ challengeId: id, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'), deviceId: text(100).optional(), deviceName: text(100).optional() }),
@@ -113,15 +126,94 @@ r.post('/auth/otp/verify', {
     }
     if (!user) user = await createAccount(tx, verified)
     if (user.status === 'suspended') throw forbidden('This account is suspended.', 'ACCOUNT_SUSPENDED')
-    const session = await tx.insert('user_sessions', {
-      user_id: user.id, client, token_hash: hmac(refreshToken), previous_hash: null, rotated_at: null,
-      device_hash: body.deviceId ? hmac(`device:${body.deviceId}`) : null, device_name: body.deviceName ?? null, ip_hash: hmac(`ip:${req.ip}`),
-      last_used_at: new Date(), expires_at: new Date(Date.now() + config.session.refreshDays[client] * 86_400_000), revoked_at: null, revoke_reason: null,
-    })
-    await audit(tx, { user }, 'auth.login', 'session', session.id, '', { client })
-    return { user, session }
+    return { user, session: await openSession(tx, { req, user, client, refreshToken, method: 'otp', deviceId: body.deviceId, deviceName: body.deviceName }) }
   })
   return sendTokens(res, client, result.user.id, result.session.id, refreshToken, { onboarded: Boolean(result.user.onboarded_at) })
+})
+
+// ── Admin user ID and password (the client's testing sheet) ──
+// Staff can sign in with a user ID and password. Setting or resetting them needs a sign-in with an SMS code moments before.
+const scrypt = promisify(crypto.scrypt)
+const SCRYPT = { N: 32_768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
+const PASSWORD_TRIES = 5
+const TRY_MINUTES = 15
+const RESET_MINUTES = 15
+// Kept simple on purpose: any characters will do, so an email address works as the user ID. The limit on tries guards the sign-in.
+const loginId = z.string().trim().toLowerCase().min(4, 'Use at least 4 characters for the user ID').max(100)
+const newPassword = z.string().min(6, 'Use at least 6 characters for the password').max(100)
+
+async function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('base64url')
+  return `${salt}:${(await scrypt(password, salt, 32, SCRYPT)).toString('base64url')}`
+}
+async function passwordMatches(password, stored) {
+  // With no account the same work is done, so the time taken doesn't show which user IDs exist.
+  const [salt, hash] = (stored ?? 'none:none').split(':')
+  return safeEqual((await scrypt(password, salt, 32, SCRYPT)).toString('base64url'), hash)
+}
+
+r.post('/auth/admin/login', {
+  summary: 'Sign in to the admin portal with a user ID and password', limit: 'strict',
+  body: z.object({ login_id: text(100), password: z.string().min(1).max(100), deviceName: text(100).optional() }),
+}, async ({ req, res, body }) => {
+  const name = body.login_id.toLowerCase()
+  const key = hmac(`admin-login:${name}`)
+  // The try is counted before the password is checked, so tries sent together still count.
+  await transaction(async (tx) => {
+    await lock(tx, `admin-login:${key}`)
+    const since = new Date(Date.now() - TRY_MINUTES * 60_000)
+    if (await tx.count('admin_login_attempts', { key, created_at: { $gt: since } }) >= PASSWORD_TRIES) {
+      throw new ApiError(429, 'LOGIN_LOCKED', `Too many tries. Wait ${TRY_MINUTES} minutes, or use a code by SMS.`)
+    }
+    await tx.insert('admin_login_attempts', { key })
+  })
+  const credentials = await db.one('admin_credentials', { login_id: name })
+  const ok = await passwordMatches(body.password, credentials?.password_hash)
+  const user = ok && credentials && await db.one('users', { id: credentials.user_id, status: { $in: ['active', 'restricted'] } })
+  if (!user || !(await db.exists('user_roles', { user_id: user.id }))) throw new ApiError(401, 'LOGIN_INCORRECT', 'The user ID or password is not correct.')
+  const refreshToken = randomToken()
+  const session = await transaction(async (tx) => {
+    await tx.removeMany('admin_login_attempts', { key })
+    return openSession(tx, { req, user, client: 'admin', refreshToken, method: 'password', deviceName: body.deviceName })
+  })
+  return sendTokens(res, 'admin', user.id, session.id, refreshToken, { onboarded: Boolean(user.onboarded_at) })
+})
+
+/** The current session, when it is an admin one. */
+async function adminSession(user) {
+  if (user.client !== 'admin' || !user.roles.length) throw forbidden()
+  return db.one('user_sessions', { id: user.session_id })
+}
+
+r.get('/auth/admin/credentials', { summary: 'Your admin user ID, if you have set one', auth: 'user' }, async ({ user }) => {
+  await adminSession(user)
+  return { login_id: (await db.one('admin_credentials', { user_id: user.id }))?.login_id ?? null }
+})
+
+r.put('/auth/admin/credentials', {
+  summary: 'Set or reset your admin user ID and password, just after signing in with an SMS code. Signs out your other admin sessions.', auth: 'user', limit: 'strict',
+  body: z.object({ login_id: loginId, password: newPassword }),
+}, async ({ req, user, body }) => {
+  const session = await adminSession(user)
+  if (session.method !== 'otp' || Date.now() - session.created_at.getTime() > RESET_MINUTES * 60_000) {
+    throw forbidden('Sign in with a code by SMS first, then set the password.', 'OTP_NEEDED')
+  }
+  const password_hash = await hashPassword(body.password)
+  try {
+    await transaction(async (tx) => {
+      await tx.change('admin_credentials', { user_id: user.id }, {
+        $set: { login_id: body.login_id, password_hash, changed_at: new Date() }, $setOnInsert: { _id: user.id, id: user.id, created_at: new Date() },
+      }, { upsert: true })
+      await tx.removeMany('admin_login_attempts', { key: hmac(`admin-login:${body.login_id}`) })
+      const others = { user_id: user.id, client: 'admin', revoked_at: null, id: { $ne: session.id } }
+      await tx.updateMany('user_sessions', others, { $set: { revoked_at: new Date(), revoke_reason: 'password_changed' } })
+      await audit(tx, req, 'auth.password_set', 'user', user.id)
+    })
+  } catch (e) {
+    if (isDuplicate(e)) throw conflict('This user ID is taken. Choose another one.', 'LOGIN_ID_TAKEN')
+    throw e
+  }
+  return { login_id: body.login_id }
 })
 
 r.post('/auth/refresh', {

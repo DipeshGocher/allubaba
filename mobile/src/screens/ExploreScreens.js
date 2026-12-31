@@ -1,7 +1,8 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import videosPicture from '../assets/tiles/videos.jpg';
 import { GoldCard, Logo, Pill, Script } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
 import BannerSlider from '../components/BannerSlider';
@@ -18,6 +19,7 @@ import { discoverTiles } from '../lib/sections';
 import { colors, glow, gradients } from '../theme';
 import { useDelayed } from './FeedScreens';
 import { ChannelGrid, groupName, inLanguage } from '../components/ChannelGrid';
+import { TvPlayer } from './LivePlayerScreen';
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
 // Matches module/user/pages/ExplorePages.jsx on the website, so change both together.
@@ -32,15 +34,25 @@ function Backdrop({ uri, style, children }) {
   );
 }
 
-/** A coloured tile on Discover. */
-function Tile({ gradient, icon, title, hint, live, onPress, index }) {
+// Tiles that show a picture instead of an icon (the client's testing sheet, 29 Dec 2026).
+const PICTURES = { videos: videosPicture };
+
+/** A coloured tile on Discover. With a picture, small words sit over it instead of an icon (the client's testing sheet, 29 Dec 2026). */
+function Tile({ gradient, icon, picture, title, hint, live, onPress, index }) {
   const { t } = useApp();
   return (
     <FadeIn index={index} style={s.tileCell}>
-      <Pressy accessibilityRole="button" accessibilityLabel={title} onPress={onPress} scaleTo={0.96} style={[s.tile, { backgroundImage: gradient }]}>
-        <View style={s.tileIcon}>
-          <Icon name={icon} size={34} color="#fff" />
-        </View>
+      <Pressy accessibilityRole="button" accessibilityLabel={title} onPress={onPress} scaleTo={0.96} style={[s.tile, picture ? s.tilePicture : { backgroundImage: gradient }]}>
+        {picture ? (
+          <>
+            <Image source={picture} style={s.tileImage} resizeMode="cover" />
+            <View style={[s.fill, s.tileShade]} />
+          </>
+        ) : (
+          <View style={s.tileIcon}>
+            <Icon name={icon} size={34} color="#fff" />
+          </View>
+        )}
         <View style={[s.flex, s.tileText]}>
           {live && (
             <View style={s.live}>
@@ -49,7 +61,7 @@ function Tile({ gradient, icon, title, hint, live, onPress, index }) {
               </Txt>
             </View>
           )}
-          <Txt style={s.tileTitle} color="#fff" numberOfLines={2}>
+          <Txt style={[s.tileTitle, picture && s.tileTitleSmall, title.length > 20 && s.tileTitleLong]} color="#fff" numberOfLines={title.length > 20 ? 3 : 2}>
             {title}
           </Txt>
           <Txt style={s.tileHint} color="rgba(255,255,255,0.85)" numberOfLines={1}>
@@ -79,7 +91,7 @@ export function DiscoverScreen() {
     ['papers', 'newspaper', 'Papers', go('Papers')],
     ['videos', 'clapperboard', 'MovieVideos', go('Watch')],
     ['movies', 'film', 'Movies', go('Movies')],
-    ['ott', 'tv-minimal-play', 'OttPlatforms', go('Ott')],
+    ...(settings.market_enabled !== false ? [['ott', 'tv-minimal-play', 'OttPlatforms', go('Ott')]] : []),
     ['jobs', 'briefcase-business', 'Jobs', go('Jobs')],
     ...(settings.market_enabled !== false ? [['market', 'handshake', 'Market', go('Market')]] : []),
     ['cricket', 'trophy', 'Cricket', go('Cricket'), true],
@@ -119,6 +131,7 @@ export function DiscoverScreen() {
             index={i}
             gradient={gradients[image]}
             icon={icon}
+            picture={PICTURES[image]}
             live={live}
             title={t(`discover.${key}`)}
             hint={t(`discover.${key}Hint`)}
@@ -138,31 +151,52 @@ function Logomark({ item, size = 46 }) {
 
 /**
  * Live TV, Live News and Live Radio (the client's sheets of 19 and 26 Dec 2026): a Telugu / Hindi dropdown, then the
- * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket.
+ * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket. It also starts playing a
+ * channel at the top, with the others below to switch to (the client's testing sheet).
  */
 export function LiveScreen() {
   const { t } = useApp();
   const { kind } = useRoute().params;
+  const navigation = useNavigation();
   const [language, setLanguage] = useContentLanguage();
   const result = useGet(`/live-links?kind=${kind}`);
   const items = inLanguage(result.data?.items ?? [], language).filter(x => kind !== 'tv' || !/sport/i.test(x.group ?? ''));
-  const groups = [...new Set(items.map(x => x.group || ''))];
+  // The channel at the top: the one the member picked, or else the first that plays. It stays while the list scrolls.
+  const [picked, setPicked] = useState(null);
+  const [failed, setFailed] = useState([]);
+  const playable = kind === 'tv' ? items.filter(x => x.stream_url) : [];
+  const playing = playable.find(x => x.id === picked) ?? playable.find(x => !failed.includes(x.id)) ?? playable[0];
+  const tryNext = () => {
+    if (playing.id !== picked) setFailed(ids => (ids.includes(playing.id) ? ids : [...ids, playing.id]));
+  };
+  const others = items.filter(x => x !== playing);
+  const groups = [...new Set(others.map(x => x.group || ''))];
+  // The language is above the screen's heading (the client's testing sheet, row 78).
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      aboveTitle: (
+        <Dropdown
+          label={t('switch.language')}
+          options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
+          value={language}
+          onChange={setLanguage}
+        />
+      ),
+    });
+  }, [navigation, t, language, setLanguage]);
   return (
-    <Page result={result}>
-      <Dropdown
-        label={t('switch.language')}
-        options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
-        value={language}
-        onChange={setLanguage}
-      />
-      {items.length === 0 && <Empty text={t('live.empty')} />}
-      {groups.map(group => (
-        <View key={group} style={s.liveGroup}>
-          {group ? <Txt kind="heading">{groupName(group)}</Txt> : null}
-          <ChannelGrid items={items.filter(x => (x.group || '') === group)} />
-        </View>
-      ))}
-    </Page>
+    <View style={s.flexPage}>
+      {playing && <TvPlayer key={playing.id} item={playing} onFail={tryNext} />}
+      <Page result={result} style={playing && s.liveList}>
+        {items.length === 0 && <Empty text={t('live.empty')} />}
+        {groups.map(group => (
+          <View key={group} style={s.liveGroup}>
+            {group ? <Txt kind="heading">{groupName(group)}</Txt> : null}
+            <ChannelGrid items={others.filter(x => (x.group || '') === group)} onPick={kind === 'tv' ? item => setPicked(item.id) : undefined} />
+          </View>
+        ))}
+      </Page>
+    </View>
   );
 }
 
@@ -204,17 +238,20 @@ export function MovieNewsScreen() {
     <View style={s.flexPage}>
       <TextTabs options={['websites', 'articles'].map(id => ({ id, name: t(`movienews.${id}`) }))} value={tab} onChange={setTab} />
       <Page result={tab === 'articles' ? news : sites}>
-        <MiniSwitch
-          label={t('switch.language')}
-          options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
-          value={language}
-          onChange={setLanguage}
-        />
+        {/* The language is next to the heading, on the right (the client's testing sheet). */}
+        <View style={s.headSwitch}>
+          <Txt kind="heading" style={s.flex}>
+            {t(language === 'hi' ? 'movienews.bollywood' : 'movienews.tollywood')}
+          </Txt>
+          <MiniSwitch
+            label={t('switch.language')}
+            options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
+            value={language}
+            onChange={setLanguage}
+          />
+        </View>
         {tab === 'websites' ? (
-          <View style={s.liveGroup}>
-            <Txt kind="heading">{t(language === 'hi' ? 'movienews.bollywood' : 'movienews.tollywood')}</Txt>
-            <LogoGrid items={items} onPress={site => read(site.name, site.url)} />
-          </View>
+          <LogoGrid items={items} onPress={site => read(site.name, site.url)} />
         ) : (
           <>
             {news.data?.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
@@ -285,35 +322,29 @@ export function NewspaperScreen() {
 
 /** Book Tickets: BookMyShow and District, each with the films the team added for it. Booking happens on their own sites. */
 export function BookTicketsScreen() {
-  const { t, pick, user, ready, language } = useApp();
-  const [city, setCity] = useState(ready && user.city ? user.city : '');
-  const cities = useGet('/tickets/cities').data?.items ?? [];
-  const movies = useGet(`/tickets?limit=50${city ? `&city=${encodeURIComponent(city)}` : ''}`);
+  const { t, pick, user, language } = useApp();
+  // Every film shows. A member's own city only decides which booking link opens.
+  const city = user?.city ?? '';
+  const movies = useGet('/tickets?limit=50');
   const providers = useGet(`/tickets/providers${city ? `?city=${encodeURIComponent(city)}` : ''}`).data?.items ?? [];
-  const allCities = [...new Set([...(user?.city ? [user.city] : []), ...cities])];
+  const linkFor = (movie, name) => {
+    const links = (movie.ticket_links ?? []).filter(l => l.provider === name);
+    return links.find(l => city && l.city?.toLowerCase() === city.toLowerCase()) ?? links.find(l => !l.city) ?? links[0];
+  };
   return (
     <Page style={s.noPadding}>
-      {/* The client's notes: smaller, like Home, with the pictures from the admin panel and no search box. */}
+      {/* No sliding pictures, city choice or search box (the client's testing sheet). */}
       <View style={s.ticketHead}>
         <Txt kind="small" color={colors.muted}>
           {t('tickets.subtitle')}
         </Txt>
       </View>
-      <BannerSlider placement="tickets" ratio={0.4} />
-      {allCities.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.cityRow}>
-          <Pill on={!city} title={t('tickets.allCities')} onPress={() => setCity('')} />
-          {allCities.map(c => (
-            <Pill key={c} on={c === city} icon="map-pin" title={c} onPress={() => setCity(c)} />
-          ))}
-        </ScrollView>
-      )}
       {/* One section for each booking site, with its logo, and the films the team added for it (the client's testing
           sheet, 19 Dec 2026). Tapping a film opens it on that site. */}
       {movies.isPending && <Loading />}
       {providers.map(p => {
         const films = ownFirst(movies.data?.items ?? [], language)
-          .map(movie => ({ movie, link: (movie.ticket_links ?? []).find(l => l.provider === p.name && (!city || !l.city || l.city.toLowerCase() === city.toLowerCase())) }))
+          .map(movie => ({ movie, link: linkFor(movie, p.name) }))
           .filter(x => x.link);
         return (
           <View key={p.id} style={s.siteSection}>
@@ -556,7 +587,12 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.18)',
   },
-  tileTitle: { fontSize: 16, lineHeight: 20, fontWeight: '800' },
+  tileTitle: { fontSize: 15, lineHeight: 19, fontWeight: '800' },
+  tileTitleSmall: { fontSize: 14, lineHeight: 18 },
+  tileTitleLong: { fontSize: 13, lineHeight: 16 },
+  tilePicture: { alignItems: 'flex-end', backgroundColor: '#140A22' },
+  tileImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  tileShade: { backgroundImage: 'linear-gradient(180deg, rgba(10, 5, 18, 0) 20%, rgba(10, 5, 18, 0.88) 100%)' },
   tileHint: { fontSize: 11, lineHeight: 15 },
   tileText: { paddingRight: 18 },
   tileArrow: {
@@ -575,6 +611,8 @@ const s = StyleSheet.create({
   more: { marginTop: 18 },
   moreTitle: { paddingHorizontal: 16, paddingBottom: 6 },
   liveGroup: { gap: 8 },
+  liveList: { paddingTop: 0 },
+  headSwitch: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   liveCard: {
     width: 108,
     alignItems: 'center',
@@ -594,7 +632,6 @@ const s = StyleSheet.create({
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
   ticketHead: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
   searchInput: { flex: 1, minHeight: 48, color: colors.cream, fontSize: 15 },
-  cityRow: { gap: 8, paddingHorizontal: 12, paddingBottom: 6 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   viewAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   posters: { gap: 10, paddingHorizontal: 12 },

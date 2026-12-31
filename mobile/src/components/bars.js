@@ -16,6 +16,7 @@ export function AppHeader({ navigation, route, options, back }) {
   const brand = options.title === 'ALLU BABA';
   return (
     <View style={[s.header, { paddingTop: insets.top }]}>
+      {options.aboveTitle && <View style={s.above}>{options.aboveTitle}</View>}
       <View style={[s.headerRow, !back && s.noBack]}>
         {back && (
           <IconButton
@@ -32,7 +33,7 @@ export function AppHeader({ navigation, route, options, back }) {
           accessibilityRole="header"
           numberOfLines={1}
           color={brand ? colors.accent : colors.cream}
-          style={[s.title, back && s.titleSmall]}
+          style={[s.title, back && s.titleSmall, back && options.title?.length > 20 && s.titleLong]}
         >
           {options.title ?? route.name}
         </Txt>
@@ -176,9 +177,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 4,
     gap: 4,
   },
+  above: { alignItems: 'flex-start', paddingHorizontal: 16, paddingTop: 10 },
   noBack: { paddingLeft: 16, paddingRight: 8 },
   title: { flex: 1, fontSize: 24, lineHeight: 35 },
   titleSmall: { fontSize: 20, lineHeight: 30 },
+  titleLong: { fontSize: 16 },
   tabs: {
     flexDirection: 'row',
     alignItems: 'flex-end',

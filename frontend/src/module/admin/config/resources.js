@@ -17,11 +17,26 @@ const rights = { name: 'image_rights', label: 'Image owner or permission', max: 
 const availability = { name: 'availability', label: 'Availability', type: 'select', required: true, initial: 'available', options: options('available', 'region_restricted', 'unavailable') }
 const link = (key, text, extra) => ({ name: key, label: text, url: true, max: 1000, required: true, hint: 'A full https:// link on an approved domain.', ...extra })
 
+<<<<<<< HEAD
 const LIVE_KINDS = { tv: 'Live TV', news: 'Live news', fm: 'Live radio', ott: 'Free OTT', website: 'Film news website', newspaper: 'Newspaper' }
+=======
+const PROFESSIONS = options('actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'cricketer', 'other')
+>>>>>>> 62a3306e4b8459e2eea1814aa19ce09fdcf111d9
 const logo = { name: 'logo_media_id', label: 'Logo', type: 'media', nullable: true }
 
 const c = (key, text, type) => ({ key, label: text, type })
 const live = c('is_active', 'Shown', 'bool')
+
+const stream = link('stream_url', 'Live stream', { required: false, nullable: true, hint: 'The .m3u8 or audio address. With it, the channel plays inside the app. Only use streams the channel itself offers for free.' })
+/** A list of one kind of live link. New ones are saved with that kind. */
+const liveLinks = (kind, title, one, description, extra) => ({
+  title, one, api: 'live-links', fixed: { kind },
+  description: `${description} Only add links the client has confirmed are official.`,
+  columns: [c('media_url', 'Logo', 'image'), c('name', 'Name'), c('group', 'Group'), c('language', 'Language'), c('url', 'Link', 'link'), c('sort_order', 'Position', 'number'), live],
+  fields: [name, { name: 'group', label: 'Group', max: 80, hint: 'Such as “Telugu news”. Items with the same group are shown together.' },
+    { ...language, required: false, nullable: true, initial: '' }, { name: 'description', label: 'Description', max: 300 },
+    link('url', 'Link', { required: false, nullable: true, hint: 'A full https:// link to the official site. Leave blank until you have one.' }), ...extra, order, active],
+})
 
 /** Columns and form fields for data that only needs a list, add, edit and delete. */
 export const RESOURCES = {
@@ -118,27 +133,24 @@ export const RESOURCES = {
   },
   'youtube-shortcuts': {
     title: 'YouTube shortcuts', one: 'shortcut', description: 'The ALLU BABA Videos tiles, such as “Trailers” or “Best catches”. Each opens YouTube. Members see the tiles for their language: Telugu tiles for Telugu and English, Hindi tiles for Hindi.',
-    columns: [c('title', 'Title'), c('language', 'Language', 'label'), c('url', 'Link'), c('sort_order', 'Position', 'number'), live],
+    columns: [c('media_url', 'Picture', 'image'), c('title', 'Title'), c('field', 'Shown under', 'label'), c('language', 'Language', 'label'), c('url', 'Link', 'link'), c('sort_order', 'Position', 'number'), live],
     fields: [{ ...title, max: 80 }, { ...titleTe, max: 80 }, { name: 'title_hi', label: 'Title in Hindi', max: 80 },
       { name: 'language', label: 'Shown to', type: 'select', nullable: true, options: [{ id: 'te', name: 'Telugu and English readers' }, { id: 'hi', name: 'Hindi readers' }], hint: 'Leave empty to show it to everyone.' },
       { name: 'field', label: 'Movies or cricket', type: 'select', initial: 'movies', options: [{ id: 'movies', name: 'Movies' }, { id: 'cricket', name: 'Cricket' }], hint: 'Which side of ALLU BABA Videos it shows on.' },
-      link('url', 'YouTube link', { hint: 'A youtube.com or youtu.be link, such as a playlist or search.' }), order, active],
+      link('url', 'YouTube link', { hint: 'A youtube.com or youtu.be link, such as a playlist or search.' }),
+      { name: 'image_media_id', label: 'Picture', type: 'media', nullable: true, hint: 'Optional. A wide picture you have the right to use. Without one, the built-in picture for the topic shows.' }, order, active],
   },
-  'live-links': {
-    title: 'Live TV, news, radio, websites and newspapers', one: 'link',
-    description: 'Discover lists these in groups. Members open them outside ALLU BABA. Only add links the client has confirmed are official. A channel without a link shows “Link coming soon”.',
-    columns: [{ key: 'kind', label: 'Type', render: (r) => LIVE_KINDS[r.kind] }, c('group', 'Group'), c('name', 'Name'), c('url', 'Link'), c('language', 'Language'), c('sort_order', 'Position', 'number'), live],
-    fields: [{ name: 'kind', label: 'Type', type: 'select', required: true, initial: 'tv', options: Object.entries(LIVE_KINDS).map(([id, name]) => ({ id, name })) },
-      { name: 'group', label: 'Group', max: 80, hint: 'Such as “Telugu news”. Items with the same group are shown together.' },
-      name, { name: 'description', label: 'Description', max: 300 }, link('url', 'Link', { required: false, nullable: true, hint: 'A full https:// link to the official stream or site. Leave blank until you have one.' }),
-      link('stream_url', 'Live stream', { required: false, nullable: true, hint: 'For TV and radio: the .m3u8 or audio address. With it, the channel plays inside the app. Only use streams the channel itself offers for free.' }),
-      link('epaper_url', 'E-paper site', { required: false, nullable: true, hint: 'For newspapers: the paper’s own e-paper address. It opens inside the app.' }),
-      { name: 'epaper_date_url', label: 'E-paper by date', nullable: true, hint: 'For newspapers, optional: the address of one day’s e-paper, with {yyyy}, {mm} and {dd} where the date goes, such as https://epaper.example.com/{yyyy}/{mm}/{dd}. Members pick a date on E-Paper. Without it, the paper opens today’s e-paper.' },
-      { name: 'sections', label: 'Newspaper sections', type: 'checks', options: [{ id: 'ap', name: 'Andhra Pradesh' }, { id: 'ts', name: 'Telangana' }, { id: 'hi', name: 'Hindi papers' }, { id: 'en', name: 'English papers' }], hint: 'For newspapers only. A paper can be in more than one.' },
-      { name: 'access', label: 'Reading the newspaper', type: 'select', initial: 'free', options: [{ id: 'free', name: 'Free' }, { id: 'login', name: 'Login needed' }, { id: 'subscription', name: 'Subscription' }], hint: 'For newspapers: what the paper’s own site asks for. It shows a label and puts the paper after the free ones.' },
-      link('feed_url', 'Headlines feed (RSS)', { required: false, nullable: true, hint: 'For newspapers: the paper’s own public RSS feed. Without it, the paper opens its website.' }),
-      { ...language, required: false, nullable: true, initial: '' }, logo, order, active],
-  },
+  // One list for each kind of link (the client's testing sheet, 29 Dec 2026). They share the API's live-links.
+  'live-tv': liveLinks('tv', 'Live TV channels', 'channel', 'The channels on Live TV. The first one that plays starts by itself. DD Sports, in the group “Sports”, shows under Cricket.', [stream, logo]),
+  'live-news': liveLinks('news', 'Live news channels', 'channel', 'The channels on Live News.', [stream, logo]),
+  'live-radio': liveLinks('fm', 'Live radio stations', 'station', 'The stations on Live Radio.', [stream, logo]),
+  newspapers: liveLinks('newspaper', 'Newspapers', 'newspaper', 'The papers on E Paper.', [
+    link('epaper_url', 'E-paper site', { required: false, nullable: true, hint: 'The paper’s own e-paper address. It opens inside the app.' }),
+    { name: 'sections', label: 'Sections', type: 'checks', options: [{ id: 'ap', name: 'Andhra Pradesh' }, { id: 'ts', name: 'Telangana' }, { id: 'hi', name: 'Hindi papers' }, { id: 'en', name: 'English papers' }], hint: 'A paper can be in more than one.' },
+    { name: 'access', label: 'Reading the newspaper', type: 'select', initial: 'free', options: [{ id: 'free', name: 'Free' }, { id: 'login', name: 'Login needed' }, { id: 'subscription', name: 'Subscription' }], hint: 'What the paper’s own site asks for. It shows a label and puts the paper after the free ones.' },
+    link('feed_url', 'Headlines feed (RSS)', { required: false, nullable: true, hint: 'The paper’s own public RSS feed. Without it, the paper opens its website.' }), logo,
+  ]),
+  'film-websites': liveLinks('website', 'Film news websites', 'website', 'The websites on Movie News. They show as large logos, so upload a square one of at least 512 × 512.', [logo]),
   'youtube-channels': {
     title: 'YouTube channels', one: 'channel', columns: [c('name', 'Name'), c('url', 'Link'), c('is_featured', 'Featured', 'bool'), c('sort_order', 'Position', 'number'), live],
     fields: [name, link('url', 'Channel link', { hint: 'Official channels on youtube.com only.' }), { name: 'description', label: 'Description', type: 'textarea', max: 500 }, order, featured, active],
@@ -176,8 +188,9 @@ export const RESOURCES = {
     columns: [c('name', 'Name'), c('price', 'Price', 'money'), c('validity_days', 'Days', 'number'), c('fotd_discount_percent', 'Fan of the Day discount %', 'number'), c('can_hide_club_posts', 'Can hide posts', 'bool'), c('is_active', 'On sale', 'bool')],
     fields: [{ name: 'key', label: 'Plan ID', required: true, max: 30, hint: 'Lowercase letters, numbers and underscores.' }, { ...name, max: 60 }, { ...nameTe, max: 60 }, { ...nameHi, max: 60 },
       { name: 'price', label: 'Price (₹)', type: 'rupees', min: 1, required: true }, { name: 'validity_days', label: 'Validity in days', type: 'number', min: 1, required: true },
+      { name: 'description', label: 'Description', max: 300, hint: 'One line under the plan’s name.' }, { name: 'description_te', label: 'Description in Telugu', max: 300 }, { name: 'description_hi', label: 'Description in Hindi', max: 300 },
       { name: 'benefits', label: 'Benefits', type: 'lines', hint: 'One per line.' }, { name: 'benefits_te', label: 'Benefits in Telugu', type: 'lines', hint: 'One per line.' }, { name: 'benefits_hi', label: 'Benefits in Hindi', type: 'lines', hint: 'One per line.' },
-      { name: 'fotd_discount_percent', label: 'Fan of the Day discount (%)', type: 'number', min: 0 },
+      { name: 'fotd_discount_percent', label: 'Fan of the Day discount (%)', type: 'number', min: 0, hint: 'Added to the benefits by itself. Don’t write it there too.' },
       { name: 'can_post_in_clubs', label: 'Can post in fan clubs', type: 'checkbox', initial: true },
       { name: 'animated_reactions', label: 'Can use animated reactions', type: 'checkbox', initial: true },
       { name: 'can_hide_club_posts', label: 'Can hide posts in fan clubs (super members)', type: 'checkbox', hint: 'Hidden posts are recorded. The author can appeal and club admins can bring them back.' },
@@ -203,10 +216,10 @@ export const RESOURCES = {
       { name: 'pack', label: 'Pack', max: 60, hint: 'Optional, to group stickers, such as "Celebrations".' }, order, active],
   },
   banners: {
-    title: 'Banners', one: 'banner', description: 'Home banners slide by at the top of Home. Login and Book Tickets slide through their pictures (two or more look best). Fan Clubs shows its pictures at the top of the Clubs tab. Discover shows its pictures in place of the built-in one at the top. App logo replaces the ALLU BABA logo.',
+    title: 'Banners', one: 'banner', description: 'Home banners slide by at the top of Home. Login slides through its pictures (two or more look best). Admin sign-in shows its first picture beside the sign-in form of this panel. Fan Clubs shows its pictures at the top of the Clubs tab. Discover shows its pictures in place of the built-in one at the top. App logo replaces the ALLU BABA logo.',
     columns: [c('title', 'Title'), c('placement', 'Where', 'label'), c('starts_at', 'Starts', 'datetime'), c('ends_at', 'Ends', 'datetime'), c('sort_order', 'Position', 'number'), live],
     fields: [{ ...title, max: 120 }, { ...titleTe, max: 120 },
-      { name: 'placement', label: 'Where it shows', type: 'select', required: true, initial: 'home', options: [{ id: 'home', name: 'Home' }, { id: 'login', name: 'Login (2 or more pictures)' }, { id: 'tickets', name: 'Book Tickets' }, { id: 'clubs', name: 'Fan Clubs' }, { id: 'discover', name: 'Discover' }, { id: 'logo', name: 'App logo (one picture)' }], hint: 'App logo replaces the ALLU BABA logo everywhere. Use a wide picture with a see-through background.' }, link('link_url', 'Link', { required: false, nullable: true, hint: 'A full https:// link.' }), { name: 'media_id', label: 'Image', type: 'media', nullable: true },
+      { name: 'placement', label: 'Where it shows', type: 'select', required: true, initial: 'home', options: [{ id: 'home', name: 'Home' }, { id: 'login', name: 'Login (2 or more pictures)' }, { id: 'admin_login', name: 'Admin sign-in page (one picture)' }, { id: 'clubs', name: 'Fan Clubs' }, { id: 'discover', name: 'Discover' }, { id: 'logo', name: 'App logo (one picture)' }], hint: 'App logo replaces the ALLU BABA logo everywhere. Use a wide picture with a see-through background.' }, link('link_url', 'Link', { required: false, nullable: true, hint: 'A full https:// link.' }), { name: 'media_id', label: 'Image', type: 'media', nullable: true },
       { name: 'starts_at', label: 'Starts', type: 'datetime', nullable: true }, { name: 'ends_at', label: 'Ends', type: 'datetime', nullable: true }, order, { ...active, initial: false }],
   },
   'language-strings': {

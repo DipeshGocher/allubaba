@@ -132,10 +132,15 @@ export function MembershipPage() {
       {plans.data?.items.map((plan) => {
           const offer = promo?.results[plan.id]
           const price = offer ? offer.price : plan.your_price ?? plan.price
-          const benefits = plan[`benefits_${language}`]?.length ? plan[`benefits_${language}`] : plan.benefits
+          const benefits = [
+            ...(plan[`benefits_${language}`]?.length ? plan[`benefits_${language}`] : plan.benefits),
+            ...(plan.fotd_discount_percent > 0 ? [t('membership.fotdOff', { n: plan.fotd_discount_percent })] : []),
+          ]
+          const description = pick(plan, 'description')
           return (
-            <div key={plan.id} className="panel">
-              <Txt kind="heading" as="h2">{pick(plan, 'name')}</Txt>
+            <div key={plan.id} className={`panel plan-card${plan.key === 'super' ? ' plan-super' : ''}`}>
+              <Row className="plan-name"><Icon name={plan.key === 'super' ? 'crown' : 'star'} size={22} color="accent" /><Txt kind="heading" as="h2" className="flex">{pick(plan, 'name')}</Txt></Row>
+              {description ? <Txt color="muted">{description}</Txt> : null}
               <Txt>
                 {price < plan.price && <s className="muted">{money(plan.price)}</s>}{price < plan.price ? ' ' : ''}
                 {t('membership.price', { price: money(price), days: offer ? offer.validity_days : plan.validity_days })}

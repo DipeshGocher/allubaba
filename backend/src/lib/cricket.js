@@ -1,9 +1,10 @@
 // The cricket section (the client's request of 14 Dec 2026), built on free sources only:
 //  - live scores from ESPNcricinfo's live-scores feed (one line per match: teams, runs and wickets),
 //  - cricket news from ESPNcricinfo's news feed,
-//  - highlights from the ICC's YouTube channel feed.
+//  - highlights from the feeds of official YouTube channels, such as the ICC and Star Sports Telugu.
 // The server fetches each feed at most once a minute (news and videos less often) and every member gets the same copy,
 // so the sources see very few requests. ESPNcricinfo's feeds ask for credit and a link back, which the screens show.
+import { db } from '../db/index.js'
 import { log } from './util.js'
 
 const FEEDS = {
@@ -78,24 +79,39 @@ export function parseVideos(xml) {
 const PARSE = { scores: parseScores, news: parseNews }
 const cache = new Map() // key → { at, data, loading }
 
+/** Fetches a feed. YouTube's feeds sometimes fail for a moment, so those are tried twice. */
+async function download(url, tries) {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'ALLU BABA/1.0 (+https://allu-baba.vercel.app)' }, signal: AbortSignal.timeout(10_000) })
+    if (!res.ok) throw new Error(`status ${res.status}`)
+    return await res.text()
+  } catch (e) {
+    if (tries <= 1) throw e
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    return download(url, tries - 1)
+  }
+}
+
 /** A feed's latest copy. A stale copy is still served if the source is down, so the section keeps working. */
 async function feed(key) {
   const entry = cache.get(key)
+  const isVideos = !FEEDS[key]
   const source = FEEDS[key] ?? { url: `https://www.youtube.com/feeds/videos.xml?channel_id=${key.slice(7)}`, maxAge: VIDEO_MAX_AGE }
   if (entry && Date.now() - entry.at < source.maxAge) return entry.data
   if (entry?.loading) return entry.loading
   const loading = (async () => {
     try {
-      const res = await fetch(source.url, { headers: { 'user-agent': 'ALLU BABA/1.0 (+https://allu-baba.vercel.app)' }, signal: AbortSignal.timeout(10_000) })
-      if (!res.ok) throw new Error(`status ${res.status}`)
-      const data = (PARSE[key] ?? parseVideos)(await res.text())
+      const data = (PARSE[key] ?? parseVideos)(await download(source.url, isVideos ? 2 : 1))
       cache.set(key, { at: Date.now(), data })
+      // The last good list of highlights is kept, so a restart while YouTube is down doesn't leave the section empty.
+      if (isVideos && data.length) await db.change('feed_copies', { key }, { $set: { data, saved_at: new Date() } }, { upsert: true }).catch((e) => log('warn', 'feed copy not saved', { feed: key, error: e.message }))
       return data
     } catch (e) {
       log('warn', 'cricket feed failed', { feed: key, error: e.message })
       // A source that is down is tried again after a minute, not on every request.
-      cache.set(key, { at: Date.now() - source.maxAge + 60_000, data: entry?.data ?? [] })
-      return entry?.data ?? []
+      const data = entry?.data?.length || !isVideos ? entry?.data ?? [] : (await db.one('feed_copies', { key }).catch(() => null))?.data ?? []
+      cache.set(key, { at: Date.now() - source.maxAge + 60_000, data })
+      return data
     }
   })()
   cache.set(key, { ...(entry ?? { at: 0, data: [] }), loading })

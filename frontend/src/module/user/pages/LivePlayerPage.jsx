@@ -10,13 +10,11 @@ import { useGet } from '../hooks'
 // channel's website. Safari plays HLS itself; other browsers use hls.js, loaded only on this page.
 // Matches LivePlayerScreen in the app.
 
-export function LivePlayerPage() {
-  const { t } = useApp()
-  const { kind, id } = useParams()
-  const result = useGet(`/live-links?kind=${kind}`)
-  const item = result.data?.items.find((x) => x.id === id)
-  const radio = item?.kind === 'fm'
+/** Plays a channel's stream in the media element. onFail is told when it can't play. */
+function useStream(item, onFail) {
   const media = useRef(null)
+  const failed = useRef(onFail)
+  useEffect(() => { failed.current = onFail })
   const [state, setState] = useState('loading') // loading, playing, paused, failed
   const [attempt, setAttempt] = useState(0)
 
@@ -25,8 +23,9 @@ export function LivePlayerPage() {
     if (!item?.stream_url || !el) return undefined
     let hls = null
     let stopped = false
-    const fail = () => { if (!stopped) setState('failed') }
-    const play = () => el.play().catch(() => setState('paused'))
+    let blocked = false // the browser wants a tap before it plays sound, which is not a problem with the channel
+    const fail = () => { if (!stopped) { setState('failed'); failed.current?.() } }
+    const play = () => el.play().catch((error) => { if (!stopped) { blocked = error.name === 'NotAllowedError'; setState('paused') } })
     setState('loading')
     if (item.stream_type !== 'hls' || el.canPlayType('application/vnd.apple.mpegurl')) {
       el.src = item.stream_url
@@ -43,52 +42,82 @@ export function LivePlayerPage() {
       }, fail)
     }
     // Some streams only play in the app (their servers don't allow browsers). After 20 seconds without picture, say so.
-    const stall = setTimeout(() => { if (!stopped && !(el.currentTime > 0)) fail() }, 20_000)
+    const stall = setTimeout(() => { if (!stopped && !blocked && !(el.currentTime > 0)) fail() }, 20_000)
     return () => { stopped = true; clearTimeout(stall); hls?.destroy(); el.removeAttribute('src'); el.load() }
   }, [item?.stream_url, item?.stream_type, attempt])
 
-  if (!item) return <Page result={result}>{result.data && <Txt color="muted">{t('live.empty')}</Txt>}</Page>
   const events = {
-    onPlaying: () => setState('playing'), onWaiting: () => setState('loading'), onPause: () => setState('paused'), onError: () => setState('failed'),
+    onPlaying: () => setState('playing'), onWaiting: () => setState('loading'), onPause: () => setState('paused'),
+    onError: () => { setState('failed'); failed.current?.() },
   }
-  const problem = state === 'failed' && (
+  return { media, state, events, retry: () => setAttempt((n) => n + 1) }
+}
+
+function PlayProblem({ item, retry }) {
+  const { t } = useApp()
+  return (
     <div className="live-problem">
       <Txt color="onImage" className="centered">{t('live.playError')}</Txt>
-      <Button kind="secondary" icon="refresh-cw" title={t('common.retry')} onClick={() => setAttempt((n) => n + 1)} />
+      <Button kind="secondary" icon="refresh-cw" title={t('common.retry')} onClick={retry} />
       {item.url ? <Button kind="secondary" icon="external-link" title={t('live.openSite')} href={item.url} /> : null}
     </div>
   )
-  const badge = <span className="live-badge"><span className="live-dot" />{t('discover.live')}</span>
+}
 
-  if (radio) {
-    return (
-      <Page className="radio-page">
-        <audio ref={media} {...events} />
-        <span className="radio-art"><Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={160} /></span>
-        <Txt kind="title" color="cream" as="h1" className="centered">{item.name}</Txt>
-        {item.group ? <Txt color="muted" className="centered">{item.group}</Txt> : null}
-        {badge}
-        {problem || (
-          <button type="button" className="radio-play" aria-label={t(state === 'playing' ? 'live.pause' : 'live.play')}
-            onClick={() => (media.current.paused ? media.current.play() : media.current.pause())}>
-            {state === 'loading' ? <Spinner /> : <Icon name={state === 'playing' ? 'pause' : 'play'} size={40} color="onAccent" />}
-          </button>
-        )}
-      </Page>
-    )
-  }
+function LiveBadge() {
+  const { t } = useApp()
+  return <span className="live-badge"><span className="live-dot" />{t('discover.live')}</span>
+}
+
+/** A TV or news channel playing, with its name below. */
+export function TvPlayer({ item, onFail }) {
+  const { media, state, events, retry } = useStream(item, onFail)
   return (
-    <Page>
+    <div className="tv-player">
       <div className="live-screen">
         <video ref={media} controls playsInline {...events} />
         {state === 'loading' && <span className="live-spinner"><Spinner /></span>}
-        {problem}
+        {state === 'failed' && <PlayProblem item={item} retry={retry} />}
       </div>
       <div className="live-info">
         <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={52} />
         <span className="flex"><Txt kind="label" color="cream">{item.name}</Txt>{item.group ? <Txt kind="small" color="muted">{item.group}</Txt> : null}</span>
-        {badge}
+        <LiveBadge />
       </div>
+    </div>
+  )
+}
+
+function RadioPlayer({ item }) {
+  const { t } = useApp()
+  const { media, state, events, retry } = useStream(item)
+  return (
+    <Page className="radio-page">
+      <audio ref={media} {...events} />
+      <span className="radio-art"><Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={160} /></span>
+      <Txt kind="title" color="cream" as="h1" className="centered">{item.name}</Txt>
+      {item.group ? <Txt color="muted" className="centered">{item.group}</Txt> : null}
+      <LiveBadge />
+      {state === 'failed' ? <PlayProblem item={item} retry={retry} /> : (
+        <button type="button" className="radio-play" aria-label={t(state === 'playing' ? 'live.pause' : 'live.play')}
+          onClick={() => (media.current.paused ? media.current.play() : media.current.pause())}>
+          {state === 'loading' ? <Spinner /> : <Icon name={state === 'playing' ? 'pause' : 'play'} size={40} color="onAccent" />}
+        </button>
+      )}
+    </Page>
+  )
+}
+
+export function LivePlayerPage() {
+  const { t } = useApp()
+  const { kind, id } = useParams()
+  const result = useGet(`/live-links?kind=${kind}`)
+  const item = result.data?.items.find((x) => x.id === id)
+  if (!item) return <Page result={result}>{result.data && <Txt color="muted">{t('live.empty')}</Txt>}</Page>
+  if (item.kind === 'fm') return <RadioPlayer item={item} />
+  return (
+    <Page>
+      <TvPlayer item={item} />
       {/* The other channels below, so the next one is one tap away (the client's testing sheet, 19 Dec 2026). */}
       <section className="live-group">
         <Txt kind="heading" as="h2">{t('live.more')}</Txt>

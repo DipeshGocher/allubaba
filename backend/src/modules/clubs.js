@@ -411,6 +411,29 @@ a.put('/admin/clubs/:id/cover', {
   return { cover_url: publicMediaUrl(body.cover_media_id) }
 }))
 
+a.patch('/admin/clubs/:id', {
+  summary: "Edit a club's name, description or rules", permission: 'clubs', params: idParams,
+  body: z.object({ name: text(80, 3), description: text(1000, 10), rules: text(2000, 0) }).partial(),
+}, async ({ req, params, body }) => {
+  try {
+    return await transaction(async (tx) => {
+      const club = await tx.change('fan_clubs', { id: params.id }, { $inc: { lock_version: 1 } })
+      if (!club) throw notFound('Fan club')
+      const changed = Object.keys(body).filter((k) => body[k] !== undefined && body[k] !== club[k])
+      if (changed.length) {
+        const next = { ...club, ...body }
+        const keys = clubKeys(next)
+        await tx.update('fan_clubs', { id: club.id }, { ...keys, $set: { ...keys.$set, ...Object.fromEntries(changed.map((k) => [k, body[k]])) } })
+        await audit(tx, req, 'club.update', 'club', club.id, '', { fields: changed, ...(changed.includes('name') && { from: club.name, to: body.name }) })
+      }
+      return { id: club.id, name: body.name ?? club.name, description: body.description ?? club.description, rules: body.rules ?? club.rules }
+    })
+  } catch (e) {
+    if (isDuplicate(e)) throw conflict('A club with this name already exists.', 'CLUB_EXISTS')
+    throw e
+  }
+})
+
 const setAdmin = async (tx, clubId, userId, permissions) => {
   const memberId = newId()
   await tx.change('fan_club_members', { club_id: clubId, user_id: userId },

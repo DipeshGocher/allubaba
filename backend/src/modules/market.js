@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db, transaction } from '../db/index.js'
 import { api } from '../lib/route.js'
+import { publicMediaUrl } from '../lib/media.js'
 import { cards } from '../lib/people.js'
 import { ApiError, audit, badRequest, byId, conflict, forbidden, httpsUrl, idParams, like, notFound, pageQuery, paginate, reasonBody, setting, text, todayIST, where } from '../lib/util.js'
 
@@ -49,7 +50,7 @@ async function checkListing(tx, body) {
   return fields
 }
 
-/** Listings as the apps show them, with the seller and the OTT platform name. */
+/** Listings as the apps show them, with the seller and the OTT platform's name and logo. */
 async function shape(rows, viewerId) {
   const [people, platforms] = await Promise.all([
     cards(rows.map((x) => x.user_id), viewerId),
@@ -58,6 +59,7 @@ async function shape(rows, viewerId) {
   const personOf = new Map(people.map((p) => [p.id, p]))
   return rows.map((x) => ({
     id: x.id, kind: x.kind, side: x.side, platform: x.platform, platform_name: x.kind === 'ott_seat' ? platforms.get(x.platform)?.name ?? '' : x.platform,
+    platform_logo_url: x.kind === 'ott_seat' ? publicMediaUrl(platforms.get(x.platform)?.logo_media_id) : null,
     title: x.title, price: x.price, day: x.day, followers: x.followers, link: x.link, description: x.description, status: x.status,
     created_at: x.created_at, user: personOf.get(x.user_id) ?? null, is_mine: x.user_id === viewerId,
   }))

@@ -19,7 +19,7 @@ Start with **Waiting for you** on the dashboard. Most decisions need a reason, w
 - **Reports:** take a report, open its details, then decide. The evidence shows what it said when it was reported. Someone else must decide a report if you sent it or it's about you.
 - **Posts and comments:** approve or hide content that's waiting, or restore something hidden by mistake.
 - **Appeals:** overturning a decision reverses it. Jobs go back for approval. Moderators can't decide appeals against their own decisions. Suspended members can't sign in to appeal, so they use Help and complaints.
-- **Fan clubs:** approving a new club makes its creator an admin with every permission. To change this, open the club's members.
+- **Fan clubs:** approving a new club makes its creator an admin with every permission. To change this, open the club's members. **Edit** changes a club's name, description and rules.
 - **Official clubs:** each star can have one, made with **Add an official club**. New members choose the star they're the biggest fan of when they sign up, and join that star's official club. Only stars with an official club appear in that list, so add a club before expecting fans of a new star.
 - **Posts hidden by super members:** these show in **Posts and comments** and in **Appeals** like any other decision. Overturning an appeal brings the post back.
 - **Jobs:** warnings can be wrong, so read the whole job. Choose **Ask for changes** if it only needs fixing.
@@ -41,7 +41,9 @@ Start with **Waiting for you** on the dashboard. Most decisions need a reason, w
 
 - **AB coins:** members earn them for posting and referrals, up to the daily limits in **Earning rules**. You can't edit an entry. Reverse it, or add an adjustment from the member's AB coins history.
 - **Movie ticket vouchers:** when a member uses AB coins on a voucher, it appears in **Redemptions**. Send the voucher yourself, then mark it as sent. If you can't, reject it and the AB coins go back.
-- **Watch and listen:** add YouTube shortcuts, such as "Latest trailers", and the free live TV, OTT and FM links. Only add links the client confirms are official and free.
+- **Live TV, radio and papers:** Live TV, live news, live radio, newspapers and film news websites each have their own list. Only add links the client confirms are official and free.
+- **YouTube links:** the ALLU BABA Videos tiles, such as "Trailers", with an optional picture of your own for each, and YouTube videos and channels.
+- **Cricket highlights:** the YouTube channels for each language are in **Settings > Platform settings**.
 - **Referrals:** families often share Wi-Fi or a phone, so a warning doesn't prove fraud.
 - **Deleting an account:** settle its payments first, and check what the law says you must keep. This can't be undone.
 - **Roles:** only give people the access they need. The last Super Admin can't be removed.
@@ -63,7 +65,7 @@ On phones, the website looks and works like the app. On computers, the menu is o
 - **Posting:** tap **+** on Home. Add up to six photos or one MP4 video. Use # for topics, and choose a movie to add your post to its discussion.
 - **Fan clubs:** anyone can read, react and comment. Posting in a fan club needs a membership plan. Members with a plan can also use animated reactions.
 - **Super members:** can hide unfair posts in their clubs from the three dots on a post. The person who posted is told and can appeal, and club admins can bring the post back.
-- **Watch and listen:** YouTube shortcuts and free live TV, OTT and FM links. They open outside ALLU BABA.
+- **Live TV, radio, papers and videos:** in **Discover**. YouTube shortcuts open YouTube.
 - **AB coins:** earned by posting and inviting friends. Use them for movie ticket vouchers in **Me > AB coins and referrals**. Our team sends the voucher.
 - **Safety:** tap the three dots on a post to report it or block the person. You can also report profiles, comments, clubs and jobs.
 - **Privacy:** private accounts approve their followers. Posts in a club follow that club's privacy instead.

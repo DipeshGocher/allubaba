@@ -8,7 +8,7 @@ import { useAuth } from '../hooks'
 export default function ResourcePage({ name, permission }) {
   const { can } = useAuth()
   const r = RESOURCES[name]
-  const path = `/admin/${name}`
+  const path = `/admin/${r.api ?? name}`
   const mayEdit = can(r.editPermission ?? permission)
   const titleOf = (row) => row.name ?? row.title ?? row.key ?? row.label ?? r.one
 
@@ -27,9 +27,9 @@ export default function ResourcePage({ name, permission }) {
   ]
 
   return (
-    <ListPage title={r.title} description={r.description} path={path} columns={r.columns} search={`Search ${r.title.toLowerCase()}`}
+    <ListPage title={r.title} description={r.description} path={path} params={r.fixed} columns={r.columns} search={`Search ${r.title.toLowerCase()}`}
       emptyText={`No ${r.title.toLowerCase()} yet.`} actions={mayEdit ? actions : undefined}
-      create={mayEdit ? () => ({ title: `Add ${r.one}`, fields: r.fields, submitLabel: 'Add', success: 'Added', onSubmit: (body) => api.post(path, body) }) : undefined}>
+      create={mayEdit ? () => ({ title: `Add ${r.one}`, fields: r.fields, submitLabel: 'Add', success: 'Added', onSubmit: (body) => api.post(path, { ...body, ...r.fixed }) }) : undefined}>
       {name === 'movies' && <TmdbPanel />}
     </ListPage>
   )

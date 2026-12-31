@@ -32,6 +32,7 @@ import { useApp } from '../context/AppContext';
 import { useAction, useErrorText, useFormat, useGet } from '../hooks';
 import { Alert } from '../lib/alert';
 import { api, verifyOtp } from '../lib/api';
+import { currentPosition } from '../lib/location';
 import { setNextScreen } from '../lib/nextScreen';
 import { isMobile, phoneDigits } from '../lib/phone';
 import { colors, glow } from '../theme';
@@ -313,6 +314,26 @@ export function ProfileForm({ mode, guest = false }) {
       state: !current.state || current.state === before.state ? found.state : current.state,
     }));
   }, [found]);
+
+  // New members get the pincode of where they are, once they allow it. There is no button: without permission, or when
+  // they have typed one already, nothing changes (the client's testing sheet). Matches the website.
+  const [located, setLocated] = useState({ finding: false, pincode: '' });
+  const askLocation = register && !user.pincode;
+  useEffect(() => {
+    if (!askLocation) return undefined;
+    let gone = false;
+    const find = async () => {
+      const here = await currentPosition(() => !gone && setLocated({ finding: true, pincode: '' }));
+      const nearest = here && !gone ? await api.post('/pincodes/nearest', here) : null;
+      if (gone) return;
+      setLocated({ finding: false, pincode: nearest?.pincode ?? '' });
+      if (nearest) setForm(current => (current.pincode ? current : { ...current, pincode: nearest.pincode }));
+    };
+    find().catch(() => !gone && setLocated({ finding: false, pincode: '' }));
+    return () => {
+      gone = true;
+    };
+  }, [askLocation]);
 
   const designationId = form.designation_id;
 
@@ -631,6 +652,16 @@ export function ProfileForm({ mode, guest = false }) {
             accessibilityLabel={t('reg.pincode')}
           />
         </FormRow>
+        {located.finding && !form.pincode ? (
+          <Txt kind="small" color={colors.muted} style={s.place}>
+            {t('reg.pincodeFinding')}
+          </Txt>
+        ) : null}
+        {located.pincode && form.pincode === located.pincode ? (
+          <Txt kind="small" color={colors.muted} style={s.place}>
+            {t('reg.pincodeFound')}
+          </Txt>
+        ) : null}
         {/* Only the pincode: the city and state come from it (the client's testing sheet, 19 Dec 2026). */}
         {form.city ? (
           <Txt kind="small" color={colors.cream} style={s.place}>

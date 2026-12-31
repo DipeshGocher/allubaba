@@ -192,12 +192,15 @@ const RESOURCES = {
   },
   'youtube-shortcuts': {
     collection: 'youtube_shortcuts', permission: 'discovery', title: 'title',
-    schema: { title: text(80), title_te: opt(80), title_hi: opt(80), url: httpsUrl, language: z.enum(['te', 'hi']).nullish(), field: z.enum(['movies', 'cricket']).optional(), is_active: bool, sort_order: order },
-    defaults: { title_te: '', title_hi: '', language: null, field: 'movies', is_active: true, sort_order: 0 },
+    media: 'image_media_id', // Without a picture, the apps show their own one for the topic.
+    schema: { title: text(80), title_te: opt(80), title_hi: opt(80), url: httpsUrl, language: z.enum(['te', 'hi']).nullish(), field: z.enum(['movies', 'cricket']).optional(), image_media_id: optId, is_active: bool, sort_order: order },
+    defaults: { title_te: '', title_hi: '', language: null, field: 'movies', image_media_id: null, is_active: true, sort_order: 0 },
     check: (_tx, row) => assertAllowedUrl(row.url, YOUTUBE_DOMAINS, 'The YouTube link'),
   },
   'live-links': {
     collection: 'live_links', permission: 'discovery', title: 'name', media: 'logo_media_id',
+    // The admin panel has a list for each kind: Live TV, Live radio, Newspapers and so on (the client's testing sheet, 29 Dec 2026).
+    filters: { kind: z.enum(LIVE_KINDS).optional() }, sort: { group: 1, sort_order: 1, name: 1, id: 1 },
     schema: {
       kind: z.enum(LIVE_KINDS), group: opt(80), name: text(120), description: opt(300), url: httpsUrl.nullish(), language: language.nullish(),
       // The address of the live stream itself (HLS .m3u8 or an audio stream), which the apps play in place.
@@ -244,11 +247,12 @@ const RESOURCES = {
       can_post_in_clubs: bool, animated_reactions: bool, can_hide_club_posts: bool, verified_badge: bool,
       key: z.string().regex(/^[a-z0-9_]{2,30}$/), name: text(60), name_te: opt(60), name_hi: opt(60), price: z.number().int().min(100), validity_days: z.number().int().min(1).max(3650),
       benefits: z.array(text(200)).max(20).optional(), benefits_te: z.array(text(200)).max(20).optional(), benefits_hi: z.array(text(200)).max(20).optional(),
+      description: opt(300), description_te: opt(300), description_hi: opt(300),
       fotd_discount_percent: z.number().int().min(0).max(90).optional(), terms: opt(2000), is_active: bool, sort_order: order,
     },
     defaults: {
       can_post_in_clubs: true, animated_reactions: true, can_hide_club_posts: false, verified_badge: true, name_te: '', name_hi: '', benefits: [], benefits_te: [], benefits_hi: [], fotd_discount_percent: 0,
-      terms: '', is_active: false, sort_order: 0,
+      description: '', description_te: '', description_hi: '', terms: '', is_active: false, sort_order: 0,
     },
     check: (_tx, row) => {
       if (row.is_active && !(row.benefits.length && row.terms)) throw badRequest('Add the benefits and terms before turning this plan on.')
@@ -283,7 +287,7 @@ const RESOURCES = {
   banners: {
     permission: 'settings', title: 'title', media: 'media_id',
     schema: {
-      title: text(120), title_te: opt(120), placement: z.enum(['home', 'login', 'tickets', 'clubs', 'discover', 'logo']).optional(), link_url: httpsUrl.nullish(), media_id: optId,
+      title: text(120), title_te: opt(120), placement: z.enum(['home', 'login', 'tickets', 'clubs', 'discover', 'logo', 'admin_login']).optional(), link_url: httpsUrl.nullish(), media_id: optId,
       starts_at: when.nullish(), ends_at: when.nullish(), is_active: bool, sort_order: order,
     },
     defaults: { title_te: '', placement: 'home', link_url: null, media_id: null, starts_at: null, ends_at: null, is_active: false, sort_order: 0 },
@@ -323,7 +327,7 @@ const RESOURCES = {
 }
 
 for (const [path, def] of Object.entries(RESOURCES)) {
-  const { collection = path, permission, readPermission = permission, title, schema, virtual = {}, links = {}, media, check, after, extra, names = {}, defaults = {}, convert = (b) => b } = def
+  const { collection = path, permission, readPermission = permission, title, schema, virtual = {}, links = {}, media, check, after, extra, names = {}, defaults = {}, filters = {}, convert = (b) => b } = def
   const fields = Object.keys(schema)
   const linkSchema = Object.fromEntries(Object.keys(links).map((k) => [k, z.array(id).max(100).optional()]))
   const create = z.strictObject({ ...schema, ...virtual, ...linkSchema })
@@ -371,8 +375,8 @@ for (const [path, def] of Object.entries(RESOURCES)) {
     }
   }
 
-  r.get(url, { summary: `List ${name}`, permission: readPermission, query: pageQuery.extend({ q: text(80, 0).optional() }), paginated: true }, ({ query }) =>
-    paginate(collection, where({ [title]: like(query.q) }), query, { sort: def.sort ?? { [title]: 1, id: 1 }, map: present }))
+  r.get(url, { summary: `List ${name}`, permission: readPermission, query: pageQuery.extend({ q: text(80, 0).optional(), ...filters }), paginated: true }, ({ query }) =>
+    paginate(collection, where({ [title]: like(query.q), ...Object.fromEntries(Object.keys(filters).map((k) => [k, query[k]])) }), query, { sort: def.sort ?? { [title]: 1, id: 1 }, map: present }))
 
   r.post(url, { summary: `Add to ${name}`, permission, status: 201, body: create }, ({ req, user, body }) => save(async (tx) => {
     if (media) await attachMedia(tx, user.id, body[media], 'catalogue')

@@ -1,7 +1,9 @@
+import videosPicture from '@app/assets/tiles/videos.jpg'
 import { ownFirst } from '@app/lib/language'
 import { discoverTiles } from '@app/lib/sections'
-import { useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { api, query } from '../api/client'
 import { GoldCard, Logo, Pill, Script } from '../components/brand'
 import BannerSlider from '../components/BannerSlider'
@@ -12,18 +14,24 @@ import { Art, Avatar, Dropdown, Empty, Icon, Loading, MiniSwitch, Page, Press, P
 import { useApp } from '../context/appContext'
 import { useAction, useContentLanguage, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
 import { compact, groupName, inLanguage } from '../utils'
+import { TvPlayer } from './LivePlayerPage'
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
 // Matches mobile/src/screens/ExploreScreens.js, so change both together.
 
+// Tiles that show a picture instead of an icon (the client's testing sheet, 29 Dec 2026).
+const PICTURES = { videos: videosPicture }
+
 function Tile({ tone, icon, title, hint, live, to }) {
   const { t } = useApp()
+  const picture = PICTURES[tone]
   return (
-    <Press to={to} label={title} className={`discover-tile tile-${tone}`}>
-      <span className="tile-icon"><Icon name={icon} size={34} color="onImage" /></span>
+    <Press to={to} label={title} className={`discover-tile ${picture ? 'tile-picture' : `tile-${tone}`}`}>
+      {picture ? <><img className="tile-picture-image" src={picture} alt="" /><span className="tile-picture-shade" /></>
+        : <span className="tile-icon"><Icon name={icon} size={34} color="onImage" /></span>}
       <span className="flex">
         {live && <span className="tile-live">{t('discover.live')}</span>}
-        <Txt className="tile-title" lines={2}>{title}</Txt>
+        <Txt className={title.length > 20 ? 'tile-title tile-title-long' : 'tile-title'} lines={title.length > 20 ? 3 : 2}>{title}</Txt>
         <Txt className="tile-hint" lines={1}>{hint}</Txt>
       </span>
       <span className="tile-arrow"><Icon name="chevron-right" size={16} /></span>
@@ -38,7 +46,7 @@ export function DiscoverPage() {
   const tiles = discoverTiles(settings, [
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
     ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['papers', 'newspaper', 'Papers', '/papers'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
-    ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'],
+    ...(settings.market_enabled !== false ? [['ott', 'tv-minimal-play', 'OttPlatforms', '/ott']] : []), ['jobs', 'briefcase-business', 'Jobs', '/jobs'],
     ...(settings.market_enabled !== false ? [['market', 'handshake', 'Market', '/market']] : []), ['cricket', 'trophy', 'Cricket', '/cricket', true],
     // Meeting rooms and Fan of the Day have their own tiles (the client's testing sheet, 19 Dec 2026).
     ...(settings.rooms_enabled ? [['rooms', 'mic', 'Rooms', '/rooms']] : []), ['fotd', 'star', 'FanOfTheDay', '/fan-of-the-day'],
@@ -69,24 +77,37 @@ export function DiscoverPage() {
 const Logomark = ({ item, size = 46 }) => <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={size} />
 
 /**
- * Live TV, Live News and Live Radio (the client's sheets of 19 and 26 Dec 2026): a Telugu / Hindi dropdown, then the
- * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket. Matches LiveScreen.
+ * Live TV, Live News and Live Radio (the client's sheets of 19 and 26 Dec 2026): a Telugu / Hindi dropdown above the
+ * heading, then the channels three to a row. Live TV leaves out Sports, which has its own place under Cricket. It also starts playing a
+ * channel at the top, with the others below to switch to (the client's testing sheet). Matches LiveScreen.
  */
 export function LivePage() {
   const { t } = useApp()
   const { kind } = useParams()
+  const above = useOutletContext()
   const [language, setLanguage] = useContentLanguage()
   const result = useGet(`/live-links?kind=${kind}`)
   const items = inLanguage(result.data?.items ?? [], language).filter((x) => kind !== 'tv' || !/sport/i.test(x.group ?? ''))
-  const groups = [...new Set(items.map((x) => x.group || ''))]
+  // The channel at the top: the one the member picked, or else the first that plays.
+  const [picked, setPicked] = useState(null)
+  const [failed, setFailed] = useState([])
+  const top = useRef(null)
+  const playable = kind === 'tv' ? items.filter((x) => x.stream_url) : []
+  const playing = playable.find((x) => x.id === picked) ?? playable.find((x) => !failed.includes(x.id)) ?? playable[0]
+  const tryNext = () => { if (playing.id !== picked) setFailed((ids) => (ids.includes(playing.id) ? ids : [...ids, playing.id])) }
+  const pick = (item) => { setPicked(item.id); top.current?.scrollIntoView({ block: 'start' }) }
+  const others = items.filter((x) => x !== playing)
+  const groups = [...new Set(others.map((x) => x.group || ''))]
   return (
     <Page result={result}>
-      <Dropdown label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+      {/* The language is above the page's heading (the client's testing sheet, row 78). */}
+      {above && createPortal(<Dropdown label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />, above)}
+      {playing && <div ref={top} className="live-top"><TvPlayer key={playing.id} item={playing} onFail={tryNext} /></div>}
       {items.length === 0 && <Empty text={t('live.empty')} />}
       {groups.map((group) => (
         <section key={group} className="live-group">
           {group ? <Txt kind="heading" as="h2">{groupName(group)}</Txt> : null}
-          <ChannelGrid items={items.filter((x) => (x.group || '') === group)} />
+          <ChannelGrid items={others.filter((x) => (x.group || '') === group)} onPick={kind === 'tv' ? pick : undefined} />
         </section>
       ))}
     </Page>
@@ -119,13 +140,12 @@ export function MovieNewsPage() {
     <>
       <TextTabs options={['websites', 'articles'].map((id) => ({ id, name: t(`movienews.${id}`) }))} value={tab} onChange={setTab} />
       <Page result={tab === 'articles' ? news : sites}>
-        <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
-        {tab === 'websites' ? (
-          <section className="live-group">
-            <Txt kind="heading" as="h2">{t(language === 'hi' ? 'movienews.bollywood' : 'movienews.tollywood')}</Txt>
-            <LogoGrid items={items} target={(site) => ({ href: site.url })} />
-          </section>
-        ) : (
+        {/* The language is next to the heading, on the right (the client's testing sheet). */}
+        <div className="head-switch">
+          <Txt kind="heading" as="h2">{t(language === 'hi' ? 'movienews.bollywood' : 'movienews.tollywood')}</Txt>
+          <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+        </div>
+        {tab === 'websites' ? <LogoGrid items={items} /> : (
           <>
             {news.data?.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
             <FilmStories items={news.data?.items ?? []} />
@@ -173,31 +193,27 @@ export function NewspaperPage() {
 
 /** Book Tickets: popular movies, then the booking apps for your city. Booking happens on their own sites. */
 export function BookTicketsPage() {
-  const { t, pick, user, ready, language } = useApp()
-  const [city, setCity] = useState(ready && user.city ? user.city : '')
-  const cities = useGet('/tickets/cities').data?.items ?? []
-  const movies = useGet(`/tickets${query({ limit: 50, city: city || undefined })}`)
+  const { t, pick, user, language } = useApp()
+  // Every film shows. A member's own city only decides which booking link opens.
+  const city = user?.city ?? ''
+  const movies = useGet('/tickets?limit=50')
   const providers = useGet(`/tickets/providers${query({ city: city || undefined })}`).data?.items ?? []
-  const allCities = [...new Set([...(user?.city ? [user.city] : []), ...cities])]
+  const linkFor = (movie, name) => {
+    const links = (movie.ticket_links ?? []).filter((l) => l.provider === name)
+    return links.find((l) => city && l.city?.toLowerCase() === city.toLowerCase()) ?? links.find((l) => !l.city) ?? links[0]
+  }
   return (
     <Page className="page-flush">
-      {/* The client's notes: smaller, like Home, with the pictures from the admin panel and no search box. */}
+      {/* No sliding pictures, city choice or search box (the client's testing sheet). */}
       <div className="ticket-head">
         <Txt kind="small" color="muted">{t('tickets.subtitle')}</Txt>
       </div>
-      <BannerSlider placement="tickets" className="banner-slider-inset" />
-      {allCities.length > 0 && (
-        <div className="city-row">
-          <Pill on={!city} title={t('tickets.allCities')} onClick={() => setCity('')} />
-          {allCities.map((c) => <Pill key={c} on={c === city} icon="map-pin" title={c} onClick={() => setCity(c)} />)}
-        </div>
-      )}
       {/* One section for each booking site, with its logo, and the films the team added for it (the client's testing
           sheet, 19 Dec 2026). Tapping a film opens it on that site. Matches BookTicketsScreen in the app. */}
       {movies.isPending && <Loading />}
       {providers.map((p) => {
         const films = ownFirst(movies.data?.items ?? [], language)
-          .map((movie) => ({ movie, link: (movie.ticket_links ?? []).find((l) => l.provider === p.name && (!city || !l.city || l.city.toLowerCase() === city.toLowerCase())) }))
+          .map((movie) => ({ movie, link: linkFor(movie, p.name) }))
           .filter((x) => x.link)
         return (
           <section key={p.id} className="site-section">

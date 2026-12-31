@@ -1,29 +1,37 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
 import { colors } from '../theme';
 import { Pressy } from './motion';
-import { Avatar, Txt } from './ui';
+import { Txt } from './ui';
+
+function SiteLogo({ item }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={s.logo}>
+      {item.logo_url && !failed ? (
+        <Image source={{ uri: item.logo_url }} style={s.picture} resizeMode="contain" onError={() => setFailed(true)} />
+      ) : (
+        <Txt style={s.letter} color="#2B1244">
+          {item.name.charAt(0)}
+        </Txt>
+      )}
+    </View>
+  );
+}
 
 /**
- * Gold cards in two columns, each with a logo, a name and a short line, as in the client's OTT platforms picture.
- * Used for OTT platforms, film news websites and newspapers. items: [{ id, name, logo_url, detail }].
+ * Film news websites, two to a row, with the logo filling the card (the client's testing sheet, 29 Dec 2026).
+ * items: [{ id, name, logo_url }]. Matches LogoGrid.jsx on the website.
  */
-export default function LogoGrid({ items, onPress, role = 'link' }) {
+export default function LogoGrid({ items, onPress }) {
   return (
     <View style={s.cells}>
       {items.map(item => (
-        <Pressy key={item.id} accessibilityRole={role} accessibilityLabel={item.name} onPress={() => onPress(item)} scaleTo={0.96} style={s.card}>
-          <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={44} />
-          <View style={s.flex}>
-            <Txt style={s.name} color={colors.cream} numberOfLines={item.detail ? 1 : 2}>
-              {item.name}
-            </Txt>
-            {item.detail ? (
-              <Txt style={s.detail} color={colors.muted} numberOfLines={1}>
-                {item.detail}
-              </Txt>
-            ) : null}
-          </View>
+        <Pressy key={item.id} accessibilityRole="link" accessibilityLabel={item.name} onPress={() => onPress(item)} scaleTo={0.96} style={s.card}>
+          <SiteLogo item={item} />
+          <Txt style={s.name} color={colors.cream} numberOfLines={1}>
+            {item.name}
+          </Txt>
         </Pressy>
       ))}
     </View>
@@ -31,20 +39,17 @@ export default function LogoGrid({ items, onPress, role = 'link' }) {
 }
 
 const s = StyleSheet.create({
-  flex: { flex: 1 },
-  cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   card: {
-    width: '48.8%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 66,
-    padding: 10,
-    borderRadius: 14,
+    width: '48%',
+    overflow: 'hidden',
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(245, 184, 58, 0.5)',
     backgroundColor: colors.surface,
   },
-  name: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  detail: { fontSize: 11, lineHeight: 14 },
+  logo: { width: '100%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  picture: { width: '100%', height: '100%' },
+  letter: { fontSize: 64, lineHeight: 76, fontWeight: '800' },
+  name: { paddingVertical: 9, paddingHorizontal: 8, fontSize: 14, lineHeight: 19, fontWeight: '600', textAlign: 'center' },
 });

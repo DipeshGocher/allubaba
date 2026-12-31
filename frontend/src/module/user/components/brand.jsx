@@ -1,3 +1,4 @@
+import facebookIcon from '@app/assets/brands/facebook.png'
 import instagramIcon from '@app/assets/brands/instagram.png'
 import logoPicture from '@app/assets/brands/logo.png'
 import youtubeIcon from '@app/assets/brands/youtube.png'
@@ -22,8 +23,8 @@ export function Logo({ size = 40, tagline }) {
   )
 }
 
-/** The official YouTube and Instagram app icons, for links to those apps. Matches BrandIcon in the app. */
-const BRAND_ICONS = { youtube: youtubeIcon, instagram: instagramIcon }
+/** The official YouTube, Instagram and Facebook app icons, for links to those apps. Matches BrandIcon in the app. */
+const BRAND_ICONS = { youtube: youtubeIcon, instagram: instagramIcon, facebook: facebookIcon }
 export const BrandIcon = ({ name, size = 28, round }) => (
   <img src={BRAND_ICONS[name]} alt="" width={size} height={size} className="brand-icon" style={{ borderRadius: round ? size / 2 : size * 0.23 }} />
 )

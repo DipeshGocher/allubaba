@@ -23,6 +23,9 @@ const INDEXES = [
   ['user_sessions', { token_hash: 1 }, { unique: true }],
   ['user_sessions', { user_id: 1 }],
   ['user_sessions', { previous_hash: 1 }],
+  ['admin_credentials', { user_id: 1 }, { unique: true }],
+  ['admin_credentials', { login_id: 1 }, { unique: true }],
+  ['admin_login_attempts', { key: 1, created_at: -1 }],
   ['otp_challenges', { phone: 1, created_at: -1 }],
   ['otp_challenges', { ip_hash: 1, created_at: -1 }],
   ['account_deletion_requests', { pending_key: 1 }, { unique: true, partialFilterExpression: has('pending_key') }],
@@ -134,6 +137,7 @@ const INDEXES = [
   ['fan_clubs', { category_id: 1 }],
   ['users', { last_seen_at: 1 }],
   ['live_links', { kind: 1, group: 1, sort_order: 1 }],
+  ['feed_copies', { key: 1 }, { unique: true }],
   ['user_profiles', { designation_id: 1 }],
   ['post_shares', { post_id: 1, user_id: 1 }, { unique: true }],
   ['job_applications', { user_id: 1, job_id: 1 }, { unique: true }],
@@ -215,6 +219,28 @@ const JOB_CATEGORIES = [
   ['Junior Artist', 'జూనియర్ ఆర్టిస్ట్'], ['Assistant Director', 'అసిస్టెంట్ డైరెక్టర్'], ['Assistant', 'అసిస్టెంట్'], ['Driver', 'డ్రైవర్'],
   ['Food Catering', 'ఫుడ్ క్యాటరింగ్'], ['Helper', 'హెల్పర్'], ['Makeup artist', 'మేకప్ ఆర్టిస్ట్'],
 ]
+// What each plan gives, in the words members see (the client's testing sheet asked for a real description and features).
+// The Fan of the Day discount is not listed here: the apps add it from the plan's own percentage.
+const PLAN_TERMS = 'The plan starts when your payment is confirmed and lasts for the number of days shown. It works on one ALLU BABA account.'
+const PLAN_TEXT = {
+  regular: {
+    description: 'For fans who want to take part, not just watch.',
+    description_te: 'చూడటమే కాదు, పాల్గొనాలనుకునే అభిమానుల కోసం.',
+    description_hi: 'उन फ़ैन्स के लिए जो सिर्फ़ देखना नहीं, हिस्सा लेना चाहते हैं।',
+    benefits: ['Verified tick next to your name', 'Post in fan clubs', 'Ask to start your own fan club', 'Apply for film jobs', 'Post film jobs', 'Alerts when a new film job is posted', 'Verified titles, such as Verified Actor', 'Animated reactions'],
+    benefits_te: ['మీ పేరు పక్కన వెరిఫైడ్ టిక్', 'ఫ్యాన్ క్లబ్‌లలో పోస్ట్ చేయండి', 'మీ సొంత ఫ్యాన్ క్లబ్ కోసం అడగండి', 'సినిమా ఉద్యోగాలకు దరఖాస్తు చేయండి', 'సినిమా ఉద్యోగాలు పోస్ట్ చేయండి', 'కొత్త సినిమా ఉద్యోగం వస్తే అలర్ట్', 'Verified Actor వంటి వెరిఫైడ్ హోదాలు', 'యానిమేటెడ్ స్పందనలు'],
+    benefits_hi: ['आपके नाम के साथ वेरिफ़ाइड टिक', 'फ़ैन क्लब में पोस्ट करें', 'अपना फ़ैन क्लब शुरू करने के लिए कहें', 'फ़िल्मी नौकरियों के लिए आवेदन करें', 'फ़िल्मी नौकरियाँ पोस्ट करें', 'नई फ़िल्मी नौकरी आने पर अलर्ट', 'Verified Actor जैसे वेरिफ़ाइड पद', 'एनिमेटेड प्रतिक्रियाएँ'],
+  },
+  super: {
+    description: 'Everything in Regular, with more control and VIP titles.',
+    description_te: 'రెగ్యులర్‌లోని అన్నీ, ఇంకా ఎక్కువ నియంత్రణ, VIP హోదాలు.',
+    description_hi: 'रेगुलर की सभी सुविधाएँ, साथ में ज़्यादा नियंत्रण और VIP पद।',
+    benefits: ['Everything in Regular', 'Hide unfair posts in your fan clubs', 'VIP titles, such as VIP Verified Actor'],
+    benefits_te: ['రెగ్యులర్‌లోని అన్నీ', 'మీ ఫ్యాన్ క్లబ్‌లలో అనుచిత పోస్ట్‌లను దాచండి', 'VIP Verified Actor వంటి VIP హోదాలు'],
+    benefits_hi: ['रेगुलर की सभी सुविधाएँ', 'अपने फ़ैन क्लब में अनुचित पोस्ट छिपाएँ', 'VIP Verified Actor जैसे VIP पद'],
+  },
+}
+
 const REFERENCE = [
   ['languages', ['code'], [
     { code: 'en', name: 'English', native_name: 'English', ui_enabled: true, sort_order: 1 },
@@ -251,7 +277,7 @@ const REFERENCE = [
   ['subscription_plans', ['key'], [
     { key: 'regular', name: 'Regular', name_te: 'రెగ్యులర్', price: 9900, validity_days: 30, sort_order: 1, can_hide_club_posts: false },
     { key: 'super', name: 'Super', name_te: 'సూపర్', price: 19900, validity_days: 30, sort_order: 2, can_hide_club_posts: true },
-  ].map((p) => ({ benefits: [], benefits_te: [], fotd_discount_percent: 0, terms: '', is_active: false, can_post_in_clubs: true, animated_reactions: true, verified_badge: true, ...p }))],
+  ].map((p) => ({ ...PLAN_TEXT[p.key], fotd_discount_percent: 0, terms: PLAN_TERMS, is_active: false, can_post_in_clubs: true, animated_reactions: true, verified_badge: true, ...p }))],
   // Club categories, from the client's Clubs sheet. profession lists that kind of star under "Top" on the category page.
   // Club categories (the main groups), from the client's UI notes of 7 Dec 2026. Only admins add these.
   // profession lists that kind of star under "Top" on the category page.
@@ -301,9 +327,7 @@ const REFERENCE = [
   ].map(([key, value, description, is_public]) => ({ key, value, description, is_public }))],
   ['legal_pages', ['slug', 'language'], [
     ['terms', 'en', 'Terms of Use', 'Draft placeholder. The product owner must publish reviewed terms before launch.'],
-    ['terms', 'te', 'వినియోగ నిబంధనలు', 'ముసాయిదా మాత్రమే. ప్రారంభానికి ముందు సమీక్షించిన నిబంధనలు ప్రచురించాలి.'],
     ['privacy', 'en', 'Privacy Policy', 'Draft placeholder. The product owner must publish a reviewed privacy policy before launch.'],
-    ['privacy', 'te', 'గోప్యతా విధానం', 'ముసాయిదా మాత్రమే. ప్రారంభానికి ముందు సమీక్షించిన విధానం ప్రచురించాలి.'],
   ].map(([slug, language, title, body]) => ({ slug, language, title, body }))],
 ]
 
@@ -788,11 +812,34 @@ const ONCE = [
     await db.update('app_settings', { key: 'fotd_rules', 'value.en': 'Fan of the Day rules have not been published yet.', 'value.hi': { $exists: false } },
       { $set: { 'value.hi': 'फ़ैन ऑफ़ द डे के नियम अभी प्रकाशित नहीं हुए हैं।' } })
   }],
+<<<<<<< HEAD
   ['2026-12-31-professions', async () => {
     // Professions move to the database so admins can add more. Added once, so one an admin deletes doesn't come back.
     for (const [i, [key, name, name_te, name_hi]] of PROFESSIONS.entries()) {
       await db.insertIfNew('professions', { key }, { name, name_key: name.toLowerCase(), name_te, name_hi, sort_order: i + 1 })
     }
+=======
+  ['2026-12-29-plan-text', async () => {
+    // Real descriptions and features in place of the demo ones. Words an admin has written are left alone.
+    const demo = {
+      regular: [[], ['Post in fan clubs', 'Animated reactions']],
+      super: [[], ['Post in fan clubs', 'Animated reactions', 'Hide unfair posts in your clubs', '20% off Fan of the Day']],
+    }
+    for (const [key, text] of Object.entries(PLAN_TEXT)) {
+      await db.updateMany('subscription_plans', { key, benefits: { $in: demo[key] } }, { $set: text })
+    }
+    await db.updateMany('subscription_plans', { terms: { $in: ['', 'Demo terms. Prices and benefits are not final.'] } }, { $set: { terms: PLAN_TERMS } })
+  }],
+  ['2026-12-29-telugu-legal-drafts', async () => {
+    // The Telugu pages only said "draft", and hid the real English text from Telugu readers. Without them the apps show
+    // the English page. A page that someone has edited stays.
+    await db.removeMany('legal_pages', { slug: 'terms', language: 'te', body: 'ముసాయిదా మాత్రమే. ప్రారంభానికి ముందు సమీక్షించిన నిబంధనలు ప్రచురించాలి.' })
+    await db.removeMany('legal_pages', { slug: 'privacy', language: 'te', body: 'ముసాయిదా మాత్రమే. ప్రారంభానికి ముందు సమీక్షించిన విధానం ప్రచురించాలి.' })
+  }],
+  ['2026-12-29-telugu-cricket-videos', async () => {
+    // Telugu highlights come from Star Sports Telugu's own channel (the client's testing sheet). A channel an admin has added stays.
+    await db.updateMany('app_settings', { key: 'cricket_video_channels', 'value.te': [] }, { $set: { 'value.te': ['UCRSgG6dLT2x2WuIy2AmJOgA'] } })
+>>>>>>> 62a3306e4b8459e2eea1814aa19ce09fdcf111d9
   }],
 ]
 

@@ -3,7 +3,7 @@ import { db, isDuplicate, transaction } from '../db/index.js'
 import { achievementsFor } from '../lib/achievements.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { blockedIds, cards, designationOf, followCounts, VISIBLE_ACCOUNT } from '../lib/people.js'
-import { distanceBand, BANDS, findPincode } from '../lib/pincodes.js'
+import { distanceBand, BANDS, findPincode, nearestPincode } from '../lib/pincodes.js'
 import { award, balanceOf, qualifyReferral } from '../lib/points.js'
 import { api } from '../lib/route.js'
 import { audit, badRequest, byId, conflict, forbidden, httpsUrl, id, like, notFound, pageQuery, paginatePipeline, setting, text, urlAllowed } from '../lib/util.js'
@@ -368,6 +368,16 @@ p.get('/pincodes/:pincode', {
   summary: 'The city or district and the state of an Indian pincode, to fill in an address', params: z.object({ pincode: z.string().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit pincode') }),
 }, ({ params }) => {
   const place = findPincode(params.pincode)
+  if (!place) throw notFound('Pincode')
+  return { pincode: place.pincode, city: place.city, state: place.state }
+})
+
+// A POST, so the position is not part of the address that gets logged. It is used once and not saved.
+p.post('/pincodes/nearest', {
+  summary: 'The pincode, city and state closest to where the member is, to fill in the registration form. The position is not saved.',
+  body: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+}, ({ body }) => {
+  const place = nearestPincode(body.lat, body.lng)
   if (!place) throw notFound('Pincode')
   return { pincode: place.pincode, city: place.city, state: place.state }
 })

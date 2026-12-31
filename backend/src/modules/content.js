@@ -269,7 +269,7 @@ y.get('/youtube/shortcuts', {
   // The client's notes: YouTube links follow the member's language. English readers get the Telugu tiles.
   const wanted = query.language === 'hi' ? 'hi' : query.language ? 'te' : null
   const mine = wanted ? rows.filter((s) => !s.language || s.language === wanted) : rows
-  return { items: (mine.length ? mine : rows).map((s) => ({ id: s.id, title: s.title, title_te: s.title_te, title_hi: s.title_hi ?? '', url: s.url, language: s.language ?? null, field: s.field ?? 'movies' })) }
+  return { items: (mine.length ? mine : rows).map((s) => ({ id: s.id, title: s.title, title_te: s.title_te, title_hi: s.title_hi ?? '', url: s.url, language: s.language ?? null, field: s.field ?? 'movies', image_url: publicMediaUrl(s.image_media_id) })) }
 })
 
 const live = api('live')

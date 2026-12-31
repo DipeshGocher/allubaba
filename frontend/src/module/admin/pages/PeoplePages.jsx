@@ -77,6 +77,13 @@ export function ClubsPage() {
   const change = (club, status, text, intro, danger) => ({
     label: text, danger, dialog: { title: `${text} ${club.name}?`, intro, fields: [reason], success: 'Club updated', onSubmit: (body) => api.post(`/admin/clubs/${club.id}/status`, { ...body, status }) },
   })
+  const edit = (club) => ({
+    label: 'Edit', dialog: {
+      title: `Edit ${club.name}`, submitLabel: 'Save', success: 'Club saved', initial: { name: club.name, description: club.description, rules: club.rules ?? '' },
+      fields: [{ name: 'name', label: 'Club name', required: true, max: 80 }, { name: 'description', label: 'Description', type: 'textarea', required: true, max: 1000, hint: 'At least 10 characters.' }, { name: 'rules', label: 'Rules', type: 'textarea', max: 2000 }],
+      onSubmit: (body) => api.patch(`/admin/clubs/${club.id}`, body),
+    },
+  })
   const cover = (club) => ({
     label: 'Cover', dialog: {
       title: `Cover picture: ${club.name}`, intro: 'Shown at the top of the club and in club lists.', submitLabel: 'Save', success: 'Cover saved',
@@ -105,9 +112,9 @@ export function ClubsPage() {
       ]}
       details={(c) => [['Description', c.description], ['Rules', c.rules], ['Category', label(c.category)], ['Cover', c.cover_url && <img key="cover" src={c.cover_url} alt="Club cover" className="detail-image" />], ['Review reason', c.review_reason]]}
       actions={(c) => ({
-        pending: [change(c, 'approved', 'Approve', 'The club goes live and its creator becomes a club admin.'), change(c, 'rejected', 'Reject', 'The creator will see your reason.', true)],
-        approved: [cover(c), change(c, 'suspended', 'Suspend', 'The club and its posts are hidden until you bring it back.', true)],
-        suspended: [change(c, 'approved', 'Bring back', 'Members can use the club again.')],
+        pending: [edit(c), change(c, 'approved', 'Approve', 'The club goes live and its creator becomes a club admin.'), change(c, 'rejected', 'Reject', 'The creator will see your reason.', true)],
+        approved: [edit(c), cover(c), change(c, 'suspended', 'Suspend', 'The club and its posts are hidden until you bring it back.', true)],
+        suspended: [edit(c), change(c, 'approved', 'Bring back', 'Members can use the club again.')],
       }[c.status] ?? [])} />
   )
 }

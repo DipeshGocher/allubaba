@@ -213,6 +213,7 @@ r.post('/admin/deletions/:id/complete', {
     ['reactions', 'user_id'], ['saved_posts', 'user_id'], ['job_applications', 'user_id'], ['follows', 'follower_id'], ['follows', 'followee_id'], ['blocks', 'blocker_id'], ['blocks', 'blocked_id'],
     ['user_favourites', 'user_id'], ['user_job_interests', 'user_id'], ['fan_club_members', 'user_id'], ['club_admin_requests', 'user_id'],
     ['club_room_people', 'user_id'], ['friendships', 'user_ids'], ['notifications', 'user_id'], ['notification_preferences', 'user_id'], ['user_roles', 'user_id'], ['device_tokens', 'user_id'], ['user_sessions', 'user_id'],
+    ['admin_credentials', 'user_id'],
   ]) await tx.removeMany(collection, { [field]: userId })
   if (account.phone) await tx.removeMany('otp_challenges', { phone: account.phone })
   const username = `deleted_${randomCode(12).toLowerCase()}`

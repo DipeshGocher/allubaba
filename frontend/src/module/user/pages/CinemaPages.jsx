@@ -2,9 +2,9 @@ import { posterColors } from '@app/theme'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import tmdbLogo from '@app/assets/brands/tmdb.png'
+import { tilePicture } from '@app/lib/tilePictures'
 import { youtubeId, youtubeThumb } from '@app/lib/video'
 import { api } from '../api/client'
-import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { BrandIcon } from '../components/brand'
@@ -411,43 +411,26 @@ function OttRow({ release }) {
   )
 }
 
-/** The OTT platforms the client listed, each opening its own app or site. */
-function OttPlatforms({ platforms }) {
-  const { t } = useApp()
-  return (
-    <div className="ott-grid">
-      <Txt kind="heading" as="h2">{t('ott.platforms')}</Txt>
-      <LogoGrid items={platforms.map((p) => ({ ...p, detail: p.tagline }))} target={(p) => ({ href: p.homepage_url })} />
-    </div>
-  )
-}
-
 /**
- * OTT platforms in India, then one-day OTT seats that members sell or want (the client's testing sheet, 19 Dec 2026).
- * The release search and its filters were removed at the client's request.
+ * OTT Subscription Sharing: one-day OTT seats that members sell or want. The release search and the list of platforms
+ * were removed at the client's request.
  */
 export function OttPage() {
   const { t, settings } = useApp()
   const sides = useMarketSides()
-  const platforms = useGet('/ott-platforms').data?.items ?? []
   const [side, setSide] = useState('')
   const market = settings.market_enabled !== false
   const listings = usePaged('/market', { kind: 'ott_seat', side }, { enabled: market })
   return (
-    <PagedList grid result={market ? listings : { ...listings, isPending: false, error: null }} empty={market ? t('market.empty') : null}
+    <PagedList grid result={market ? listings : { ...listings, isPending: false, error: null }} empty={t('market.empty')}
       renderItem={(item) => <ListingRow item={item} />}
-      header={
+      header={market ? (
         <div className="market-header">
-          <OttPlatforms platforms={platforms} />
-          {market && (
-            <>
-              <Txt kind="heading" as="h2">{t('market.ottTitle')}</Txt>
-              <MarketTools kind="ott_seat" />
-              <Choices scroll options={sides} value={side} onChange={setSide} />
-            </>
-          )}
+          <Txt kind="heading" as="h2">{t('market.ottTitle')}</Txt>
+          <MarketTools kind="ott_seat" />
+          <Choices scroll options={sides} value={side} onChange={setSide} />
         </div>
-      } />
+      ) : null} />
   )
 }
 
@@ -543,16 +526,9 @@ export function NewsItemPage() {
   )
 }
 
-// An icon for each tile, by its topic.
-const TILE_ICONS = [
-  [/trailer/i, 'clapperboard'], [/review/i, 'star'], [/troll|comedy/i, 'laugh'], [/behind/i, 'camera'], [/interview/i, 'mic'],
-  [/dubbed/i, 'languages'], [/short film/i, 'film'], [/podcast/i, 'podcast'], [/catch/i, 'hand'], [/ipl/i, 'trophy'], [/highlight/i, 'tv'],
-]
-const tileIcon = (title) => TILE_ICONS.find(([re]) => re.test(title))?.[1] ?? 'circle-play'
-
 /**
  * ALLU BABA Videos (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
- * then tiles that open YouTube on each topic. Matches WatchScreen in the app.
+ * then picture tiles that open YouTube on each topic. Matches WatchScreen in the app.
  */
 export function WatchPage() {
   const { t, pick } = useApp()
@@ -568,15 +544,12 @@ export function WatchPage() {
         <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
       </div>
       <div className="shortcuts">
-        {(shortcuts.data?.items ?? []).map((item, index) => {
-          const [background, text] = posterColors[1 + (index % (posterColors.length - 1))]
-          return (
-            <Press key={item.id} href={item.url} className="shortcut" style={{ background, color: text }}>
-              <span className="tile-top"><Icon name={tileIcon(item.title)} size={26} /><BrandIcon name="youtube" size={22} /></span>
-              <Txt kind="label" lines={2} style={{ color: text }}>{pick(item, 'title')}</Txt>
-            </Press>
-          )
-        })}
+        {(shortcuts.data?.items ?? []).map((item) => (
+          <Press key={item.id} href={item.url} className="shortcut">
+            <img className="shortcut-picture" src={item.image_url ?? tilePicture(item.title)} alt="" loading="lazy" />
+            <span className="shortcut-text"><Txt className="shortcut-title flex" color="cream" lines={2}>{pick(item, 'title')}</Txt><BrandIcon name="youtube" size={18} /></span>
+          </Press>
+        ))}
       </div>
       {field === 'movies' && videos.length > 0 && (
         <Section title={t('watch.videos')}>
