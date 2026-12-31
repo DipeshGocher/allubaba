@@ -17,11 +17,6 @@ const rights = { name: 'image_rights', label: 'Image owner or permission', max: 
 const availability = { name: 'availability', label: 'Availability', type: 'select', required: true, initial: 'available', options: options('available', 'region_restricted', 'unavailable') }
 const link = (key, text, extra) => ({ name: key, label: text, url: true, max: 1000, required: true, hint: 'A full https:// link on an approved domain.', ...extra })
 
-<<<<<<< HEAD
-const LIVE_KINDS = { tv: 'Live TV', news: 'Live news', fm: 'Live radio', ott: 'Free OTT', website: 'Film news website', newspaper: 'Newspaper' }
-=======
-const PROFESSIONS = options('actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'cricketer', 'other')
->>>>>>> 62a3306e4b8459e2eea1814aa19ce09fdcf111d9
 const logo = { name: 'logo_media_id', label: 'Logo', type: 'media', nullable: true }
 
 const c = (key, text, type) => ({ key, label: text, type })

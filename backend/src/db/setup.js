@@ -812,13 +812,12 @@ const ONCE = [
     await db.update('app_settings', { key: 'fotd_rules', 'value.en': 'Fan of the Day rules have not been published yet.', 'value.hi': { $exists: false } },
       { $set: { 'value.hi': 'फ़ैन ऑफ़ द डे के नियम अभी प्रकाशित नहीं हुए हैं।' } })
   }],
-<<<<<<< HEAD
   ['2026-12-31-professions', async () => {
     // Professions move to the database so admins can add more. Added once, so one an admin deletes doesn't come back.
     for (const [i, [key, name, name_te, name_hi]] of PROFESSIONS.entries()) {
       await db.insertIfNew('professions', { key }, { name, name_key: name.toLowerCase(), name_te, name_hi, sort_order: i + 1 })
     }
-=======
+  }],
   ['2026-12-29-plan-text', async () => {
     // Real descriptions and features in place of the demo ones. Words an admin has written are left alone.
     const demo = {
@@ -839,7 +838,6 @@ const ONCE = [
   ['2026-12-29-telugu-cricket-videos', async () => {
     // Telugu highlights come from Star Sports Telugu's own channel (the client's testing sheet). A channel an admin has added stays.
     await db.updateMany('app_settings', { key: 'cricket_video_channels', 'value.te': [] }, { $set: { 'value.te': ['UCRSgG6dLT2x2WuIy2AmJOgA'] } })
->>>>>>> 62a3306e4b8459e2eea1814aa19ce09fdcf111d9
   }],
 ]
 
