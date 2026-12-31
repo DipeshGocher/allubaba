@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
 import { useErrorText } from '../hooks';
-import { colors, displayKinds, fonts, glow, posterColor, type, gradients } from '../theme';
+import { colors, displayKinds, fonts, glow, palettes, posterColor, type, gradients } from '../theme';
 import { FadeIn, Pressy, reduceMotion, useDrift } from './motion';
 
 // Matches module/user/components/ui.jsx on the website piece by piece, so change both together.
@@ -76,11 +76,12 @@ export const Row = ({ style, ...props }) => (
 );
 
 const LOOKS = {
-  primary: [colors.accent, colors.accent, colors.onAccent],
-  gold: [colors.accent, colors.accent, colors.onAccent],
+  primary: [colors.gold, colors.accent, colors.onAccent],
+  gold: [colors.gold, colors.accent, colors.onAccent],
   red: [colors.red, colors.red, colors.onRed],
   secondary: ['transparent', colors.border, colors.ink],
   danger: ['transparent', colors.bad, colors.bad],
+  onImage: ['transparent', colors.onImageMuted, colors.onImage], // on black or a photo
 };
 
 export function Button({
@@ -619,7 +620,7 @@ export function Art({
   const size = fitTitle(title, width - 24, titleSize);
   return (
     <View
-      style={[s.art, style, !url && { backgroundColor: background }]}
+      style={[s.art, fade && s.artDark, style, !url && { backgroundColor: background }]}
       onLayout={
         url || bare ? undefined : e => setWidth(e.nativeEvent.layout.width)
       }
@@ -721,7 +722,7 @@ export function Ticket({
   style,
 }) {
   const [background, text] = {
-    accent: [colors.accent, colors.onAccent],
+    accent: [colors.gold, colors.onAccent],
     red: [colors.red, colors.onRed],
     surface: [colors.surface, colors.ink],
   }[tone];
@@ -770,14 +771,15 @@ const TONES = {
   ],
   bad: ['rejected', 'failed', 'removed', 'suspended', 'disputed', 'hidden'],
 };
-export function Status({ value }) {
+/** onImage: the word sits on a photo, so it uses the bright colours in both themes. */
+export function Status({ value, onImage }) {
   const { t } = useApp();
   if (!value) return null;
   const tone = Object.keys(TONES).find(key => TONES[key].includes(value));
   return (
     <Txt
       kind="small"
-      color={tone ? colors[tone] : colors.wait}
+      color={(onImage ? palettes.dark : colors)[tone ?? 'wait']}
       style={s.strong}
     >
       {t(`status.${value}`)}
@@ -939,7 +941,7 @@ const s = StyleSheet.create({
   optionLocked: { borderStyle: 'dashed', borderColor: colors.border, backgroundColor: 'transparent' },
   optionMark: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.muted, borderRadius: 11 },
   optionMarkMany: { borderRadius: 7 },
-  optionMarkOn: { borderColor: colors.accent, backgroundColor: colors.accent },
+  optionMarkOn: { borderColor: colors.accent, backgroundColor: colors.gold },
   planOnly: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: colors.accentSoft },
   planOnlyText: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
   miniOn: { borderColor: colors.accent },
@@ -973,7 +975,7 @@ const s = StyleSheet.create({
     height: 44,
     margin: 2,
     overflow: 'hidden',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.gold,
     boxShadow: glow.soft,
   },
   goldFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundImage: gradients.gold },
@@ -1012,7 +1014,7 @@ const s = StyleSheet.create({
   },
   chipOn: {
     overflow: 'hidden',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.gold,
     borderColor: colors.accentLight,
   },
   // Without this, a sideways list in a full-height screen takes a share of the height.
@@ -1067,7 +1069,8 @@ const s = StyleSheet.create({
   posterSmall: { alignItems: 'center', justifyContent: 'center' },
   artTitle: { flex: 1, padding: 12, justifyContent: 'flex-end' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  fadeBand: { flex: 1, backgroundColor: colors.page },
+  artDark: { backgroundColor: '#241B10' }, // while the picture loads, so light text on it can be read
+  fadeBand: { flex: 1, backgroundColor: colors.photo },
   ticket: {
     flexDirection: 'row',
     alignItems: 'stretch',

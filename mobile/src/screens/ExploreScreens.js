@@ -64,7 +64,7 @@ function Tile({ gradient, icon, picture, title, hint, live, onPress, index }) {
           <Txt style={[s.tileTitle, picture && s.tileTitleSmall, title.length > 20 && s.tileTitleLong]} color="#fff" numberOfLines={title.length > 20 ? 3 : 2}>
             {title}
           </Txt>
-          <Txt style={s.tileHint} color="rgba(255,255,255,0.85)" numberOfLines={1}>
+          <Txt style={s.tileHint} color="#fff" numberOfLines={1}>
             {hint}
           </Txt>
         </View>
@@ -115,7 +115,7 @@ export function DiscoverScreen() {
             <Txt style={s.heroTitle} color={colors.onImage}>
               {t('discover.hero')}
             </Txt>
-            <Script size={22}>{t('discover.heroWith')}</Script>
+            <Script size={22} style={s.heroScript}>{t('discover.heroWith')}</Script>
             <View style={s.heroTag}>
               <Txt kind="small" color={colors.onAccent} style={s.bold}>
                 {t('discover.heroTag')}
@@ -564,7 +564,8 @@ const s = StyleSheet.create({
   heroLogo: { position: 'absolute', top: 10, left: 14 },
   heroText: { alignItems: 'flex-end', paddingRight: 16, paddingTop: 30, gap: 2 },
   heroTitle: { fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'right' },
-  heroTag: { marginTop: 6, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12, backgroundColor: colors.accent },
+  heroScript: { color: colors.gold },
+  heroTag: { marginTop: 6, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12, backgroundColor: colors.gold },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 12 },
   tileCell: { width: '48%', flexGrow: 1 },
   tile: {
@@ -587,13 +588,14 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.18)',
   },
-  tileTitle: { fontSize: 15, lineHeight: 19, fontWeight: '800' },
+  // The dark shadow keeps white text readable on the bright corner of a tile.
+  tileTitle: { fontSize: 15, lineHeight: 19, fontWeight: '800', textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowRadius: 4 },
   tileTitleSmall: { fontSize: 14, lineHeight: 18 },
   tileTitleLong: { fontSize: 13, lineHeight: 16 },
   tilePicture: { alignItems: 'flex-end', backgroundColor: '#140A22' },
   tileImage: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   tileShade: { backgroundImage: 'linear-gradient(180deg, rgba(10, 5, 18, 0) 20%, rgba(10, 5, 18, 0.88) 100%)' },
-  tileHint: { fontSize: 11, lineHeight: 15 },
+  tileHint: { fontSize: 11, lineHeight: 15, textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowRadius: 4 },
   tileText: { paddingRight: 18 },
   tileArrow: {
     position: 'absolute',
@@ -654,7 +656,7 @@ const s = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.cardBlue,
   },
-  providerLogo: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  providerLogo: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gold },
   providerImage: { width: '100%', height: '100%' },
   providerInitial: { fontSize: 22, fontWeight: '800' },
   note: { padding: 16 },

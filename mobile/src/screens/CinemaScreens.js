@@ -512,11 +512,11 @@ export function MovieScreen() {
             style={s.hero}
           >
             <View style={s.heroText}>
-              <Txt kind="display" accessibilityRole="header">
+              <Txt kind="display" color={colors.onImage} accessibilityRole="header">
                 {pick(movie, 'title')}
               </Txt>
               {other ? (
-                <Txt kind="heading" color={colors.accent}>
+                <Txt kind="heading" color={colors.gold}>
                   {other}
                 </Txt>
               ) : null}
@@ -1136,7 +1136,7 @@ const s = StyleSheet.create({
   videoHeading: { marginBottom: 12 },
   watchSwitches: { paddingHorizontal: 16, paddingTop: 16 },
   videoTitle: { fontWeight: '600' },
-  ratingChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.accent },
+  ratingChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.gold },
   trailer: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -13,9 +13,9 @@ const LOGO_SHAPE = 728 / 711;
 
 /**
  * ALLU above BABA in tall gold capitals (docs/brand, the client's request of 16 Dec 2026). When an admin uploads a logo
- * (Banners, "App logo"), that picture is shown instead.
+ * (Banners, "App logo"), that picture is shown instead. onImage: the logo sits on a photo, so its line stays bright.
  */
-export function Logo({ size = 40, tagline }) {
+export function Logo({ size = 40, tagline, onImage }) {
   const { banners } = useApp();
   const custom = banners.find(b => b.placement === 'logo' && b.image_url);
   if (custom) {
@@ -33,7 +33,7 @@ export function Logo({ size = 40, tagline }) {
     <View style={s.logo} accessibilityRole="header" accessibilityLabel="Allu Baba">
       <Image source={require('../assets/brands/logo.png')} style={{ width: size * LOGO_WIDTH, height: (size * LOGO_WIDTH) / LOGO_SHAPE }} />
       {tagline ? (
-        <Text style={[s.tagline, { fontSize: Math.max(10, size * 0.3) }]}>{tagline}</Text>
+        <Text style={[s.tagline, onImage && s.taglineOnImage, { fontSize: Math.max(10, size * 0.3) }]}>{tagline}</Text>
       ) : null}
     </View>
   );
@@ -137,9 +137,10 @@ const s = StyleSheet.create({
   tagline: {
     marginTop: 2,
     marginLeft: 6,
-    color: colors.accentLight,
+    color: colors.accent,
     fontFamily: fonts.script,
   },
+  taglineOnImage: { color: colors.gold, textShadowColor: 'rgba(0, 0, 0, 0.8)', textShadowRadius: 4 },
   seal: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -159,7 +160,7 @@ const s = StyleSheet.create({
     borderColor: colors.accent,
     borderRadius: 16,
   },
-  pillOn: { borderColor: colors.accentLight, backgroundColor: colors.accent },
+  pillOn: { borderColor: colors.accentLight, backgroundColor: colors.gold },
   pillText: { fontWeight: '700', lineHeight: 18 },
   pillSmall: { fontSize: 12, lineHeight: 16 },
   card: {

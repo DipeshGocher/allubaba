@@ -59,7 +59,7 @@ export function PortfolioPage() {
               {data.images.map((img) => (
                 <div key={img.id} className="portfolio-cell">
                   <img src={img.url} alt="" />
-                  <IconButton icon="x" size={16} label={t('portfolio.removePhoto')} className="portfolio-remove"
+                  <IconButton icon="x" color="onImage" size={16} label={t('portfolio.removePhoto')} className="portfolio-remove"
                     onClick={() => run(() => save(data.images.filter((i) => i.id !== img.id), data.resume))} />
                 </div>
               ))}

@@ -51,6 +51,10 @@ const dark = {
   bar: '#0D0905', // the tab bar
   premium: '#1A1208', // membership and premium cards
   onImage: '#FFF3D6', // text on photos and coloured tiles, light in both themes
+  onImageMuted: '#D8CBB0', // quieter text on photos
+  photo: '#0B0805', // the dark fade under text on photos, dark in both themes
+  gold: '#F5B83A', // solid gold behind dark text, and gold on photos: bright in both themes
+  veil: 'rgba(11, 8, 5, 0.4)', // over a faint picture behind the page's own text
   cardNavy: '#14213D', // live score cards
   cardBlue: '#121A33', // booking site cards
 };
@@ -65,16 +69,16 @@ const light = {
   ink: '#211A10',
   cream: '#1A1206', // headings: dark on the light theme
   muted: '#6B6150',
-  accent: '#B87A00',
+  accent: '#8F5A00', // gold text and icons: dark enough to read on cream and white
   accentLight: '#F4C04E',
-  accentDeep: '#8F5A00',
+  accentDeep: '#7A4C00',
   onAccent: '#1A1206',
   accentSoft: '#F7E9C8',
   glow: 'rgba(184, 122, 0, 0.28)',
   heart: '#E8174F',
-  red: '#D7361F',
+  red: '#C92F19',
   onRed: '#FFFFFF',
-  good: '#1C8A49',
+  good: '#167539',
   wait: '#8A6000',
   waitSoft: '#FBF0D3',
   bad: '#C0392B',
@@ -83,6 +87,10 @@ const light = {
   bar: '#FFFFFF',
   premium: '#FFF6E0',
   onImage: '#FFF3D6',
+  onImageMuted: '#D8CBB0',
+  photo: '#0B0805',
+  gold: '#F5B83A',
+  veil: 'rgba(247, 242, 232, 0.4)',
   cardNavy: '#FFFFFF',
   cardBlue: '#FFFFFF',
 };

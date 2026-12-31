@@ -52,7 +52,7 @@ export function PaperSections() {
             <Txt style={s.tileTitle} color="#fff">
               {t(`papers.${key}`)}
             </Txt>
-            <Txt style={s.tileCount} color="rgba(255,255,255,0.85)">
+            <Txt style={s.tileCount} color="#fff">
               {t('papers.count', { n: papers.length })}
             </Txt>
             <View style={s.tileLogos}>
@@ -275,8 +275,8 @@ const s = StyleSheet.create({
   date: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { width: '48.5%', minHeight: 124, padding: 14, gap: 2, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.raised },
-  tileTitle: { fontSize: 17, lineHeight: 24, fontWeight: '800' },
-  tileCount: { fontSize: 12, lineHeight: 16 },
+  tileTitle: { fontSize: 17, lineHeight: 24, fontWeight: '800', textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowRadius: 4 },
+  tileCount: { fontSize: 12, lineHeight: 16, textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowRadius: 4 },
   tileLogos: { flexDirection: 'row', marginTop: 'auto', paddingTop: 10 },
   tileLogo: { borderRadius: 18, borderWidth: 2, borderColor: '#fff', backgroundColor: '#fff' },
   tileOver: { marginLeft: -9 },

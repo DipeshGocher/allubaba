@@ -272,7 +272,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.gold,
   },
   links: { flexWrap: 'wrap' },
   counts: { gap: 4 },

@@ -87,8 +87,8 @@ function useStream(item, onFail) {
       <Txt color={colors.onImage} style={s.center}>
         {t('live.playError')}
       </Txt>
-      <Button kind="secondary" icon="refresh-cw" title={t('common.retry')} onPress={retry} />
-      {item.url ? <Button kind="secondary" icon="external-link" title={t('live.openSite')} onPress={() => openLink(item.url, t('error.link'))} /> : null}
+      <Button kind="onImage" icon="refresh-cw" title={t('common.retry')} onPress={retry} />
+      {item.url ? <Button kind="onImage" icon="external-link" title={t('live.openSite')} onPress={() => openLink(item.url, t('error.link'))} /> : null}
     </View>
   );
 
@@ -203,7 +203,7 @@ const s = StyleSheet.create({
   hidden: { width: 0, height: 0 },
   radioPage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: colors.page },
   radioArt: { padding: 6, borderRadius: 100, borderWidth: 3, borderColor: colors.accent },
-  playButton: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, marginTop: 8 },
+  playButton: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gold, marginTop: 8 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12, backgroundColor: '#E03131' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff' },
   badgeText: { fontSize: 11, lineHeight: 14, fontWeight: '800' },

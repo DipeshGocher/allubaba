@@ -104,7 +104,7 @@ export default function PortfolioScreen() {
                 <View key={img.id} style={s.cell}>
                   <Image source={{ uri: img.url }} style={s.photo} />
                   <View style={s.remove}>
-                    <IconButton icon="x" label={t('portfolio.removePhoto')} size={16} onPress={() => removePhoto(img.id)} />
+                    <IconButton icon="x" color={colors.onImage} label={t('portfolio.removePhoto')} size={16} onPress={() => removePhoto(img.id)} />
                   </View>
                 </View>
               ))}

@@ -297,7 +297,7 @@ const s = StyleSheet.create({
   score: { fontSize: 17, lineHeight: 22, fontWeight: '800' },
   matchFoot: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   channel: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-  playRound: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  playRound: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.gold },
   video: { width: 200, gap: 6 },
   videoThumb: { width: 200, height: 112, borderRadius: 12, backgroundColor: '#000' },
   news: { flexDirection: 'row', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },

@@ -19,7 +19,7 @@ const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 function TopButton({ icon, label, count, gold, ...props }) {
   return (
     <Press {...props} label={count ? `${label}, ${count}` : label} className={`top-button${gold ? ' top-button-gold' : ''}`}>
-      <Icon name={icon} size={21} color={gold ? 'accent' : 'cream'} />
+      <Icon name={icon} size={21} color={gold ? 'gold' : 'onImage'} />
       {count ? <span className="top-count">{count}</span> : null}
     </Press>
   )

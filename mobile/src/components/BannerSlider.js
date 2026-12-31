@@ -81,7 +81,7 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(11, 8, 5, 0.65)',
   },
   titleText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  dots: { flexDirection: 'row', gap: 4, marginLeft: 'auto' },
+  dots: { flexDirection: 'row', gap: 4, marginLeft: 'auto', padding: 5, borderRadius: 8, backgroundColor: 'rgba(11, 8, 5, 0.65)' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255, 255, 255, 0.5)' },
-  dotOn: { width: 16, backgroundColor: colors.accent },
+  dotOn: { width: 16, backgroundColor: colors.gold },
 });

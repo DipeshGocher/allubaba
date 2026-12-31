@@ -29,20 +29,21 @@ import { colors } from '../theme';
 import { PersonRow, useDelayed } from './FeedScreens';
 import { ClubRoom } from './RoomScreens';
 
+/** Shown on club pictures, so its colours stay light in both themes. */
 function Members({ club }) {
   const { t } = useApp();
   return (
     <Row style={s.members}>
       {club.visibility === 'private' && (
-        <Icon name="lock" size={14} color={colors.muted} />
+        <Icon name="lock" size={14} color={colors.onImageMuted} />
       )}
       {club.is_official && (
-        <Icon name="badge-check" size={15} color={colors.accent} />
+        <Icon name="badge-check" size={15} color={colors.gold} />
       )}
-      <Txt kind="small" color={colors.muted}>
+      <Txt kind="small" color={colors.onImageMuted}>
         {t('club.members', { n: club.member_count })}
       </Txt>
-      {club.status !== 'approved' && <Status value={club.status} />}
+      {club.status !== 'approved' && <Status onImage value={club.status} />}
     </Row>
   );
 }
@@ -67,10 +68,10 @@ function FeaturedClub({ club }) {
         style={s.featuredArt}
       >
         <View style={s.overlay}>
-          <Txt kind="display" numberOfLines={3}>
+          <Txt kind="display" color={colors.onImage} numberOfLines={3}>
             {club.name}
           </Txt>
-          <Txt numberOfLines={2}>{club.description}</Txt>
+          <Txt color={colors.onImage} numberOfLines={2}>{club.description}</Txt>
           <Members club={club} />
         </View>
       </Art>
@@ -96,7 +97,7 @@ function ClubCard({ club, width }) {
         style={[s.cardArt, { height: width * 1.5 }]}
       >
         <View style={s.cardText}>
-          <Txt kind="heading" numberOfLines={3}>
+          <Txt kind="heading" color={colors.onImage} style={s.onPhoto} numberOfLines={3}>
             {club.name}
           </Txt>
           <Members club={club} />
@@ -204,16 +205,16 @@ function ClubHeader({ club }) {
         style={s.cover}
       >
         <View style={s.overlay}>
-          <Txt kind="display" accessibilityRole="header" numberOfLines={3}>
+          <Txt kind="display" color={colors.onImage} accessibilityRole="header" numberOfLines={3}>
             {club.name}
           </Txt>
           <Row>
             <Icon
               name={club.visibility === 'private' ? 'lock' : 'globe'}
               size={16}
-              color={colors.ink}
+              color={colors.onImage}
             />
-            <Txt kind="small">
+            <Txt kind="small" color={colors.onImage}>
               {t(`club.${club.visibility}`)} ·{' '}
               {t('club.members', { n: club.member_count })}
             </Txt>
@@ -632,6 +633,7 @@ export function ClubAdminRequestScreen() {
 }
 
 const s = StyleSheet.create({
+  onPhoto: { textShadowColor: 'rgba(0, 0, 0, 0.7)', textShadowRadius: 4 },
   flex: { flex: 1 },
   wrap: { flexWrap: 'wrap' },
   noPadding: { padding: 0 },

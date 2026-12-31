@@ -51,7 +51,7 @@ function TopButton({ icon, label, onPress, gold, count }) {
       scaleTo={0.86}
       style={[s.topButton, gold && s.topButtonGold]}
     >
-      <Icon name={icon} size={21} color={gold ? colors.accent : colors.cream} />
+      <Icon name={icon} size={21} color={gold ? colors.gold : colors.onImage} />
       {count ? (
         <View style={s.count}>
           <Txt style={s.countText} color={colors.onRed}>
@@ -198,7 +198,7 @@ function Hero({ onMenu }) {
       </View>
 
       <View style={[s.logo, { top: insets.top + 50, width: width - 24 }]} pointerEvents="none">
-        <Logo size={Math.min(44, width * 0.11)} tagline="Fans • Connect • Celebrate" />
+        <Logo size={Math.min(44, width * 0.11)} tagline="Fans • Connect • Celebrate" onImage />
       </View>
 
       {banner ? (
@@ -657,7 +657,7 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   header: { gap: 14, paddingBottom: 12 },
   hero: { overflow: 'hidden', backgroundColor: colors.page },
-  heroEmpty: { backgroundColor: colors.raised },
+  heroEmpty: { backgroundColor: '#241B10' },
   heroShade: { backgroundColor: 'rgba(11, 8, 5, 0.22)' },
   topRow: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   topButton: {
@@ -666,9 +666,9 @@ const s = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(11, 8, 5, 0.45)',
+    backgroundColor: 'rgba(11, 8, 5, 0.6)',
   },
-  topButtonGold: { borderWidth: 1.5, borderColor: colors.accent, boxShadow: glow.soft },
+  topButtonGold: { borderWidth: 1.5, borderColor: colors.gold, boxShadow: glow.soft },
   count: {
     position: 'absolute',
     top: -4,
@@ -714,9 +714,9 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(11, 8, 5, 0.6)',
   },
   bannerTitleText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
-  dots: { flexDirection: 'row', gap: 5, marginLeft: 'auto' },
+  dots: { flexDirection: 'row', gap: 5, marginLeft: 'auto', padding: 5, borderRadius: 8, backgroundColor: 'rgba(11, 8, 5, 0.6)' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255, 243, 214, 0.45)' },
-  dotOn: { width: 16, backgroundColor: colors.accent },
+  dotOn: { width: 16, backgroundColor: colors.gold },
   section: { gap: 10 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
   viewAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 },
@@ -745,7 +745,7 @@ const s = StyleSheet.create({
     borderRadius: 21,
     overflow: 'hidden',
   },
-  feedTabOn: { backgroundColor: colors.accent, boxShadow: glow.soft },
+  feedTabOn: { backgroundColor: colors.gold, boxShadow: glow.soft },
   tags: { gap: 8, paddingHorizontal: 16 },
   composer: { marginHorizontal: 12, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 30 },
   composerRing: { borderRadius: 30, borderWidth: 1.5, borderColor: colors.accent },
@@ -776,5 +776,5 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   mode: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 21, overflow: 'hidden' },
-  modeOn: { backgroundColor: colors.accent, boxShadow: glow.soft },
+  modeOn: { backgroundColor: colors.gold, boxShadow: glow.soft },
 });

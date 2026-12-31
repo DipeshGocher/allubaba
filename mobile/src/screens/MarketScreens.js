@@ -434,7 +434,7 @@ const s = StyleSheet.create({
   price: { fontSize: 22, lineHeight: 28, fontWeight: '800', marginRight: 4 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: colors.raised },
   foot: { gap: 8, alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
-  open: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 6, paddingLeft: 14, paddingRight: 8, borderRadius: 20, backgroundColor: colors.accent },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 6, paddingLeft: 14, paddingRight: 8, borderRadius: 20, backgroundColor: colors.gold },
   picker: { gap: 8 },
   pickerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { width: '31.5%', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },

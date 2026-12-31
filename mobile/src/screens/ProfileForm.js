@@ -556,7 +556,7 @@ export function ProfileForm({ mode, guest = false }) {
             )}
             {upload.isPending && (
               <View style={s.photoBusy}>
-                <ActivityIndicator color={colors.accent} />
+                <ActivityIndicator color={colors.gold} />
               </View>
             )}
           </Pressy>
@@ -937,7 +937,7 @@ const s = StyleSheet.create({
   photoBusy: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.shade },
   photoSide: { flex: 1, gap: 8 },
   photoBadge: {
-    position: 'absolute', right: 2, bottom: 2, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent,
+    position: 'absolute', right: 2, bottom: 2, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.gold,
     alignItems: 'center', justifyContent: 'center',
   },
   place: { marginTop: -4, paddingHorizontal: 4 },
@@ -987,7 +987,7 @@ const s = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.raised,
   },
-  genderOn: { borderColor: colors.accentLight, backgroundColor: colors.accent, boxShadow: glow.soft },
+  genderOn: { borderColor: colors.accentLight, backgroundColor: colors.gold, boxShadow: glow.soft },
   genderText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
   fanTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   stars: { flexDirection: 'row', alignItems: 'center' },
@@ -1004,7 +1004,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.gold,
   },
   starName: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
   more: {
@@ -1053,7 +1053,7 @@ const s = StyleSheet.create({
   planOn: { borderWidth: 2, borderColor: colors.accent, boxShadow: glow.soft },
   planPrice: { fontSize: 16, lineHeight: 21, fontWeight: '800' },
   planNote: { fontSize: 11, lineHeight: 14 },
-  recommended: { position: 'absolute', top: -9, paddingHorizontal: 8, borderRadius: 8, backgroundColor: colors.accent },
+  recommended: { position: 'absolute', top: -9, paddingHorizontal: 8, borderRadius: 8, backgroundColor: colors.gold },
   recommendedText: { fontSize: 10, lineHeight: 16, fontWeight: '800' },
   submit: { marginTop: 10, minHeight: 56, borderRadius: 16 },
   agree: { textAlign: 'center' },

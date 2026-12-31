@@ -436,7 +436,7 @@ const s = StyleSheet.create({
   centerText: { textAlign: 'center' },
   hero: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 10, overflow: 'hidden' },
   heroBack: { position: 'absolute', top: 0, left: 0, right: 0, height: 170, opacity: 0.3 },
-  heroShade: { position: 'absolute', top: 110, left: 0, right: 0, height: 60, backgroundColor: 'rgba(11, 8, 5, 0.4)' },
+  heroShade: { position: 'absolute', top: 110, left: 0, right: 0, height: 60, backgroundColor: colors.veil },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   ring: { padding: 2, borderRadius: 50, borderWidth: 2.5, borderColor: colors.accent, boxShadow: glow.soft },
   camera: {
@@ -532,7 +532,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.premium,
   },
   planDue: { borderColor: colors.bad },
-  planAction: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.accent },
+  planAction: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.gold },
   planActionText: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 10 },
   action: { flex: 1, minHeight: 46, borderRadius: 23 },
@@ -576,7 +576,7 @@ const s = StyleSheet.create({
   achievements: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   achievementCell: { width: '47%', flexGrow: 1 },
   achievement: { alignItems: 'center', gap: 6, padding: 14, minHeight: 170 },
-  locked: { opacity: 0.6, boxShadow: 'none' },
+  locked: { boxShadow: 'none' },
   medal: {
     width: 56,
     height: 56,
@@ -587,5 +587,5 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  medalOn: { backgroundColor: colors.accent, borderColor: colors.accentLight, boxShadow: glow.soft },
+  medalOn: { backgroundColor: colors.gold, borderColor: colors.accentLight, boxShadow: glow.soft },
 });
